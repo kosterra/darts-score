@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2026.12.0',
         changes: [
             t('Games and trainings: next to a player only the Hall of Shame badges this game is about, those you can get in it or wash off in it (e.g. Bed and Breakfast in X01, Half-Wit in Halve-It, Bob\'s Bust in Bob\'s 27); the others stay on your profile.'),
             t('Fix: trainings with the board or the keypad (Catch 40, Scoring, 121 Checkout, …): Enter score only once the visit is complete, three darts or fewer when the finish is checked out, bust or out of reach.'),
