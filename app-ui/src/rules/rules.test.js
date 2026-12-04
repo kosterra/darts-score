@@ -283,11 +283,11 @@ describe('trainings', () => {
         const cells = BOBS_27.doubles(state);
         expect(cells).toHaveLength(21);
         expect(cells.slice(0, 3)).toEqual([
-            { name: 'D1', short: '1', value: 2, tone: 2, current: false },
-            { name: 'D2', short: '2', value: 0, tone: 0, current: false },
-            { name: 'D3', short: '3', value: null, tone: null, current: true },
+            { name: 'D1', short: 'D1', value: 2, tone: 2, current: false },
+            { name: 'D2', short: 'D2', value: 0, tone: 0, current: false },
+            { name: 'D3', short: 'D3', value: null, tone: null, current: true },
         ]);
-        expect(cells[20]).toMatchObject({ name: 'Bull', short: 'Bull', value: null, current: false });
+        expect(cells[20]).toMatchObject({ name: 'Bullseye', short: 'Bull', value: null, current: false });
         expect(BOBS_27.inVisit(state)).toBe(1);
         expect(BOBS_27.heroNote(state)).toBe('D3');
         // 27 + 4 for two hits of D1, − 4 for none at D2, + 6 for a hit of D3
@@ -348,12 +348,13 @@ describe('trainings', () => {
         expect(state.perFinish).toEqual([2, 0, 4]);
         const cells = CATCH_40.doubles(state);
         expect(cells).toHaveLength(40);
-        expect(cells.slice(0, 4).map(({ short, value, tone, current }) => ({ short, value, tone, current })))
+        // the finish alone, in the colour of its points; the points in its title
+        expect(cells.slice(0, 4).map(({ short, value, tone, current, plain }) => ({ short, value, tone, current, plain })))
             .toEqual([
-                { short: '61', value: 2, tone: 3, current: false },
-                { short: '62', value: '✕', tone: 0, current: false },
-                { short: '63', value: 4, tone: 1, current: false },
-                { short: '64', value: null, tone: null, current: true },
+                { short: '61', value: '3 points', tone: 3, current: false, plain: true },
+                { short: '62', value: 'Missed', tone: 0, current: false, plain: true },
+                { short: '63', value: '1 point', tone: 1, current: false, plain: true },
+                { short: '64', value: null, tone: null, current: true, plain: true },
             ]);
     });
 

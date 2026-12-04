@@ -9,6 +9,15 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: '2026.12.0',
+        changes: [
+            t('Games and trainings: next to a player only the Hall of Shame badges this game is about, those you can get in it or wash off in it (e.g. Bed and Breakfast in X01, Half-Wit in Halve-It, Bob\'s Bust in Bob\'s 27); the others stay on your profile.'),
+            t('Fix: trainings with the board or the keypad (Catch 40, Scoring, 121 Checkout, …): Enter score only once the visit is complete, three darts or fewer when the finish is checked out, bust or out of reach.'),
+            t('Catch 40: the strip of the 40 finishes shows each finish alone in the colour of its points (the brighter, the more), without the darts it took; tap and hold one for its points.'),
+            t('Bob\'s 27 and Doubles around the board: the last target is called Bullseye, and the rules say that only the bullseye counts there, the outer bull (25) is a miss; the cells of the doubles say D1, D2, … instead of 1, 2, ….'),
+        ],
+    },
+    {
         version: '2026.11.14',
         changes: [
             t('Treble practice, Bull practice and Doubles around the board: a curve of your hit rate after every dart under the figures, green at or above your usual rate (the average of your last ten attempts with the same settings, a dashed line) and amber below it.'),

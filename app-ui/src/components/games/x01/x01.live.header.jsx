@@ -13,6 +13,7 @@ import { checkoutRoutes, formatRoute, scoringTip, setupSuggestions } from '../..
 import RouteLine from '../common/route.line';
 import { heldBy, useClubShame } from '../../badges/hall.of.shame.data';
 import ShameMedal from '../../badges/shame.medal';
+import { shameHeldIn } from '../../badges/shame.in.game';
 import PlayerFlight from '../../flights/player.flight';
 import PlayerShirt from '../../shirts/player.shirt';
 import useGameRules from '../common/game.rules';
@@ -55,8 +56,11 @@ const WonCount = ({ label, won, mode, count }) => {
  */
 const X01LiveHeader = () => {
     const { game, players, checkoutProfiles = {}, getCurrentThrowScore, checkIfScoreIsBusted, training, quick } = useContext(X01Context);
-    // the shame badges each player holds in the club, shown small next to the tags
+    // the shame badges each player holds in the club, shown small next to the tags:
+    // only those an X01 game is about (got or washed off in it)
     const shame = useClubShame();
+    const doubleOut = game.players.some(id => outModeOf(game, id) === 'Double Out');
+    const heldHere = (id) => shameHeldIn(heldBy(shame, id), 'x01', { players: game.players.length, doubleOut });
     const ordered = game.players.map(id => players.find(player => player.id === id)).filter(Boolean);
     const playerOf = (id) => players.find(player => player.id === id);
     // who play against each other: each player, or in doubles the two teams, shown
@@ -173,10 +177,10 @@ const X01LiveHeader = () => {
                                     {matchDart && <span className="x01-dart-for is-match">{t('Match dart')}</span>}
                                     {setDart && <span className="x01-dart-for">{t('Set dart')}</span>}
                                     {handicap && <span className="x01-handicap-rules">{describeRules(rulesOf(game, player.id))}</span>}
-                                    {heldBy(shame, player.id).length > 0 &&
+                                    {heldHere(player.id).length > 0 &&
                                         // the shame badges keep together: they go to the next line as one
                                         <span className="x01-shames">
-                                            {heldBy(shame, player.id).map(badge => (
+                                            {heldHere(player.id).map(badge => (
                                                 <span key={badge.id} className="x01-shame">
                                                     <ShameMedal badge={badge} size="xs" title={t('Holds the {{title}} in the club. Wash it off: {{value}}', { title: badge.title, value: badge.wash.charAt(0).toLowerCase() + badge.wash.slice(1) })} />
                                                 </span>

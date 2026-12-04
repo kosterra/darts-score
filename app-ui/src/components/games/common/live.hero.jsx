@@ -4,6 +4,7 @@ import { PLAYER_COLORS } from '../../stats/charts/chart.theme';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { heldBy, useClubShame } from '../../badges/hall.of.shame.data';
 import ShameMedal from '../../badges/shame.medal';
+import { shameHeldIn } from '../../badges/shame.in.game';
 import useGameRules from './game.rules';
 import PlayerFlight from '../../flights/player.flight';
 import PlayerShirt from '../../shirts/player.shirt';
@@ -24,8 +25,10 @@ import { t } from '../../../utils/i18n';
  * (Golf's hole), shown clearly above the players.
  */
 const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [], actions = null }) => {
-    // the shame badges each player holds in the club, shown small next to the tags
+    // the shame badges each player holds in the club, shown small next to the tags:
+    // only those this game or training is about (got or washed off in it)
     const shame = useClubShame();
+    const heldHere = (id) => shameHeldIn(heldBy(shame, id), rulesId, { players: rows.length });
     const [rulesButton, rules] = useGameRules(rulesId, houseRules);
 
     return (
@@ -70,10 +73,10 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
                                 {/* who throws only says something with more than one (a training alone has none) */}
                                 {isTurn && rows.length > 1 && <span className="x01-live-turn">{t('Throwing')}</span>}
                                 {tags}
-                                {heldBy(shame, player.id).length > 0 &&
+                                {heldHere(player.id).length > 0 &&
                                     // the shame badges keep together: they go to the next line as one
                                     <span className="x01-shames">
-                                        {heldBy(shame, player.id).map(badge => (
+                                        {heldHere(player.id).map(badge => (
                                             <span key={badge.id} className="x01-shame">
                                                 <ShameMedal badge={badge} size="xs" title={t('Holds the {{title}} in the club. Wash it off: {{value}}', { title: badge.title, value: badge.wash.charAt(0).toLowerCase() + badge.wash.slice(1) })} />
                                             </span>
