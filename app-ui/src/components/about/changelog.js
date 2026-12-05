@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Statistics of a player tidier: facts without a value are left out of the header, only the games played get a panel, X01 shows its main figures with the others under All figures, and the charts with nothing to show yet are named in one line instead of a card each.'),
+            t('Statistics of an X01 game: the charts (average per leg, score ranges, doubles, the board, …) fold under Charts with Show; open or closed, they stay so on your device.'),
             t('My club and your dashboard tidier: figures without a value (0, –) and empty grids are left out, a record shows once (in Club records, not again in Club in numbers), and Club in numbers shows its first figures with the others under All figures.'),
             t('The level a game was played at (≈ Pro, ≈ Amateur, …) is an outlined tag with ≈, so it is not taken for the level of the player; its tooltip says so.'),
             t('New training: Singles practice. A set number of darts at the single 20, 19, 18 or 16, as for a set-up shot: the share of singles counts, a treble or a double of the number is near; with its level, goals and the curve of your hit rate, as in Treble practice.'),

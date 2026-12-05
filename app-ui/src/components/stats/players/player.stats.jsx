@@ -20,7 +20,7 @@ import ComparisonFilters, { FilterPanel } from './comparison.filters';
 import FormBadge from './form.badge';
 import FormFigures from './form.figures';
 import { describeFilters } from './filter.summary';
-import { KpiRing, KpiHero, KpiChip } from './kpi';
+import { KpiRing, KpiHero, KpiChip, KpiChips } from './kpi';
 import PlayerLevel from '../../players/player.level';
 import { averageLevelOf } from '../../../utils/average.levels';
 import { useUrlFilters } from '../../../utils/use.url.state';
@@ -182,20 +182,21 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
         .sort((a, b) => new Date(b.earned.earnedAt) - new Date(a.earned.earnedAt))
         .slice(0, LATEST_BADGES);
 
+    // the facts with something to say: no "–", no "0 weeks" (a fact without a value is left out)
     const facts = [
-        [t('Member since'), formatDate(player.createdAt)],
+        player.createdAt && [t('Member since'), formatDate(player.createdAt)],
         [t('Games played'), formatNumber(games)],
-        [t('Wins'), games ? `${formatNumber(wins)} (${percent(wins, games)})` : '–'],
-        [t('Weekly streak'), (
+        games > 0 && [t('Wins'), `${formatNumber(wins)} (${percent(wins, games)})`],
+        streak.best > 0 && [t('Weekly streak'), (
             <span key="streak" className="d-inline-flex align-items-center gap-2">
                 <StreakFlames weeks={streak.current} />
                 {streak.current > 0 ? weeks(streak.current) : t('None right now')}
             </span>
         )],
-        [t('Best streak'), weeks(streak.best)],
-        [t('Badges'), badges ? <a href="#badges" onClick={scrollToBadges}>{badges.earnedCount}{' '}{t('of')}{' '}{badges.total}</a> : '–'],
-        [t('Club rating'), ratingFact(stats.rating, filters.scope === 'all')],
-    ];
+        streak.best > 0 && [t('Best streak'), weeks(streak.best)],
+        badges && [t('Badges'), <a key="badges" href="#badges" onClick={scrollToBadges}>{badges.earnedCount}{' '}{t('of')}{' '}{badges.total}</a>],
+        stats.rating && [t('Club rating'), ratingFact(stats.rating, filters.scope === 'all')],
+    ].filter(Boolean);
 
     const x01 = kpis.x01 ?? {};
     const cricket = kpis.cricket ?? {};
@@ -204,8 +205,10 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
     // Shanghai, Killer, … and Bob's 27, 121 Checkout, … : per kind
     const rulesGames = Object.entries(kpis.rules ?? {}).filter(([kind]) => gameOf(kind));
     const twoDigits = (value) => value == null ? null : value.toFixed(2);
-    // Cricket, Elimination and Around the Clock in one row; with More games two by two, so none is left alone
-    const gameColumn = rulesGames.length > 0 ? 'col-12 col-xl-6' : 'col-12 col-xl-4';
+    // Cricket, Elimination, Around the Clock and More games: only those played, side by side,
+    // three in a row or two by two, so none is left alone
+    const otherGames = [playedGames.cricket > 0, elimination.games > 0, clock.games > 0, rulesGames.length > 0].filter(Boolean).length;
+    const gameColumn = { 1: 'col-12', 2: 'col-12 col-xl-6', 3: 'col-12 col-xl-4' }[otherGames] ?? 'col-12 col-xl-6';
 
     return (
         <>
@@ -334,85 +337,66 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
                                     <KpiHero label={t('First 9 average')} value={x01.firstNineAverage} color={COLORS.x01} />
                                     <KpiRing label={t('Checkout rate')} part={checkouts.hit} whole={checkouts.total} color={COLORS.x01} detail={t('{{formatNumber}} of {{formatNumber2}} attempts', { formatNumber: formatNumber(checkouts.hit), formatNumber2: formatNumber(checkouts.total) })} />
                                 </div>
-                                {/* the game in figures, then how often each score range was thrown */}
-                                <div className="kpi-chips">
-                                    <KpiChip icon={FaFlagCheckered} label={t('Legs won')} value={formatNumber(x01.legsWon)} color={COLORS.x01} />
-                                    <KpiChip icon={FaCrosshairs} label={t('Highest checkout')} value={checkouts.highest || null} color={COLORS.x01} />
-                                    <KpiChip icon={FaStopwatch} label={t('Best 501 leg')} value={x01.bestLeg ? t('{{bestLeg}} darts', { bestLeg: x01.bestLeg }) : null} color={COLORS.x01} />
-                                    <KpiChip icon={GiDart} label={t('Darts per leg')} value={avg.dartsPerLegX01 || null} color={COLORS.x01} />
-                                    <KpiChip icon={FaBullseye} label={t('Darts thrown')} value={formatNumber(throwedDarts.x01)} color={COLORS.x01} />
-                                    <KpiChip icon={FaTrophy} label={t('Points scored')} value={formatNumber(throwedPoints.x01)} color={COLORS.x01} />
-                                </div>
-                                <div className="kpi-chips mt-3">
-                                    <KpiChip icon={FaFire} label={t('180s')} value={formatNumber(stats.num180s)} color={COLORS.x01} />
-                                    <KpiChip icon={FaBolt} label="160+" value={formatNumber(stats.num160plus)} color={COLORS.x01} />
-                                    <KpiChip icon={FaBolt} label="140+" value={formatNumber(stats.num140plus)} color={COLORS.x01} />
-                                    <KpiChip icon={FaHashtag} label="120+" value={formatNumber(stats.num120plus)} color={COLORS.x01} />
-                                    <KpiChip icon={FaHashtag} label="100+" value={formatNumber(stats.num100plus)} color={COLORS.x01} />
-                                </div>
+                                {/* the game in figures, the most telling first; the score ranges under All figures
+                                    (the chart of the score ranges below has them all) */}
+                                <KpiChips chips={[
+                                    { icon: FaFire, label: t('180s'), value: formatNumber(stats.num180s), color: COLORS.x01 },
+                                    { icon: FaCrosshairs, label: t('Highest checkout'), value: checkouts.highest || null, color: COLORS.x01 },
+                                    { icon: FaStopwatch, label: t('Best 501 leg'), value: x01.bestLeg ? t('{{bestLeg}} darts', { bestLeg: x01.bestLeg }) : null, color: COLORS.x01 },
+                                    { icon: GiDart, label: t('Darts per leg'), value: avg.dartsPerLegX01 || null, color: COLORS.x01 },
+                                    { icon: FaFlagCheckered, label: t('Legs won'), value: formatNumber(x01.legsWon), color: COLORS.x01 },
+                                    { icon: FaBullseye, label: t('Darts thrown'), value: formatNumber(throwedDarts.x01), color: COLORS.x01 },
+                                    { icon: FaBolt, label: '160+', value: formatNumber(stats.num160plus), color: COLORS.x01 },
+                                    { icon: FaBolt, label: '140+', value: formatNumber(stats.num140plus), color: COLORS.x01 },
+                                    { icon: FaHashtag, label: '120+', value: formatNumber(stats.num120plus), color: COLORS.x01 },
+                                    { icon: FaHashtag, label: '100+', value: formatNumber(stats.num100plus), color: COLORS.x01 },
+                                    { icon: FaTrophy, label: t('Points scored'), value: formatNumber(throwedPoints.x01), color: COLORS.x01 },
+                                ]} />
                             </Panel>
                         }
                         <div className="row g-4">
+                            {playedGames.cricket > 0 &&
                             <div className={gameColumn}>
                                 <Panel header={t('Cricket')} className="h-100">
-                                    {playedGames.cricket > 0
-                                        ? (
-                                            <>
-                                                <div className="kpi-headline mb-4">
-                                                    <KpiRing label={t('Win rate')} part={wonGames.cricket} whole={playedGames.cricket} color={COLORS.cricket} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(wonGames.cricket), formatNumber2: formatNumber(playedGames.cricket) })} />
-                                                    <KpiHero label={t('Marks per round')} value={twoDigits(cricket.marksPerRound)} color={COLORS.cricket} />
-                                                </div>
-                                                <div className="kpi-chips">
-                                                    <KpiChip icon={FaFire} label={t('Best game')} value={twoDigits(cricket.bestMarksPerRound)} color={COLORS.cricket} />
-                                                    <KpiChip icon={FaTrophy} label={t('Points per game')} value={cricket.averagePoints} color={COLORS.cricket} />
-                                                </div>
-                                            </>
-                                        )
-                                        : <p className="text-subtle m-0">{t('No finished Cricket games yet.')}</p>
-                                    }
+                                    <div className="kpi-headline mb-4">
+                                        <KpiRing label={t('Win rate')} part={wonGames.cricket} whole={playedGames.cricket} color={COLORS.cricket} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(wonGames.cricket), formatNumber2: formatNumber(playedGames.cricket) })} />
+                                        <KpiHero label={t('Marks per round')} value={twoDigits(cricket.marksPerRound)} color={COLORS.cricket} />
+                                    </div>
+                                    <KpiChips chips={[
+                                        { icon: FaFire, label: t('Best game'), value: twoDigits(cricket.bestMarksPerRound), color: COLORS.cricket },
+                                        { icon: FaTrophy, label: t('Points per game'), value: cricket.averagePoints, color: COLORS.cricket },
+                                    ]} />
                                 </Panel>
-                            </div>
+                            </div>}
+                            {elimination.games > 0 &&
                             <div className={gameColumn}>
                                 <Panel header={t('Elimination')} className="h-100">
-                                    {elimination.games > 0
-                                        ? (
-                                            <>
-                                                <div className="kpi-headline mb-4">
-                                                    <KpiRing label={t('Win rate')} part={elimination.wins} whole={elimination.games} color={COLORS.elimination} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(elimination.wins), formatNumber2: formatNumber(elimination.games) })} />
-                                                    <KpiHero label={t('Average per visit')} value={elimination.averageVisit} color={COLORS.elimination} />
-                                                </div>
-                                                <div className="kpi-chips">
-                                                    <KpiChip icon={FaFire} label={t('Best visit')} value={elimination.bestVisit} color={COLORS.elimination} />
-                                                    <KpiChip icon={FaBullseye} label={t('Darts thrown')} value={formatNumber(elimination.dartsThrown)} color={COLORS.elimination} />
-                                                </div>
-                                            </>
-                                        )
-                                        : <p className="text-subtle m-0">{t('No finished Elimination games yet.')}</p>
-                                    }
+                                    <div className="kpi-headline mb-4">
+                                        <KpiRing label={t('Win rate')} part={elimination.wins} whole={elimination.games} color={COLORS.elimination} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(elimination.wins), formatNumber2: formatNumber(elimination.games) })} />
+                                        <KpiHero label={t('Average per visit')} value={elimination.averageVisit} color={COLORS.elimination} />
+                                    </div>
+                                    <KpiChips chips={[
+                                        { icon: FaFire, label: t('Best visit'), value: elimination.bestVisit, color: COLORS.elimination },
+                                        { icon: FaBullseye, label: t('Darts thrown'), value: formatNumber(elimination.dartsThrown), color: COLORS.elimination },
+                                    ]} />
                                 </Panel>
-                            </div>
+                            </div>}
+                            {clock.games > 0 &&
                             <div className={gameColumn}>
                                 <Panel header={t('Around the Clock')} className="h-100">
-                                    {clock.games > 0
-                                        ? (
-                                            <>
-                                                <div className="kpi-headline mb-4">
-                                                    <KpiRing label={t('Win rate')} part={clock.wins} whole={clock.games} color={COLORS.clock} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(clock.wins), formatNumber2: formatNumber(clock.games) })} />
-                                                    <KpiHero label={t('Hit rate')} value={clock.hitRate == null ? null : `${clock.hitRate} %`} color={COLORS.clock} />
-                                                </div>
-                                                <div className="kpi-chips">
-                                                    <KpiChip icon={FaStopwatch} label={t('Fewest darts')} value={clock.fewestDarts ? t('{{fewestDarts}} darts', { fewestDarts: clock.fewestDarts }) : null} color={COLORS.clock} />
-                                                    <KpiChip icon={GiDart} label={t('Darts per game')} value={clock.averageDarts} color={COLORS.clock} />
-                                                    <KpiChip icon={FaBullseye} label={t('Darts thrown')} value={formatNumber(clock.dartsThrown)} color={COLORS.clock} />
-                                                </div>
-                                            </>
-                                        )
-                                        : <p className="text-subtle m-0">{t('No finished Around the Clock games yet.')}</p>
-                                    }
+                                    <div className="kpi-headline mb-4">
+                                        <KpiRing label={t('Win rate')} part={clock.wins} whole={clock.games} color={COLORS.clock} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(clock.wins), formatNumber2: formatNumber(clock.games) })} />
+                                        <KpiHero label={t('Hit rate')} value={clock.hitRate == null ? null : `${clock.hitRate} %`} color={COLORS.clock} />
+                                    </div>
+                                    <KpiChips chips={[
+                                        { icon: FaStopwatch, label: t('Fewest darts'), value: clock.fewestDarts ? t('{{fewestDarts}} darts', { fewestDarts: clock.fewestDarts }) : null, color: COLORS.clock },
+                                        { icon: GiDart, label: t('Darts per game'), value: clock.averageDarts, color: COLORS.clock },
+                                        { icon: FaBullseye, label: t('Darts thrown'), value: formatNumber(clock.dartsThrown), color: COLORS.clock },
+                                    ]} />
                                 </Panel>
-                            </div>
+                            </div>}
                             {rulesGames.length > 0 &&
-                                <div className="col-12 col-xl-6">
+                                <div className={gameColumn}>
                                     <Panel header={t('More games')} className="h-100">
                                         <div className="kpi-headline mb-4">
                                             <KpiRing label={t('Win rate')} part={wonGames.rules ?? 0} whole={playedGames.rules ?? 0} color={COLORS.rules} detail={t('{{formatNumber}} of {{formatNumber2}} games', { formatNumber: formatNumber(wonGames.rules ?? 0), formatNumber2: formatNumber(playedGames.rules ?? 0) })} />
