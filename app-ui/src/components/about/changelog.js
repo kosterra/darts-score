@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('My club and your dashboard tidier: figures without a value (0, –) and empty grids are left out, a record shows once (in Club records, not again in Club in numbers), and Club in numbers shows its first figures with the others under All figures.'),
+            t('The level a game was played at (≈ Pro, ≈ Amateur, …) is an outlined tag with ≈, so it is not taken for the level of the player; its tooltip says so.'),
             t('New training: Singles practice. A set number of darts at the single 20, 19, 18 or 16, as for a set-up shot: the share of singles counts, a treble or a double of the number is near; with its level, goals and the curve of your hit rate, as in Treble practice.'),
             t('Fix: Your year in darts and the club\'s year: the year to choose is as high as the Share button beside it.'),
             t('Your year in darts and the club\'s year: the banner on the dashboard in December can be closed with its cross, until next year\'s; My club has its own banner for the club\'s year.'),

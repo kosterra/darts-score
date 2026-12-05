@@ -54,7 +54,9 @@ $labelRed: $accentRed;
 // narrow player on a phone
 .play-level-tag {
     @include label-shape;
-    background: color-mix(in srgb, var(--level-color, var(--text-subtle)) 14%, transparent);
+    // outlined, not filled: how one game went, not the player's level (the filled LevelBadge)
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--level-color, var(--text-subtle)) 45%, transparent);
     // a little of the text colour in it, so the paler steps (world class, elite) stay readable on
     // the light theme too
     color: color-mix(in srgb, var(--level-color, var(--text-subtle)) 75%, var(--text-default));

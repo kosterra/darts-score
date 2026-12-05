@@ -79,7 +79,9 @@ const Dashboard = () => {
         layoutSave.flush();
         setEditing(false);
     };
-    const renderWidget = (widget) => <DashboardWidget widget={widget} stats={stats} players={players} />;
+    // the widgets on the page, so a figure is shown once (the club's records)
+    const shownIds = new Set((editing ? draft : widgets).map(widget => widget.id));
+    const renderWidget = (widget) => <DashboardWidget widget={widget} stats={stats} players={players} shownIds={shownIds} />;
 
     return (
         <div className="container-fluid p-4 border-0">

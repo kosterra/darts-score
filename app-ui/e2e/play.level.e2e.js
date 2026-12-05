@@ -34,8 +34,8 @@ test('the games list shows the level each played at and filters by it', async ({
     const row = (nickname, other) => rows.filter({ hasText: nickname }).filter({ hasText: other });
     // gl1: Anna (100 a visit, elite) against Ben (15 a visit, beginner)
     const first = row('Anna', 'Ben').filter({ has: page.locator('.play-level-tag') }).first();
-    await expect(first.locator('.play-level-tag > [aria-hidden]')).toHaveText(['Elite', 'Beginner']);
-    await expect(first.locator('.play-level-tag').first()).toHaveAttribute('title', 'Played at about Elite level: an estimate from this result alone.');
+    await expect(first.locator('.play-level-tag > [aria-hidden]')).toHaveText(['≈ Elite', '≈ Beginner']);
+    await expect(first.locator('.play-level-tag').first()).toHaveAttribute('title', 'Played at about Elite level in this game: an estimate from this result alone, not the player\'s level.');
 
     const asked = page.waitForRequest(request => request.url().includes('/api/games/x01?level=worldClass'));
     if (testInfo.project.name === 'phone') {
@@ -59,5 +59,5 @@ test('the games list shows the level each played at and filters by it', async ({
     await expect(rows.first()).toContainText('Cleo');
     await page.goto('/games?level=elite&player=p1');
     await expect(rows).toHaveCount(1);
-    await expect(rows.first().locator('.play-level-tag > [aria-hidden]')).toHaveText(['Elite', 'Beginner']);
+    await expect(rows.first().locator('.play-level-tag > [aria-hidden]')).toHaveText(['≈ Elite', '≈ Beginner']);
 });

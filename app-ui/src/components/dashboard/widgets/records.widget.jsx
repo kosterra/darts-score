@@ -15,21 +15,25 @@ const RECORDS = [
 ];
 
 /**
- * The club's X01 records, each with who holds it and when it was set.
+ * The club's X01 records, each with who holds it and when it was set: only
+ * those set already, or a line while there are none.
  */
-const RecordsWidget = ({ widget, records, players }) => (
-    <Panel header={widget.title} className="h-100">
-        <div className="records-grid">
-            {RECORDS.map(({ key, label, icon: Icon, format }) => {
-                const record = records[key];
-                const player = record ? players.get(record.player) : null;
-                return (
-                    <div key={key} className="record-card">
-                        <span className="record-icon" aria-hidden="true"><Icon /></span>
-                        <div className="d-flex flex-column min-w-0">
-                            <span className="text-faint fs-8">{label}</span>
-                            <span className="record-value">{record ? format(record.value) : '–'}</span>
-                            {record &&
+const RecordsWidget = ({ widget, records, players }) => {
+    const set = RECORDS.filter(({ key }) => records[key]);
+    return (
+        <Panel header={widget.title} className="h-100">
+            {!set.length && <p className="text-faint fs-8 m-0">{t('No records yet: the first finished X01 game sets them.')}</p>}
+            {set.length > 0 &&
+            <div className="records-grid">
+                {set.map(({ key, label, icon: Icon, format }) => {
+                    const record = records[key];
+                    const player = players.get(record.player);
+                    return (
+                        <div key={key} className="record-card">
+                            <span className="record-icon" aria-hidden="true"><Icon /></span>
+                            <div className="d-flex flex-column min-w-0">
+                                <span className="text-faint fs-8">{label}</span>
+                                <span className="record-value">{format(record.value)}</span>
                                 <span className="d-flex align-items-center gap-2 mt-1 min-w-0">
                                     <Avatar
                                         label={resolvePlayerInitials(player?.firstname, player?.lastname)}
@@ -40,13 +44,13 @@ const RecordsWidget = ({ widget, records, players }) => (
                                     <Link to={`/players/${record.player}`} className="text-default fs-8 fw-semibold text-truncate">{player?.nickname ?? t('Unknown')}</Link>
                                     <Link to={`/stats/games/x01/${record.gameId}`} className="text-faint fs-9 text-nowrap">{formatDate(record.date)}</Link>
                                 </span>
-                            }
+                            </div>
                         </div>
-                    </div>
-                );
-            })}
-        </div>
-    </Panel>
-);
+                    );
+                })}
+            </div>}
+        </Panel>
+    );
+};
 
 export default RecordsWidget;
