@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3671234b-7c80-47ef-a76c-ade5ad9571d4",
+  "serialNumber": "urn:uuid:abfef12a-5091-4ff0-84f9-0717eba0608d",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T20:16:23.594Z",
+    "timestamp": "2026-12-05T13:19:38.404Z",
     "tools": [
       {
         "vendor": "Legmate security review",
@@ -16,7 +16,7 @@
       "type": "application",
       "bom-ref": "darts-score-ui@0.0.0",
       "name": "darts-score-ui",
-      "version": "2026.12.0",
+      "version": "2026.12.1",
       "purl": "pkg:npm/darts-score-ui@0.0.0"
     },
     "properties": [
@@ -945,10 +945,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/bootstrap@5.3.8",
+      "bom-ref": "pkg:npm/bootstrap@5.3.9",
       "name": "bootstrap",
-      "version": "5.3.8",
-      "purl": "pkg:npm/bootstrap@5.3.8",
+      "version": "5.3.9",
+      "purl": "pkg:npm/bootstrap@5.3.9",
       "licenses": [
         {
           "license": {
@@ -959,13 +959,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1cfd52643a9a2c33f0b0d8aa46a8b935c3f44925dc897dacf44f91caa24822a1a8faf25e37900954cf7c097996fd6bb1d274392fb8de59476994211fd047beb6"
+          "content": "db4714d2b71fc3c59dc6d55b99f53ec53d848ef553c3d468aff87542f77b0d70ae8d183c38ef667410ac9931dd2457f706e69d981349b6022e517b01a92924ff"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.8.tgz"
+          "url": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.9.tgz"
         }
       ]
     },
@@ -2349,10 +2349,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/react-hook-form@7.91.0",
+      "bom-ref": "pkg:npm/react-hook-form@7.92.0",
       "name": "react-hook-form",
-      "version": "7.91.0",
-      "purl": "pkg:npm/react-hook-form@7.91.0",
+      "version": "7.92.0",
+      "purl": "pkg:npm/react-hook-form@7.92.0",
       "licenses": [
         {
           "license": {
@@ -2363,13 +2363,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "e41101527081c1adbc0055d84d898e681ffe092a49ffe09654048712f20653315d1f25223c7791846eebe61399f27662d323fba5b1dd14d5cefe9df510a4c915"
+          "content": "3b920bc98e5f60737b375dcf7f1a5ee7929ba32345b0974cd37047a6c85090294977cadaba088050663b56389f213adf855c72c7cd64a36e5acd70a86b285fd7"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-hook-form/-/react-hook-form-7.91.0.tgz"
+          "url": "https://registry.npmjs.org/react-hook-form/-/react-hook-form-7.92.0.tgz"
         }
       ]
     },
@@ -2791,10 +2791,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/sass@1.107.1",
+      "bom-ref": "pkg:npm/sass@1.108.2",
       "name": "sass",
-      "version": "1.107.1",
-      "purl": "pkg:npm/sass@1.107.1",
+      "version": "1.108.2",
+      "purl": "pkg:npm/sass@1.108.2",
       "licenses": [
         {
           "license": {
@@ -2805,13 +2805,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "689d7f2efc4e39bd386219a2063cd99f78d5c1d1caa25f8e561a0c57a7c5974d9f17d4f78bee4c83d97f0a7ceab4cf8d5f9267e68de501bb3f6498af4c22c77d"
+          "content": "92e80af1d8e8b671bd1d044f4ce7f7e9ab0a625c60f2b596b0d2d81ce8160c854e89942a9517ca0601785d733a91fc35e3a9080ccbe6e7b07818892f0d2c93cc"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/sass/-/sass-1.107.1.tgz"
+          "url": "https://registry.npmjs.org/sass/-/sass-1.108.2.tgz"
         }
       ]
     },

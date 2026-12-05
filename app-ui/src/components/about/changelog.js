@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2026.12.1',
         changes: [
             t('Statistics of a player tidier: facts without a value are left out of the header, only the games played get a panel, X01 shows its main figures with the others under All figures, and the charts with nothing to show yet are named in one line instead of a card each.'),
             t('Statistics of an X01 game: the charts (average per leg, score ranges, doubles, the board, …) fold under Charts with Show; open or closed, they stay so on your device.'),
