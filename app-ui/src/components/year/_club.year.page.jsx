@@ -110,7 +110,7 @@ const ClubYearPage = () => {
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2">
                         {review.years.length > 1 &&
-                            <Dropdown value={review.year} options={review.years.map(entry => ({ label: String(entry), value: entry }))} onChange={(event) => setParams({ year: event.value })} aria-label={t('Year')} />}
+                            <Dropdown value={review.year} options={review.years.map(entry => ({ label: String(entry), value: entry }))} onChange={(event) => setParams({ year: event.value })} aria-label={t('Year')} className="beside-buttons" />}
                         {!nothing && <Button label={t('Share')} icon="pi pi-share-alt" size="small" loading={sharing} onClick={share} />}
                     </div>
                 </header>

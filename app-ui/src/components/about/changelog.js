@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Fix: Your year in darts and the club\'s year: the year to choose is as high as the Share button beside it.'),
             t('Your year in darts and the club\'s year: the banner on the dashboard in December can be closed with its cross, until next year\'s; My club has its own banner for the club\'s year.'),
         ],
     },

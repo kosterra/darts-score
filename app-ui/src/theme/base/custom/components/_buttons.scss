@@ -101,6 +101,15 @@ $softGreenTextHover: var(--c-soft-green-text-hover);
   }
 }
 
+// a dropdown in a row of small buttons (the year beside Share): as high as they are,
+// its row stretches it, the label centred in that height and in the buttons' size
+.p-dropdown.beside-buttons {
+  align-self: stretch;
+  align-items: center;
+
+  .p-dropdown-label { display: flex; align-items: center; padding-block: 0; font-size: $text-md; }
+}
+
 // an empty list has nothing to page through: no pages, arrows or rows per page
 .p-datatable:has(.p-datatable-emptymessage) .p-paginator { display: none; }
 
