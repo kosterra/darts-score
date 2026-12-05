@@ -14,6 +14,7 @@ import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
 import ClubLogo from '../elements/club.logo';
 import TournamentBanner from '../tournaments/tournament.banner';
+import YearBanner from '../year/year.banner';
 import { t } from '../../utils/i18n';
 import { Link } from 'react-router-dom';
 import ClubMedal from '../badges/club.medal';
@@ -150,6 +151,9 @@ const ClubPage = () => {
 
             {/* the club's tournaments, from the registration to a week after the final */}
             {!editing && <TournamentBanner />}
+
+            {/* in December and early January: the look back at the club's year */}
+            {!editing && <YearBanner kind="club" />}
 
             {editing && (
                 <div className="dashboard-edit-bar" role="region" aria-label={t('Arranging My club')}>

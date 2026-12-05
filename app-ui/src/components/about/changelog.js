@@ -9,6 +9,12 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('Your year in darts and the club\'s year: the banner on the dashboard in December can be closed with its cross, until next year\'s; My club has its own banner for the club\'s year.'),
+        ],
+    },
+    {
         version: '2026.12.0',
         changes: [
             t('Games and trainings: next to a player only the Hall of Shame badges this game is about, those you can get in it or wash off in it (e.g. Bed and Breakfast in X01, Half-Wit in Halve-It, Bob\'s Bust in Bob\'s 27); the others stay on your profile.'),
