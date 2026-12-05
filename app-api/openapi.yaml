@@ -4120,7 +4120,7 @@ paths:
                         maximum: 10000
                       training:
                         type: [string, 'null']
-                        enum: [atc, bot, bobs27, checkout121, randomcheckouts, scoring, doublesaround, catch40, trebles, bulls, ladder, shortleg, null]
+                        enum: [atc, bot, bobs27, checkout121, randomcheckouts, scoring, doublesaround, catch40, singles, trebles, bulls, ladder, shortleg, null]
                       withBot:
                         type: [boolean, 'null']
                       settings:
@@ -7084,6 +7084,7 @@ paths:
               - scoring
               - doublesaround
               - catch40
+              - singles
               - trebles
               - bulls
               - ladder
@@ -9714,6 +9715,7 @@ components:
             - scoring
             - doublesaround
             - catch40
+            - singles
             - trebles
             - bulls
             - ladder

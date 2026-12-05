@@ -88,6 +88,11 @@ export const DOUBLES_BANDS = [6, 8, 13, 19, 27, 35];
 // with the bot's own model of the average
 export const TREBLES_BANDS = [3, 8, 13, 18, 27, 38];
 
+// hit rate on one single, only the single counting (Singles practice, Around the Clock on
+// singles): the big part of the number, about 66 % of the darts for a 50 average, 87 % for 75
+// and 91 % for 90
+export const SINGLES_BANDS = [29, 54, 66, 78, 87, 91];
+
 /**
  * X01, from the figures of a player (x01.game.summary): the 3-dart average,
  * from nine darts on.
@@ -130,7 +135,7 @@ const CLOCK_BANDS = {
     // land on it for a 50 average, 90 % for 75, 95 % for 90
     All: [33, 60, 72, 81, 90, 95],
     // only the single counts (a double or treble of it is a miss): a little less
-    Single: [29, 54, 66, 78, 87, 91],
+    Single: SINGLES_BANDS,
     // only doubles: as the doubles around the board
     Double: DOUBLES_BANDS,
     // only trebles: as treble practice

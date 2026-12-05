@@ -3,7 +3,7 @@ import { afterDart, isCheckout, isValidDart, parseDart } from './darts';
 import { judgeLevel } from './levels.play';
 import { progressOf, replayGame, replayTraining, trainingHitNames, trainingVisitDetails, trainingVisits, withGameState } from './engine';
 import { BASEBALL, GAMES, GOLF, HALVE_IT, KILLER, SCRAM, SHANGHAI, TACTICS } from './games';
-import { BOBS_27, bobsDanger, bobsProgress, BULLS, CATCH_40, CHECKOUT_121, DOUBLES_AROUND, LADDER, RANDOM_CHECKOUTS, SCORING, SHORTEST_LEG, TRAININGS, TREBLES, boardKeyOf, boardLabels, boardOf, defaultBoardKey, placesOf, settingsProblem } from './trainings';
+import { BOBS_27, bobsDanger, bobsProgress, BULLS, CATCH_40, CHECKOUT_121, DOUBLES_AROUND, LADDER, RANDOM_CHECKOUTS, SCORING, SHORTEST_LEG, SINGLES, TRAININGS, TREBLES, boardKeyOf, boardLabels, boardOf, defaultBoardKey, placesOf, settingsProblem } from './trainings';
 
 const visit = (player, ...darts) => ({ player, darts });
 const game = (definition, visits, settings = {}, players = ['a', 'b']) => ({ players, settings, visits });
@@ -370,6 +370,22 @@ describe('trainings', () => {
         expect(TREBLES.buttons({ number: 19 }).map(button => button.value)).toEqual(['T19', 'S19', 'D19', '0']);
     });
 
+    it('Singles practice counts the share of singles, and the darts on the number', () => {
+        const { result, done } = train(SINGLES, ['S20', 'T20', 'D20', 'S5', 'S20', '0'], { number: 20, darts: 30 });
+        expect(done).toBe(false);
+        expect(result).toBeNull();
+        const all = train(SINGLES, [...Array(20).fill('S20'), ...Array(5).fill('T20'), ...Array(5).fill('0')], { number: 20, darts: 30 });
+        expect(all.done).toBe(true);
+        expect(all.result).toMatchObject({ score: 67, singles: 20, onNumber: 25, bestVisit: 3, number: 20 });
+        // a single of another number is a miss
+        expect(train(SINGLES, ['S1', 'S5', 'S19'], { number: 20, darts: 30 }).state).toMatchObject({ singles: 0, onNumber: 0 });
+        expect(SINGLES.buttons({ number: 16 }).map(button => button.value)).toEqual(['S16', 'T16', 'D16', '0']);
+        expect(SINGLES.dartTone('S16')).toBe('is-hit');
+        expect(SINGLES.dartTone('T16')).toBe('is-near');
+        expect(settingsProblem(SINGLES, { number: 17 })).toMatch(/^number must be one of/);
+        expect(boardLabels(SINGLES, { number: 16, darts: 60 })).toEqual(['16', '60 darts']);
+    });
+
     it('Bull practice counts the bullseye and the outer bull as hits', () => {
         const { result } = train(BULLS, [...Array(10).fill('D25'), ...Array(5).fill('S25'), ...Array(15).fill('0')], { darts: 30 });
         expect(result).toMatchObject({ score: 50, bullseyes: 10, outers: 5, points: 625 });
@@ -536,6 +552,14 @@ describe('the same score on a training scoreboard', () => {
         const doubles = entry(TREBLES, darts(['D20', 'D20']), { number: 20, darts: 30 });
         expect(singles.score).toBe(doubles.score);
         expect(order(TREBLES, [singles, doubles])).toEqual([doubles, singles]);
+    });
+
+    it('Singles practice: more darts on the number, then the best visit', () => {
+        const darts = (rest) => [...Array(3).fill('S20'), ...rest, ...Array(27 - rest.length).fill('0')];
+        const near = entry(SINGLES, darts(['T20', 'D20']), { number: 20, darts: 30 });
+        const off = entry(SINGLES, darts(['S1', 'S5']), { number: 20, darts: 30 });
+        expect(near.score).toBe(off.score);
+        expect(order(SINGLES, [off, near])).toEqual([near, off]);
     });
 
     it('Scoring: more ton-plus visits at the same average', () => {

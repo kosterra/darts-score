@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('New training: Singles practice. A set number of darts at the single 20, 19, 18 or 16, as for a set-up shot: the share of singles counts, a treble or a double of the number is near; with its level, goals and the curve of your hit rate, as in Treble practice.'),
             t('Fix: Your year in darts and the club\'s year: the year to choose is as high as the Share button beside it.'),
             t('Your year in darts and the club\'s year: the banner on the dashboard in December can be closed with its cross, until next year\'s; My club has its own banner for the club\'s year.'),
         ],

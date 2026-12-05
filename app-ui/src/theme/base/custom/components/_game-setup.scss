@@ -415,6 +415,12 @@
       min-width: 4.5rem;
       padding: 0.4rem 1rem;
     }
+
+    // a few more pills than usual: narrower, so they keep to one row on a phone
+    &.pills-fit .p-button {
+      min-width: 3.5rem;
+      padding-inline: 0.75rem;
+    }
   }
 }
 

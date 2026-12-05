@@ -6,7 +6,7 @@
  */
 import { afterDart, isCheckout, parseDart } from './darts.js';
 import { replayTraining, settingsOf } from './engine.js';
-import { DOUBLES_BANDS, TREBLES_BANDS } from './levels.play.js';
+import { DOUBLES_BANDS, SINGLES_BANDS, TREBLES_BANDS } from './levels.play.js';
 import { t, tn } from '../utils/i18n.js';
 
 const DOUBLE_TARGETS = [...Array.from({ length: 20 }, (_, index) => index + 1), 25];
@@ -569,6 +569,81 @@ export const CATCH_40 = {
 };
 
 /**
+ * Singles practice: a set number of darts at one single, the big part of a
+ * number, as for a set-up shot. Every dart is a single, a treble or a double
+ * of the number, or a miss; the share of singles counts.
+ */
+export const SINGLES = {
+    id: 'singles',
+    title: t('Singles practice'),
+    description: t('A set number of darts at one single, the 20, 19, 18 or 16: how many of them land in the single, as for a set-up shot?'),
+    rules: [
+        t('Throw the darts set at the single chosen, three a visit.'),
+        t('Every dart is a single, a treble or a double of the number, or a miss (anything else).'),
+        t('The share of singles counts; a treble or a double of the number is near, and the share on the number at all shows beside it.'),
+    ],
+    input: 'buttons',
+    // the four ways a dart at the single can land, quicker than the board
+    // in an opened attempt: the single in green, a treble or a double of the number in amber, a miss grey
+    dartTone: (dart) => ({ S: 'is-hit', T: 'is-near', D: 'is-near' })[String(dart)[0]] ?? null,
+    buttons: (settings) => [
+        // the dart big (20, T20, D20), its word under it, as in Treble practice
+        { value: `S${settings.number}`, label: t('Single'), dart: String(settings.number) },
+        { value: `T${settings.number}`, label: t('Treble'), dart: `T${settings.number}`, severity: 'secondary' },
+        { value: `D${settings.number}`, label: t('Double'), dart: `D${settings.number}`, severity: 'secondary' },
+        { value: '0', label: t('Miss'), dart: '✕', severity: 'secondary' },
+    ],
+    options: [
+        // the numbers of the usual set-up shots: 20, 19 and 18 for scoring, 16 for the double 16 (32)
+        { key: 'number', label: t('Single'), values: [{ value: 20, label: '20' }, { value: 19, label: '19' }, { value: 18, label: '18' }, { value: 16, label: '16' }], default: 20 },
+        { key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 },
+    ],
+    // each single on its own, and a share of a few darts swings more than one of many
+    boards: ['number', 'darts'],
+    init: () => ({ darts: 0, singles: 0, onNumber: 0, inVisit: 0, visitSingles: 0, bestVisit: 0 }),
+    dart: (state, dart, { settings }) => {
+        state.darts += 1;
+        state.inVisit += 1;
+        if (dart.number === settings.number) {
+            state.onNumber += 1;
+            if (dart.ring === 'S') {
+                state.singles += 1;
+                state.visitSingles += 1;
+            }
+        }
+        if (state.inVisit === 3) {
+            state.bestVisit = Math.max(state.bestVisit, state.visitSingles);
+            state.inVisit = 0;
+            state.visitSingles = 0;
+        }
+        return state;
+    },
+    done: (state, { settings }) => state.darts >= settings.darts,
+    target: (state, { settings }) => String(settings.number),
+    hero: (state, { settings }) => String(settings.number),
+    heroTarget: true,
+    // a single of the number: the single rate after every dart as a curve under the figures
+    hit: (dart, { settings }) => dart.number === settings.number && dart.ring === 'S',
+    // the singles, their share and the darts big under the number (instead of the status)
+    heroFigures: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
+    status: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
+    result: (state, { settings } = {}) => ({ score: Math.round(state.singles / state.darts * 100), singles: state.singles, onNumber: state.onNumber, darts: state.darts, bestVisit: state.bestVisit, number: settings?.number ?? 20 }),
+    higherIsBetter: true,
+    // the same single rate: more darts on the number (trebles and doubles), then the best visit
+    tiebreak: tiebreakBy(() => SINGLES, [['onNumber', 1], ['bestVisit', 1]]),
+    format: (score) => `${score} %`,
+    figures: (result) => [
+        [t('Single rate'), `${result.score} %`],
+        [t('Single hits'), `${result.singles} / ${result.darts}`],
+        // the share with how many it is: 87 % (26 / 30)
+        [t('On the number'), result.darts ? `${percent(result.onNumber, result.darts)} (${result.onNumber} / ${result.darts})` : '–'],
+    ],
+    // the hit rate on one single (SINGLES_BANDS of levels.play.js, as Around the Clock on singles):
+    // about 66 % of the darts for a 50 average, 87 % for 75, 91 % for 90
+    level: { by: t('the single rate'), of: (result) => result.score, bands: SINGLES_BANDS, format: levelPercent },
+};
+
+/**
  * Treble practice: a set number of darts at one treble. Every dart is a
  * treble, a double or a single of the number, or a miss; the share of
  * trebles counts.
@@ -861,7 +936,7 @@ export const SHORTEST_LEG = {
     level: { by: t('the darts in the best leg'), of: (result) => result.score, bands: (result, settings) => SHORTEST_LEG_BANDS[settings?.legs] ?? SHORTEST_LEG_BANDS[3], lowerIsBetter: true },
 };
 
-export const TRAININGS = [BOBS_27, CHECKOUT_121, RANDOM_CHECKOUTS, SCORING, DOUBLES_AROUND, CATCH_40, TREBLES, BULLS, LADDER, SHORTEST_LEG];
+export const TRAININGS = [BOBS_27, CHECKOUT_121, RANDOM_CHECKOUTS, SCORING, DOUBLES_AROUND, CATCH_40, SINGLES, TREBLES, BULLS, LADDER, SHORTEST_LEG];
 export const trainingOf = (id) => TRAININGS.find(training => training.id === id) ?? null;
 
 /**
@@ -926,6 +1001,7 @@ const GOAL_RANGES = {
     scoring: () => ({ min: 1, max: 180, start: 50 }),
     doublesaround: () => ({ min: DOUBLE_TARGETS.length, max: 1000, start: 60 }),
     catch40: () => ({ min: 1, max: 120, start: 40 }),
+    singles: () => ({ min: 1, max: 100, start: 60 }),
     trebles: () => ({ min: 1, max: 100, start: 15 }),
     bulls: () => ({ min: 1, max: 100, start: 20 }),
     ladder: ({ attempts }) => ({ min: LADDER_BOTTOM, max: Math.min(LADDER_TOP, LADDER_BOTTOM + attempts - 1), start: 70 }),

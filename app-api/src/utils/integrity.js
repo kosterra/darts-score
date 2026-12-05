@@ -61,6 +61,7 @@ export const THRESHOLDS = {
     catch40High: 110,
     // 121 Checkout climbs one a checkout: 160 takes 45 of 50 attempts from 121 to 160 in nine darts
     checkout121High: 160,
+    singlesHighRate: 95,
     treblesHighRate: 50,
     bullsHighRate: 60,
     // the top rung: every one of 40 finishes from 61 to 100 in a visit, or 50 of 60
@@ -611,6 +612,7 @@ export const checkRulesTraining = (entry, history = []) => {
         doublesaround: score > 0 && score < THRESHOLDS.doublesAroundFewDarts && `Every double and the bull with ${score} darts`,
         catch40: score > THRESHOLDS.catch40High && `${score} of 120 points in Catch 40`,
         checkout121: score >= THRESHOLDS.checkout121High && `Checked out up to ${score} in 121 Checkout`,
+        singles: score > THRESHOLDS.singlesHighRate && `${score} % singles in Singles practice`,
         trebles: score > THRESHOLDS.treblesHighRate && `${score} % trebles in Treble practice`,
         bulls: score > THRESHOLDS.bullsHighRate && `${score} % bulls in Bull practice`,
         ladder: score >= THRESHOLDS.ladderTop && `Checked out ${score} at the top of the Checkout ladder`,
