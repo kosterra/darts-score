@@ -54,6 +54,10 @@ export const create = async (req, res) => {
             kind,
             settings: req.body.settings ?? {},
             darts: (req.body.darts ?? []).slice(0, replayed.thrown),
+            // where the darts landed, only from the Coach mode (one for each dart kept)
+            ...(trainingOf(kind).coachMode && replayed.settings.mode === 'coach' && Array.isArray(req.body.positions) && {
+                positions: req.body.positions.slice(0, replayed.thrown).map(point => (Array.isArray(point) ? point.map(value => Math.round(value * 10) / 10) : null)),
+            }),
             score: replayed.result.score,
             result: replayed.result,
             startedAt: startedAtOf(req.body.startedAt),
@@ -92,7 +96,8 @@ export const create = async (req, res) => {
 
 /**
  * The trainings of the club, of one kind (?kind=bobs27), newest first. The
- * trainings of players who keep them to themselves stay out.
+ * trainings of players who keep them to themselves stay out. ?player: only
+ * that player's (the coach looks at one's own), ?limit: only the newest so many.
  */
 export const findByQuery = async (req, res) => {
     try {
@@ -100,8 +105,12 @@ export const findByQuery = async (req, res) => {
         const condition = { ...levelFilterOf(req.query), club: req.club._id };
         if (req.query.kind) condition.kind = String(req.query.kind);
         const hidden = await hiddenTrainingPlayers(req);
-        if (hidden.length) condition['player.id'] = { $nin: hidden };
-        const data = await Training.find(condition).sort({ createdAt: -1 }).limit(1000);
+        const player = typeof req.query.player === 'string' && db.mongoose.isValidObjectId(req.query.player) ? req.query.player : null;
+        if (player && hidden.includes(player)) return res.json([]);
+        if (player) condition['player.id'] = player;
+        else if (hidden.length) condition['player.id'] = { $nin: hidden };
+        const limit = Math.min(1000, Math.max(1, Number.parseInt(req.query.limit, 10) || 1000));
+        const data = await Training.find(condition).sort({ createdAt: -1 }).limit(limit);
         res.json(await withPlayers(data.map(entry => entry.toJSON())));
     } catch (err) {
         logger.error(err, 'Failed to load trainings');

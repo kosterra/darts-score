@@ -9,10 +9,42 @@ import { replayTraining, settingsOf } from './engine.js';
 import { DOUBLES_BANDS, SINGLES_BANDS, TREBLES_BANDS } from './levels.play.js';
 import { t, tn } from '../utils/i18n.js';
 
-const DOUBLE_TARGETS = [...Array.from({ length: 20 }, (_, index) => index + 1), 25];
+export const DOUBLE_TARGETS = [...Array.from({ length: 20 }, (_, index) => index + 1), 25];
 // the last double is the bullseye (50): the outer bull is a miss (short "Bull" on the narrow cells)
 const doubleName = (number) => (number === 25 ? t('Bullseye') : `D${number}`);
 const doubleValue = (number) => number * 2;
+// the tone of a dart of Singles or Treble practice: by its ring on the number aimed at, none beside it
+// (in the coach mode a dart can land anywhere on the board)
+const toneOn = (tones) => (dart, settings) => {
+    const value = String(dart);
+    if (settings?.number && Number(value.replace(/^[SDT]/, '')) !== settings.number) return null;
+    return tones[value[0]] ?? null;
+};
+
+// Singles and Treble practice: the buttons, or the board with where every dart landed for the coach
+const MODE_OPTION = () => ({
+    key: 'mode',
+    label: t('Mode'),
+    values: [
+        // the usual one is not named in the titles (quiet)
+        { value: 'simple', label: t('Simple'), quiet: true },
+        { value: 'coach', label: t('Coach') },
+    ],
+    default: 'simple',
+    // across the setup, with what it does under it
+    wide: true,
+    hint: t('Coach: you tap on the board where each dart landed, and after the training the coach says what stands out, with a tip.'),
+});
+
+/**
+ * The labels of the options chosen, for titles and lists ("20 · 60 darts ·
+ * Coach"); an option's usual value marked quiet is left out.
+ */
+export const chosenLabels = (definition, settings = {}) => (definition?.options ?? [])
+    .map(option => option.values.find(value => value.value === settings?.[option.key]))
+    .filter(value => value && !value.quiet)
+    .map(value => value.label);
+
 const percent = (part, whole) => (whole ? `${Math.round(part / whole * 100)} %` : '–');
 // a figure of the level a training was played at, as shown beside it (see levels.play.js)
 const levelPercent = (value) => `${Math.round(value)} %`;
@@ -581,11 +613,12 @@ export const SINGLES = {
         t('Throw the darts set at the single chosen, three a visit.'),
         t('Every dart is a single, a treble or a double of the number, or a miss (anything else).'),
         t('The share of singles counts; a treble or a double of the number is near, and the share on the number at all shows beside it.'),
+        t('In the Coach mode the darts are entered on the board where they landed, and the coach says what stands out.'),
     ],
     input: 'buttons',
     // the four ways a dart at the single can land, quicker than the board
     // in an opened attempt: the single in green, a treble or a double of the number in amber, a miss grey
-    dartTone: (dart) => ({ S: 'is-hit', T: 'is-near', D: 'is-near' })[String(dart)[0]] ?? null,
+    dartTone: toneOn({ S: 'is-hit', T: 'is-near', D: 'is-near' }),
     buttons: (settings) => [
         // the dart big (20, T20, D20), its word under it, as in Treble practice
         { value: `S${settings.number}`, label: t('Single'), dart: String(settings.number) },
@@ -593,10 +626,13 @@ export const SINGLES = {
         { value: `D${settings.number}`, label: t('Double'), dart: `D${settings.number}`, severity: 'secondary' },
         { value: '0', label: t('Miss'), dart: '✕', severity: 'secondary' },
     ],
+    // the Coach mode: the board instead of the buttons, each dart with where it landed
+    coachMode: true,
     options: [
         // the numbers of the usual set-up shots: 20, 19 and 18 for scoring, 16 for the double 16 (32)
         { key: 'number', label: t('Single'), values: [{ value: 20, label: '20' }, { value: 19, label: '19' }, { value: 18, label: '18' }, { value: 16, label: '16' }], default: 20 },
         { key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 },
+        MODE_OPTION(),
     ],
     // each single on its own, and a share of a few darts swings more than one of many
     boards: ['number', 'darts'],
@@ -656,11 +692,12 @@ export const TREBLES = {
         t('Throw the darts set at the treble chosen, three a visit.'),
         t('Every dart is a treble, a double or a single of the number, or a miss (anything else).'),
         t('The share of trebles counts; the share on the number at all shows beside it.'),
+        t('In the Coach mode the darts are entered on the board where they landed, and the coach says what stands out.'),
     ],
     input: 'buttons',
     // the four ways a dart at the treble can land, quicker than the board
     // in an opened attempt: the treble in green, a double in amber, a single in blue, a miss grey
-    dartTone: (dart) => ({ T: 'is-hit', D: 'is-near', S: 'is-single' })[String(dart)[0]] ?? null,
+    dartTone: toneOn({ T: 'is-hit', D: 'is-near', S: 'is-single' }),
     buttons: (settings) => [
         // the dart big (T20, 20, D20), its word under it
         { value: `T${settings.number}`, label: t('Treble'), dart: `T${settings.number}` },
@@ -668,9 +705,12 @@ export const TREBLES = {
         { value: `D${settings.number}`, label: t('Double'), dart: `D${settings.number}`, severity: 'secondary' },
         { value: '0', label: t('Miss'), dart: '✕', severity: 'secondary' },
     ],
+    // the Coach mode: the board instead of the buttons, each dart with where it landed
+    coachMode: true,
     options: [
         { key: 'number', label: t('Treble'), values: [{ value: 20, label: 'T20' }, { value: 19, label: 'T19' }, { value: 18, label: 'T18' }], default: 20 },
         { key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 },
+        MODE_OPTION(),
     ],
     // each treble on its own, and a share of a few darts swings more than one of many
     boards: ['number', 'darts'],

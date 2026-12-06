@@ -66,6 +66,8 @@ export const DASHBOARD_WIDGETS = [
     { id: 'upNext', title: t('Up next'), description: t('What waits for you: tournaments to enter and your matches, games left running, requests to answer'), kind: 'upNext', size: 'F', personal: true },
     { id: 'favourites', title: t('Your favourites'), description: t('The games and trainings you play most lately, to start again with one tap'), kind: 'favourites', size: 'L', personal: true },
     { id: 'training', title: t('Your training'), description: t('Average and checkout rate against the bot, compared with your games, and how regularly you train'), kind: 'training', size: 'M', personal: true },
+    // the coach: what to work on, from one's own trainings (see components/coach)
+    { id: 'coach', title: t('Your coach'), description: t('The one thing to work on now, from your trainings: a tip, an exercise and whether it gets better'), kind: 'coach', size: 'M', personal: true },
     // the user's own weekly goals, in all their clubs (see components/goals)
     { id: 'practiceGoals', title: t('Your goals this week'), description: t('Your goals for the week: trainings, scores and games, in all your clubs'), kind: 'practiceGoals', size: 'S', personal: true },
     { id: 'me', title: t('You'), description: t('Each player\'s own level, X01 average and form, with the way to their statistics'), kind: 'me', size: 'S' },
@@ -100,7 +102,7 @@ export const DASHBOARD_WIDGETS = [
  * user's own games, trainings and requests there, 'club' the whole club.
  * No widget looks at several clubs at once.
  */
-const OWN = new Set(['upNext', 'favourites', 'training', 'practiceGoals', 'me']);
+const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'practiceGoals', 'me']);
 export const scopeOf = (widget) => (OWN.has(widget.id) ? 'you' : 'club');
 export const SCOPES = {
     you: { label: t('Yours'), hint: t('Only your own games, trainings and requests in this club') },
@@ -118,13 +120,14 @@ const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id);
 // the widgets with their own widths, the head-to-head a third here to sit beside two small ones
 export const DEFAULT_LAYOUT = DEFAULT_WIDGET_IDS.map(id => ({ id, size: id === 'headToHead' ? 'S' : widgetOf(id).size }));
 // one's own Dashboard until arranged: what waits, one's goals of the week beside the favourites (both short),
-// the club's goals beside oneself (half each), the recent games across
+// the coach beside oneself (half each), the club's goals and the recent games across
 export const PERSONAL_DEFAULT_LAYOUT = [
     { id: 'upNext', size: 'F' },
     { id: 'practiceGoals', size: 'S' },
     { id: 'favourites', size: 'L' },
-    { id: 'clubGoals', size: 'M' },
+    { id: 'coach', size: 'M' },
     { id: 'me', size: 'M' },
+    { id: 'clubGoals', size: 'F' },
     { id: 'timeline', size: 'F' },
 ];
 
