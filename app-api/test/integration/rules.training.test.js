@@ -97,3 +97,36 @@ describe('records per board', () => {
         expect(better.body).toMatchObject({ isRecord: true, previousBest: 45 });
     });
 });
+
+describe('the Coach mode of Singles and Treble practice', () => {
+    const darts = [...Array(25).fill('S20'), ...Array(5).fill('S5')];
+    const positions = [...Array(25).fill([210, 80]), ...Array(5).fill([170, 90])];
+
+    it('keeps where each dart landed, only in the Coach mode', async () => {
+        const coach = await save({ kind: 'singles', score: 83, settings: { number: 20, darts: 30, mode: 'coach' }, darts, positions });
+        expect(coach.status).toBe(201);
+        expect(coach.body.positions).toHaveLength(30);
+        expect(coach.body.positions[29]).toEqual([170, 90]);
+        // the Simple mode: the buttons, no positions kept
+        const simple = await save({ kind: 'singles', score: 83, settings: { number: 20, darts: 30, mode: 'simple' }, darts, positions });
+        expect(simple.status).toBe(201);
+        expect(simple.body.positions).toBeUndefined();
+    });
+
+    it('refuses a mode the training does not offer, and positions off the board', async () => {
+        expect((await save({ kind: 'singles', score: 83, settings: { number: 20, darts: 30, mode: 'pro' }, darts })).status).toBe(422);
+        expect((await save({ kind: 'bulls', score: 0, settings: { mode: 'coach' }, darts: Array(30).fill('0') })).status).toBe(422);
+        expect((await save({ kind: 'singles', score: 83, settings: { number: 20, darts: 30, mode: 'coach' }, darts, positions: [[500, 10]] })).status).toBe(422);
+        expect((await save({ kind: 'singles', score: 83, settings: { number: 20, darts: 30, mode: 'coach' }, darts, positions: ['x'] })).status).toBe(422);
+    });
+
+    it('lists one player\'s trainings, the newest so many (the coach)', async () => {
+        const list = (query) => api().get(`/api/training/rules?${query}`).set('Cookie', state.cookie).set('X-Club-Id', state.club);
+        const mine = await list(`kind=singles&player=${state.player}&limit=1`);
+        expect(mine.status).toBe(200);
+        expect(mine.body).toHaveLength(1);
+        expect(mine.body[0].settings.mode).toBe('simple');
+        expect((await list('kind=singles&player=64b000000000000000000000')).body).toEqual([]);
+        expect((await list('limit=0')).status).toBe(422);
+    });
+});

@@ -9,7 +9,7 @@ import GameTypeIcon from '../../elements/game.type.icon';
 import { gameTitle, trainingIcon, trainingTitle } from '../../admin/kind.titles';
 import { rulesText } from '../../tournaments/tournament.words';
 import { gameOf } from '../../../rules/games';
-import { trainingOf } from '../../../rules/trainings';
+import { chosenLabels, trainingOf } from '../../../rules/trainings';
 import { saveSetup } from '../../../utils/setup.memory';
 import { relativeTime } from '../../../utils/relative.time';
 import { t, tn } from '../../../utils/i18n';
@@ -26,7 +26,7 @@ const describe = (favourite) => {
     if (type === 'elimination') return `${settings.targetScore} · ${t(settings.gameOutMode ?? 'Double Out')}`;
     if (type === 'clock') return t(settings.mode ?? 'All');
     const definition = type === 'training' ? trainingOf(kind) : gameOf(kind);
-    return (definition?.options ?? []).map(option => option.values.find(value => value.value === settings[option.key])?.label).filter(Boolean).map(label => t(label)).join(' · ');
+    return chosenLabels(definition, settings).map(label => t(label)).join(' · ');
 };
 
 // where the setup of a game is, and the name its last setup is remembered under

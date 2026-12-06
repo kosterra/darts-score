@@ -382,6 +382,9 @@ describe('trainings', () => {
         expect(SINGLES.buttons({ number: 16 }).map(button => button.value)).toEqual(['S16', 'T16', 'D16', '0']);
         expect(SINGLES.dartTone('S16')).toBe('is-hit');
         expect(SINGLES.dartTone('T16')).toBe('is-near');
+        // the Coach mode: a dart beside the number is no hit, whatever its ring
+        expect(SINGLES.dartTone('S5', { number: 20 })).toBeNull();
+        expect(SINGLES.dartTone('S20', { number: 20 })).toBe('is-hit');
         expect(settingsProblem(SINGLES, { number: 17 })).toMatch(/^number must be one of/);
         expect(boardLabels(SINGLES, { number: 16, darts: 60 })).toEqual(['16', '60 darts']);
     });

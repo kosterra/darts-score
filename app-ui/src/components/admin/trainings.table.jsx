@@ -12,7 +12,7 @@ import AdminService from '../../services/admin.service';
 import ATCService from '../../services/atc.service';
 import X01TrainingService from '../../services/x01.training.service';
 import RulesService from '../../services/rules.service';
-import { trainingOf } from '../../rules/trainings';
+import { chosenLabels, trainingOf } from '../../rules/trainings';
 import TypeFilter from '../elements/type.filter';
 import GameTypeIcon from '../elements/game.type.icon';
 import TrainingsOverview from './trainings.overview';
@@ -77,7 +77,7 @@ const rulesRow = (entry) => {
     return {
         ...entry,
         rules: definition,
-        what: (definition?.options ?? []).map(option => option.values.find(value => value.value === entry.settings?.[option.key])?.label).filter(Boolean).join(' · ') || '–',
+        what: chosenLabels(definition, entry.settings).join(' · ') || '–',
         level: playLevelOf(entry, entry.player?.id),
         raw: entry,
     };

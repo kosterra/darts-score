@@ -180,6 +180,12 @@ export const validateLevelQuery = [
     query('level').optional().isIn(LEVELS).withMessage(`level must be one of: ${LEVELS.join(', ')}.`),
 ];
 
+// the trainings of the rules engine: the level, and only the newest so many (?limit)
+export const validateTrainingsQuery = [
+    ...validateLevelQuery,
+    query('limit').optional().isInt({ min: 1, max: 1000 }).withMessage('limit must be a whole number from 1 to 1000.'),
+];
+
 export const validatePlayerIds = [
     body('playerIds')
         .isArray({ min: 1 })
@@ -229,4 +235,12 @@ export const validateRulesTraining = [
     body('result').optional().isObject().withMessage('result must be an object.'),
     body('darts').optional().isArray({ max: 5000 }).withMessage('darts must be a list.'),
     body('darts.*').optional().matches(DART).withMessage('Invalid dart.'),
+    // the Coach mode: where each dart landed, [x, y] on the app's board (0–420), or null
+    body('positions').optional().isArray({ max: 5000 }).withMessage('positions must be a list.'),
+    body('positions.*').optional({ values: 'null' }).custom((point) => {
+        if (!Array.isArray(point) || point.length !== 2 || !point.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 420)) {
+            throw new Error('A position is [x, y] on the board, each from 0 to 420.');
+        }
+        return true;
+    }),
 ];

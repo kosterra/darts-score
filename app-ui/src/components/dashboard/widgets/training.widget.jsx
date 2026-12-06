@@ -124,7 +124,7 @@ const TrainingWidget = ({ widget }) => {
         <Panel header={widget.title} className="h-100">
             <div className="me-widget">
                 {body()}
-                <Button type="button" label={t('Train')} icon="pi pi-bullseye" size="small" severity="secondary" className="align-self-start mt-auto" onClick={() => navigate('/training')} />
+                <Button type="button" label={t('Train')} icon="pi pi-bullseye" size="small" severity="secondary" className="align-self-start mt-auto" onClick={() => navigate('/training/more')} />
             </div>
         </Panel>
     );
