@@ -23,6 +23,17 @@ const start = async (page, kind) => {
 };
 const tap = (page, name) => page.locator('.rules-hitmiss').getByRole('button', { name, exact: true }).click();
 
+test('all trainings to choose from: X01 against the bot and Around the Clock first, then the others', async ({ page }) => {
+    await page.goto('/training/more');
+    const cards = page.locator('.rules-card');
+    await expect(page.getByText('All trainings', { exact: true })).toBeVisible();
+    await expect(cards.nth(0)).toContainText('X01 against the bot');
+    await expect(cards.nth(1)).toContainText('Around the Clock');
+    await expect(cards.filter({ hasText: 'Singles practice' })).toHaveCount(1);
+    await cards.nth(1).click();
+    await expect(page).toHaveURL(/\/training\/atc$/);
+});
+
 test('Treble practice: Treble, Single, Double and Miss count at once, the trebles on the tiles', async ({ page }) => {
     await start(page, 'trebles');
     await expect(page.locator('.rules-hero-target')).toHaveText('T20');

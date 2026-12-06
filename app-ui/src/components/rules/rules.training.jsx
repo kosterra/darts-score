@@ -380,7 +380,7 @@ const RulesTraining = () => {
         setFinished(null);
     };
 
-    const header = <UpLink to="/training/more" label={t('More trainings')} />;
+    const header = <UpLink to="/training/more" label={t('All trainings')} />;
 
     // the training under way; once over it stays until the result is saved (or the last dart undone)
     if (running && replay) {

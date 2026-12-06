@@ -9,6 +9,12 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('Train on your dashboard opens all trainings to choose from, X01 against the bot and Around the Clock first, instead of Around the Clock straight away.'),
+        ],
+    },
+    {
         version: '2026.12.1',
         changes: [
             t('Statistics of a player tidier: facts without a value are left out of the header, only the games played get a panel, X01 shows its main figures with the others under All figures, and the charts with nothing to show yet are named in one line instead of a card each.'),
