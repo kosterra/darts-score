@@ -16,7 +16,7 @@ import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
 import { t } from '../../utils/i18n';
 import FirstSteps from '../onboarding/first.steps';
-import { defaultYear, yearInDartsSeason } from '../../utils/year.in.darts';
+import YearBanner from '../year/year.banner';
 
 // a greeting by the time of day
 const greeting = (name, hour = new Date().getHours()) => {
@@ -79,7 +79,9 @@ const Dashboard = () => {
         layoutSave.flush();
         setEditing(false);
     };
-    const renderWidget = (widget) => <DashboardWidget widget={widget} stats={stats} players={players} />;
+    // the widgets on the page, so a figure is shown once (the club's records)
+    const shownIds = new Set((editing ? draft : widgets).map(widget => widget.id));
+    const renderWidget = (widget) => <DashboardWidget widget={widget} stats={stats} players={players} shownIds={shownIds} />;
 
     return (
         <div className="container-fluid p-4 border-0">
@@ -113,18 +115,7 @@ const Dashboard = () => {
             {!editing && <FirstSteps />}
 
             {/* in December and early January: the look back at the year */}
-            {!editing && me && yearInDartsSeason() &&
-                <section className="tournament-banner is-finished mb-4" aria-label={t('Your year in darts')}>
-                    <i className="pi pi-star-fill tournament-banner-icon" aria-hidden="true" />
-                    <div className="d-flex flex-column min-w-0 flex-grow-1">
-                        <span className="tournament-banner-title">{t('Your year in darts {{year}} is here', { year: defaultYear() })}</span>
-                        <span className="text-subtle fs-7">{t('Your games, records, rival and badges of the year, to look back at and share.')}</span>
-                    </div>
-                    <span className="d-flex flex-wrap gap-2">
-                        <Link to="/year" className="p-button p-button-sm text-decoration-none">{t('Look back')}</Link>
-                        <Link to="/club/year" className="p-button p-button-sm p-button-secondary text-decoration-none">{t('The club\'s year')}</Link>
-                    </span>
-                </section>}
+            {!editing && me && <YearBanner kind="player" />}
 
             {editing && (
                 <div className="dashboard-edit-bar" role="region" aria-label={t('Arranging your dashboard')}>

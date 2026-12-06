@@ -62,9 +62,9 @@ jobs:
     runs-on: ubuntu-24.04
     # in Playwright's own image: Node 24, the browser and its system packages are there already
     # (installing them took up to 15 minutes when the Ubuntu mirror was slow); its version
-    # goes with @playwright/test in app-ui/package.json
+    # goes with @playwright/test in app-ui/package-lock.json (src/playwright.image.test.js checks it)
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     # two or three minutes when it works: whatever hangs fails here instead of after six hours
     timeout-minutes: 15
     steps:

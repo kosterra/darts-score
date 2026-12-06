@@ -9,6 +9,18 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: '2026.12.1',
+        changes: [
+            t('Statistics of a player tidier: facts without a value are left out of the header, only the games played get a panel, X01 shows its main figures with the others under All figures, and the charts with nothing to show yet are named in one line instead of a card each.'),
+            t('Statistics of an X01 game: the charts (average per leg, score ranges, doubles, the board, …) fold under Charts with Show; open or closed, they stay so on your device.'),
+            t('My club and your dashboard tidier: figures without a value (0, –) and empty grids are left out, a record shows once (in Club records, not again in Club in numbers), and Club in numbers shows its first figures with the others under All figures.'),
+            t('The level a game was played at (≈ Pro, ≈ Amateur, …) is an outlined tag with ≈, so it is not taken for the level of the player; its tooltip says so.'),
+            t('New training: Singles practice. A set number of darts at the single 20, 19, 18 or 16, as for a set-up shot: the share of singles counts, a treble or a double of the number is near; with its level, goals and the curve of your hit rate, as in Treble practice.'),
+            t('Fix: Your year in darts and the club\'s year: the year to choose is as high as the Share button beside it.'),
+            t('Your year in darts and the club\'s year: the banner on the dashboard in December can be closed with its cross, until next year\'s; My club has its own banner for the club\'s year.'),
+        ],
+    },
+    {
         version: '2026.12.0',
         changes: [
             t('Games and trainings: next to a player only the Hall of Shame badges this game is about, those you can get in it or wash off in it (e.g. Bed and Breakfast in X01, Half-Wit in Halve-It, Bob\'s Bust in Bob\'s 27); the others stay on your profile.'),

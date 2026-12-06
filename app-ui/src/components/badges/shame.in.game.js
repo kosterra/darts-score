@@ -31,7 +31,7 @@ export const shameBadgesIn = (kind, { players = 1, doubleOut = true } = {}) => {
         tactics: ['lockedOut'],
         bobs27: ['bobsBust'],
     }[kind] ?? [];
-    const TRAININGS = ['bobs27', 'checkout121', 'randomcheckouts', 'scoring', 'doublesaround', 'catch40', 'trebles', 'bulls', 'ladder', 'shortleg', 'atc'];
+    const TRAININGS = ['bobs27', 'checkout121', 'randomcheckouts', 'scoring', 'doublesaround', 'catch40', 'singles', 'trebles', 'bulls', 'ladder', 'shortleg', 'atc'];
     const game = !TRAININGS.includes(kind);
     return new Set([
         ...own,

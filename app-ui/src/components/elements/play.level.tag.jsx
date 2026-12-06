@@ -10,8 +10,9 @@ const WIDEST = 'worldClass';
  * It is a step of the average levels, shown as the statistics show them: the
  * level's icon and name in its colour. "estimate" is { level, by, value } of
  * judgeLevel (rules/levels.play.js); the tooltip says what it was judged by.
- * "compact": the icon and name alone ("Pro") for the lists, which know only
- * the level ({ level } is enough); the tooltip says it is an estimate.
+ * "compact": for the lists, which know only the level ({ level } is enough);
+ * the tooltip says it is an estimate of this game. Outlined, with "≈", so it
+ * never looks like the filled level of a player.
  * "placeholder": keeps the room of a label, so the players beside line up.
  */
 const PlayLevelTag = ({ estimate, compact = false, placeholder = false, className = '' }) => {
@@ -23,12 +24,12 @@ const PlayLevelTag = ({ estimate, compact = false, placeholder = false, classNam
     const words = (
         <>
             <Icon className="play-level-tag-icon" aria-hidden="true" />
-            <span>{compact ? shown.name : `≈ ${shown.name}`}</span>
+            <span>{`≈ ${shown.name}`}</span>
         </>
     );
     if (!level) return <span className={`${classes} is-placeholder`} aria-hidden="true"><span className="play-level-tag-words">{words}</span></span>;
     const sentence = compact
-        ? t('Played at about {{level}} level: an estimate from this result alone.', { level: level.name })
+        ? t('Played at about {{level}} level in this game: an estimate from this result alone, not the player\'s level.', { level: level.name })
         : t('Played at about {{level}} level, judged by {{measure}} ({{value}}).', { level: level.name, measure: estimate.by, value: estimate.value });
     return (
         <span className={classes} title={sentence} data-level={estimate.level} style={{ '--level-color': level.color }}>

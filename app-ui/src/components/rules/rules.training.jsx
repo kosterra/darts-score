@@ -694,7 +694,8 @@ const RulesTraining = () => {
                                                 value={settings[option.key]}
                                                 onChange={(e) => e.value !== null && e.value !== undefined && setSettings({ ...settings, [option.key]: e.value })}
                                                 options={option.values}
-                                                className="p-selectbutton-pills flex-wrap justify-content-center"
+                                                // four or more short ones (the singles 20, 19, 18, 16): narrower, so they stay in one row on a phone
+                                                className={`p-selectbutton-pills flex-wrap justify-content-center ${option.values.length >= 4 && option.values.every(value => String(value.label).length <= 3) ? 'pills-fit' : ''}`}
                                                 aria-label={option.label}
                                             />
                                         </div>

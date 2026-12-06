@@ -45,6 +45,18 @@ test('Treble practice: Treble, Single, Double and Miss count at once, the treble
     await expect(page.locator('.rules-visit-dart').first()).toContainText('Miss');
 });
 
+test('Singles practice: Single, Treble, Double and Miss count at once, the singles on the tiles', async ({ page }) => {
+    await start(page, 'singles');
+    await expect(page.locator('.rules-hero-target')).toHaveText('20');
+    for (const name of ['Single', 'Treble', 'Single', 'Miss']) await tap(page, name);
+    await expect(page.locator('.rules-hero-rate .rules-progress-line')).toHaveCount(3);
+    const tiles = page.locator('.rules-hero-figures');
+    await expect(tiles).toContainText('2Single hits');
+    await expect(tiles).toContainText('50 %Single rate');
+    await expect(tiles).toContainText('4 / 30Darts');
+    await page.screenshot({ path: `test-results/singles-${test.info().project.name}.png` });
+});
+
 test('Treble practice against the usual treble rate: amber below it, green again at it, the usual rate dashed', async ({ page }) => {
     // three earlier attempts of the player at T20, 40 % each
     await post('/__test/rules-trainings', { scenario: 'trebles' });

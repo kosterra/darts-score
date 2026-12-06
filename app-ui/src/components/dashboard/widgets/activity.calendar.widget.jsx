@@ -28,9 +28,13 @@ const ActivityCalendarWidget = ({ widget, gameLog }) => {
 
     return (
         <Panel header={widget.title} className="h-100">
-            <p className="text-faint fs-8 mt-0 mb-3">
-                {calendar.total}{' '}{t('games on')}{' '}{activeDays}{' '}{t('days in the last six months.')}
+            <p className={`text-faint fs-8 mt-0 ${calendar.total ? 'mb-3' : 'mb-0'}`}>
+                {calendar.total
+                    ? <>{calendar.total}{' '}{t('games on')}{' '}{activeDays}{' '}{t('days in the last six months.')}</>
+                    : t('No games in the last six months.')}
             </p>
+            {/* an empty grid says nothing the line above does not */}
+            {calendar.total > 0 && <>
             <div className="activity-calendar" style={{ '--weeks': calendar.columns.length }}>
                 <span />
                 {monthLabels.map((label, index) => <span key={`m-${index}`} className="activity-month">{label}</span>)}
@@ -51,6 +55,7 @@ const ActivityCalendarWidget = ({ widget, gameLog }) => {
                 {Array.from({ length: LEVELS + 1 }, (_, level) => <span key={level} className={`activity-day level-${level}`} aria-hidden="true" />)}
                 <span className="ms-1">{t('More')}</span>
             </div>
+            </>}
         </Panel>
     );
 };

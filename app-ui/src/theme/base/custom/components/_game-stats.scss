@@ -343,6 +343,19 @@
 }
 
 // a heading above a group of charts, and above a part of a game setup
+// a section that folds (FoldSection): Show or Hide at the end of its line, in the title's size
+.fold-section-title {
+    .fold-section-toggle {
+        order: 1;
+        padding: 0.15rem 0.4rem;
+        font-size: $text-sm;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+}
+
+.fold-section:not(.is-open) .fold-section-title { margin-bottom: $space-2; }
+
 .stats-section-title,
 .game-setup-section-title {
     display: flex;

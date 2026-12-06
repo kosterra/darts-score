@@ -27,9 +27,11 @@ const WhenWePlayWidget = ({ widget, gameLog }) => {
 
     return (
         <Panel header={widget.title} className="h-100">
-            <p className="text-faint fs-8 mt-0 mb-3">
+            <p className={`text-faint fs-8 mt-0 ${busiest ? 'mb-3' : 'mb-0'}`}>
                 {busiest ? t('Busiest: {{value}} {{toLowerCase}}.', { value: DAYS[busiest.day], toLowerCase: slotName(TIME_SLOTS[busiest.slot].label) }) : t('No games yet.')}
             </p>
+            {/* without games the empty grid says nothing more than the line */}
+            {busiest &&
             <div className="when-grid">
                 <span />
                 {TIME_SLOTS.map(slot => <span key={slot.id} className="when-slot">{slot.label}</span>)}
@@ -52,7 +54,7 @@ const WhenWePlayWidget = ({ widget, gameLog }) => {
                         })}
                     </div>
                 ))}
-            </div>
+            </div>}
         </Panel>
     );
 };

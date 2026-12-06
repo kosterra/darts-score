@@ -21,6 +21,31 @@
     }
 }
 
+// a banner that can be closed: the cross in the top right corner, the text clear of it
+.tournament-banner.is-closable {
+    position: relative;
+    padding-right: 2.75rem;
+}
+
+.tournament-banner-close {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    // big enough for a thumb
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 0;
+    border-radius: $radius-round;
+    color: var(--text-faint);
+    cursor: pointer;
+
+    &:hover { color: var(--text-default); background: ink(0.06); }
+}
+
 .tournament-banner-icon {
     display: inline-flex;
     align-items: center;

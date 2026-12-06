@@ -1,4 +1,4 @@
-import { GiArcheryTarget, GiBaseballBat, GiBullseye, GiChessKnight, GiCycle, GiDiceTarget, GiGolfFlag, GiLadder, GiPerspectiveDiceSixFacesRandom, GiSkullCrossedBones, GiStairsGoal, GiTargetArrows } from 'react-icons/gi';
+import { GiArcheryTarget, GiDart, GiBaseballBat, GiBullseye, GiChessKnight, GiCycle, GiDiceTarget, GiGolfFlag, GiLadder, GiPerspectiveDiceSixFacesRandom, GiSkullCrossedBones, GiStairsGoal, GiTargetArrows } from 'react-icons/gi';
 import { FaCrosshairs, FaDivide, FaFireFlameCurved, FaHand, FaHandHolding, FaStopwatch } from 'react-icons/fa6';
 
 // the sign of every game and training of the rules engine, the same everywhere
@@ -16,6 +16,7 @@ export const RULES_ICONS = {
     scoring: FaFireFlameCurved,
     doublesaround: GiCycle,
     catch40: FaHandHolding,
+    singles: GiDart,
     trebles: FaCrosshairs,
     bulls: GiBullseye,
     ladder: GiLadder,

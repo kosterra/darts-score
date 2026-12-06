@@ -25,6 +25,7 @@ export const SCORE_TRAININGS = [
     { value: 'scoring', label: t('Scoring') },
     { value: 'doublesaround', label: t('Doubles around the board') },
     { value: 'catch40', label: t('Catch 40') },
+    { value: 'singles', label: t('Singles practice') },
     { value: 'trebles', label: t('Treble practice') },
     { value: 'bulls', label: t('Bull practice') },
     { value: 'ladder', label: t('Checkout ladder') },

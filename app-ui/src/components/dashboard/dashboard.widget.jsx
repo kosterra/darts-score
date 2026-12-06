@@ -21,14 +21,15 @@ import { t } from '../../utils/i18n';
 /**
  * One widget of a dashboard (My club or one's own Dashboard), drawn from the
  * club's statistics. stats: what StatsService.loadClubStats answers;
- * players: Map(id → player) of the club.
+ * players: Map(id → player) of the club; shownIds: the widgets on the page
+ * (a figure shown by one of them is not repeated by another).
  */
-const WidgetContent = ({ widget, stats, players }) => {
+const WidgetContent = ({ widget, stats, players, shownIds }) => {
     const { totals } = stats;
     switch (widget.kind) {
         case 'upNext': return <UpNextWidget widget={widget} runningGames={stats.runningGames} players={players} />;
         case 'favourites': return <FavouritesWidget widget={widget} players={players} />;
-        case 'totals': return <ClubKpisWidget widget={widget} kpis={stats.kpis} totals={totals} players={players} />;
+        case 'totals': return <ClubKpisWidget widget={widget} kpis={stats.kpis} totals={totals} players={players} withRecords={Boolean(shownIds?.has('records'))} />;
         case 'activityCalendar': return <ActivityCalendarWidget widget={widget} gameLog={stats.gameLog} />;
         case 'whenWePlay': return <WhenWePlayWidget widget={widget} gameLog={stats.gameLog} />;
         case 'records': return <RecordsWidget widget={widget} records={stats.records} players={players} />;

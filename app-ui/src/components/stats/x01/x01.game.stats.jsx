@@ -32,6 +32,7 @@ import EveningGameActions from '../../quick/evening.game.actions';
 import { nightOfGame } from '../../../utils/club.night';
 import { describeRules, hasHandicap, rulesOf } from '../../../utils/x01.rules';
 import { teamsOf } from '../../../rules/x01';
+import FoldSection from '../../elements/fold.section';
 import { t } from '../../../utils/i18n';
 import { X01_LEVEL, judgeLevel } from '../../../rules/levels.play';
 import { ACCENT } from '../../../utils/palette';
@@ -56,7 +57,8 @@ const FIGURES = [
 ];
 
 // a heading above a group of charts
-const SectionTitle = ({ children }) => <h2 className="stats-section-title">{children}</h2>;
+// a group of charts in the folded section
+const SectionTitle = ({ children }) => <h3 className="stats-section-title">{children}</h3>;
 
 
 // the colour of the game type, as on the dashboard and the profile
@@ -281,32 +283,39 @@ const X01GameStats = ({ training = false, quick = false }) => {
                     </Panel>
                 }
 
-                <SectionTitle>{t('Scoring')}</SectionTitle>
-                <div className="row g-4 mb-4">
-                    <div className="col-12 col-xl-6">
-                        <AverageTrendChart
-                            title={t('Average per leg')}
-                            description={t('Every player\'s average in each leg of this game.')}
-                            data={gameStats?.avg ?? []}
-                            players={players}
-                        />
+                {/* the charts of the game: details under the story above, folded until asked for */}
+                <FoldSection
+                    id="x01GameCharts"
+                    title={t('Charts')}
+                    hint={t('The average per leg, the score ranges, scoring and finishing, the darts per leg, the doubles and the hits on the board.')}
+                >
+                    <SectionTitle>{t('Scoring')}</SectionTitle>
+                    <div className="row g-4 mb-4">
+                        <div className="col-12 col-xl-6">
+                            <AverageTrendChart
+                                title={t('Average per leg')}
+                                description={t('Every player\'s average in each leg of this game.')}
+                                data={gameStats?.avg ?? []}
+                                players={players}
+                            />
+                        </div>
+                        <div className="col-12 col-xl-6"><ScoreRangesChart data={gameStats?.scoreRanges ?? []} players={players} /></div>
                     </div>
-                    <div className="col-12 col-xl-6"><ScoreRangesChart data={gameStats?.scoreRanges ?? []} players={players} /></div>
-                </div>
 
-                <SectionTitle>{t('Finishing')}</SectionTitle>
-                <div className="row g-4 mb-4">
-                    <div className="col-12 col-xl-6"><ScoringFinishingChart scoring={gameScoring(game, players)} players={players} /></div>
-                    <div className="col-12 col-xl-6">
-                        <DartsPerLegChart data={gameDartsPerLeg(game, players)} players={players} description={t('Darts each player needed for the legs they won in this game.')} />
+                    <SectionTitle>{t('Finishing')}</SectionTitle>
+                    <div className="row g-4 mb-4">
+                        <div className="col-12 col-xl-6"><ScoringFinishingChart scoring={gameScoring(game, players)} players={players} /></div>
+                        <div className="col-12 col-xl-6">
+                            <DartsPerLegChart data={gameDartsPerLeg(game, players)} players={players} description={t('Darts each player needed for the legs they won in this game.')} />
+                        </div>
+                        <div className="col-12"><DoublesChart ratesByPlayer={players.map((_, i) => gameStats?.checkouts?.[`player${i + 1}`] ?? [])} players={players} /></div>
                     </div>
-                    <div className="col-12"><DoublesChart ratesByPlayer={players.map((_, i) => gameStats?.checkouts?.[`player${i + 1}`] ?? [])} players={players} /></div>
-                </div>
 
-                <SectionTitle>{t('On the board')}</SectionTitle>
-                <div className="row g-4">
-                    <div className="col-12"><HitsHeatmapChart hitsByPlayer={players.map((_, i) => sectionHitsOf(gameStats?.sectionHits ?? [], i))} players={players} gameName={t('this game')} /></div>
-                </div>
+                    <SectionTitle>{t('On the board')}</SectionTitle>
+                    <div className="row g-4">
+                        <div className="col-12"><HitsHeatmapChart hitsByPlayer={players.map((_, i) => sectionHitsOf(gameStats?.sectionHits ?? [], i))} players={players} gameName={t('this game')} /></div>
+                    </div>
+                </FoldSection>
             </div>
         </div>
     );
