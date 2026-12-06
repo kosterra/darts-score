@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { screenGameRoutes } from './screen.routes.js';
 import { validate } from '../utils/validation.js';
 import { requireClubAdmin } from '../middleware/auth.middleware.js';
-import { validateLevelQuery, validatePlayerIds, validateRulesGame, validateRulesTraining } from '../validators/game.validators.js';
+import { validateLevelQuery, validatePlayerIds, validateRulesGame, validateRulesTraining, validateTrainingsQuery } from '../validators/game.validators.js';
 import controller from '../controllers/rules.game.controller.js';
 import * as TrainingController from '../controllers/rules.training.controller.js';
 
@@ -21,7 +21,7 @@ export default (app) => {
 
     const trainings = Router();
     trainings.post('/', validateRulesTraining, validate, TrainingController.create);
-    trainings.get('/', validateLevelQuery, validate, TrainingController.findByQuery);
+    trainings.get('/', validateTrainingsQuery, validate, TrainingController.findByQuery);
     // the player's own trainings, or any as an admin of the club (checked in the controller)
     trainings.delete('/:id', TrainingController.del);
     app.use('/api/training/rules', trainings);

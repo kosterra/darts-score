@@ -11,6 +11,9 @@ export default (mongoose) => {
       settings: { type: mongoose.Schema.Types.Mixed, default: {} },
       // every dart: 'T20', 'D16', '0', or 'H' and 'M' for a hit or a miss
       darts:    { type: [String], default: [] },
+      // the Coach mode of Singles and Treble practice: where each dart landed on the app's board,
+      // [x, y] in its coordinates (0–420, the bull at 210, 210), or null; for the player's coach
+      positions: { type: [mongoose.Schema.Types.Mixed], default: undefined },
       score:    { type: Number, required: true },
       // what the app worked out, e.g. { score, done, attempts }
       result:   { type: mongoose.Schema.Types.Mixed, default: {} },

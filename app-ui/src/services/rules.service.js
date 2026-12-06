@@ -33,8 +33,9 @@ const createTraining = (training) => request(TRAININGS_URL, { method: 'POST', he
 
 // of one kind, or all of them
 // level: only those played at that level (see utils/play.levels.js)
-const loadTrainings = (kind, level = null) => {
-    const params = new URLSearchParams({ ...(kind && { kind }), ...(level && level !== 'all' && { level }) }).toString();
+// options: { player, limit } only that player's trainings, only the newest so many (the coach)
+const loadTrainings = (kind, level = null, { player = null, limit = null } = {}) => {
+    const params = new URLSearchParams({ ...(kind && { kind }), ...(level && level !== 'all' && { level }), ...(player && { player }), ...(limit && { limit: String(limit) }) }).toString();
     return request(`${TRAININGS_URL}${params ? `?${params}` : ''}`, { method: 'GET', headers: getHeaders(false) });
 };
 

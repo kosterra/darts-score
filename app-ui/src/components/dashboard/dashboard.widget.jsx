@@ -12,6 +12,7 @@ import HallOfShameWidget from './widgets/hall.of.shame.widget';
 import ClubGoalsWidget from './widgets/club.goals.widget';
 import MeWidget from './widgets/me.widget';
 import TrainingWidget from './widgets/training.widget';
+import CoachWidget from './widgets/coach.widget';
 import UpNextWidget from './widgets/up.next.widget';
 import FavouritesWidget from './widgets/favourites.widget';
 import PracticeGoalsWidget from './widgets/practice.goals.widget';
@@ -41,6 +42,7 @@ const WidgetContent = ({ widget, stats, players, shownIds }) => {
         case 'clubGoals': return <ClubGoalsWidget widget={widget} />;
         case 'me': return <MeWidget widget={widget} />;
         case 'training': return <TrainingWidget widget={widget} />;
+        case 'coach': return <CoachWidget widget={widget} />;
         case 'practiceGoals': return <PracticeGoalsWidget widget={widget} />;
         case 'timeline': return <TimelineWidget widget={widget} games={stats.recentGames} players={players} />;
         case 'leaderboard': return <LeaderboardWidget widget={widget} entries={stats.leaderboards[widget.board]} players={players} />;

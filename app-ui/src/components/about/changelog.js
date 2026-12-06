@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('New: the coach. Singles practice and Treble practice have a Coach mode: you tap on the board where each dart landed. After the training the coach shows all your darts on the board and where your misses went (left, right, too high, too low), says what stands out (darts to both sides or to one, the height, a weaker third dart, tiring towards the end), why, what to do and an exercise to practise it, and over your next trainings whether it gets better. The Simple mode keeps the buttons.'),
+            t('Your coach on the dashboard: the one thing to work on now, from Singles and Treble practice, your doubles in Bob\'s 27 and Doubles around the board, and X01 against the bot, with the exercise to start at once. On a dashboard you have arranged, add it with Arrange.'),
             t('Train on your dashboard opens all trainings to choose from, X01 against the bot and Around the Clock first, instead of Around the Clock straight away.'),
         ],
     },

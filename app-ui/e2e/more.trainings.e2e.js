@@ -240,3 +240,43 @@ test('a fourth dart tapped on the board before Enter score says the visit is com
     await expect(page.getByText('No more darts')).toBeVisible();
     await expect(page.locator('.rules-visit-dart.is-thrown')).toHaveCount(3);
 });
+
+test('the Coach mode: the darts on the board, then the coach with a tip, the exercise and the dashboard', async ({ page }) => {
+    await post('/__test/rules-trainings', { scenario: 'none' });
+    await page.goto('/training/singles');
+    const cards = page.locator('.player-pick-card');
+    await expect(cards.first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    if (!(await page.locator('.player-pick-card.is-chosen').count())) await cards.first().click();
+    // the mode across the setup, with what it does
+    await page.getByRole('button', { name: 'Coach', exact: true }).click();
+    await expect(page.getByText('Coach: you tap on the board where each dart landed')).toBeVisible();
+    await page.getByRole('button', { name: 'Start training' }).click();
+
+    // the board instead of the buttons; a miss beside the 20 in every visit, in turn the first, second and third dart, left and right
+    await expect(page.locator('.rules-hitmiss')).toHaveCount(0);
+    const field = (id) => page.locator(`.dartboard-img [id="${id}"]`).first();
+    for (let visit = 0; visit < 10; visit += 1) {
+        for (let dart = 0; dart < 3; dart += 1) await field(dart === visit % 3 ? (visit % 2 ? 'S1' : 'S5') : 'S20').click();
+    }
+    await page.getByRole('button', { name: 'Save the result' }).click();
+
+    const coach = page.locator('.coach-card');
+    await expect(coach).toContainText('Your darts go off to both sides');
+    await expect(coach).toContainText('33 % of your darts landed beside the 20: 5 on the left, 5 on the right.');
+    await expect(coach.locator('.coach-sides dd')).toHaveText(['5', '5', '0', '0']);
+    await expect(coach.locator('.dart-markers > *')).not.toHaveCount(0);
+    await page.screenshot({ path: `test-results/coach-card-${test.info().project.name}.png`, fullPage: true });
+
+    // the exercise: the setup as it says, 60 darts in the Coach mode
+    await expect(coach).toContainText('Singles practice · 20 · 60 darts · Coach');
+    await coach.getByRole('button', { name: 'Practise it' }).click();
+    await expect(page.locator('.coach-card')).toHaveCount(0);
+    await expect(page.getByText('Singles practice · 20 · 60 darts · Coach', { exact: false }).first()).toBeVisible();
+
+    // the dashboard: the coach picks it as the thing to work on
+    await page.goto('/');
+    const widget = page.locator('.p-panel').filter({ has: page.getByText('Your coach', { exact: true }) });
+    await expect(widget).toContainText('Your darts go off to both sides');
+    await page.screenshot({ path: `test-results/coach-widget-${test.info().project.name}.png`, fullPage: true });
+});

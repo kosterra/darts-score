@@ -1,0 +1,129 @@
+// The coach (components/coach): after a training of Singles or Treble practice, and on the dashboard
+
+// the card after a training: the darts on a board beside the advice, the board on top on a phone
+.coach-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-5;
+
+    @media (min-width: 768px) {
+        grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+.coach-card-board {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    max-width: 18rem;
+    width: 100%;
+    margin-inline: auto;
+}
+
+// only to look at: no taps, no magnifier
+.coach-board {
+    pointer-events: none;
+
+    .dartboard-img { width: 100%; height: auto; }
+}
+
+// where the misses went, four small figures under the board
+.coach-sides {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: $space-2;
+    margin: 0;
+    text-align: center;
+
+    dt { font-size: $text-xs; font-weight: $weight-regular; color: var(--text-faint); }
+    dd { margin: 0; font-size: $text-xl; font-weight: $weight-bold; color: $textDefaultColor; }
+}
+
+.coach-card-advice {
+    display: flex;
+    flex-direction: column;
+    gap: $space-4;
+    min-width: 0;
+}
+
+.coach-advice {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    min-width: 0;
+}
+
+.coach-advice-title {
+    margin: 0;
+    font-size: $text-xl;
+    font-weight: $weight-semibold;
+    color: $textDefaultColor;
+}
+
+.coach-advice-finding {
+    margin: 0;
+    color: $textDefaultColor;
+}
+
+.coach-advice-why {
+    margin: 0;
+    font-size: $text-md;
+    color: var(--text-subtle);
+}
+
+// whether it got better: green when it did, quiet otherwise
+.coach-advice-progress {
+    display: flex;
+    gap: $space-2;
+    align-items: baseline;
+    margin: 0;
+    font-size: $text-md;
+    color: var(--text-subtle);
+
+    &.is-better { color: $accentGreen; }
+}
+
+// the small headings inside the advice (What to do, Exercise, Also noticed)
+.coach-advice-label {
+    margin: $space-2 0 0;
+    font-size: $text-sm;
+    font-weight: $weight-bold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-subtle);
+}
+
+.coach-advice-steps {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+    font-size: $text-md;
+    color: $textDefaultColor;
+}
+
+// the exercise on a raised strip, its button at the right (under it on a narrow widget)
+.coach-advice-drill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    margin-top: $space-2;
+    padding: $space-3 $space-4;
+    border-radius: $radius-lg;
+    background: var(--surface-raised);
+}
+
+.coach-others {
+    ul {
+        margin: $space-1 0 0;
+        padding-left: 1.25rem;
+        font-size: $text-md;
+        color: var(--text-subtle);
+    }
+
+    strong { color: $textDefaultColor; font-weight: $weight-semibold; }
+}

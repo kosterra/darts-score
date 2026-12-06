@@ -9,6 +9,7 @@ import PlayerPicker from '../game_config/config_components/player.picker';
 import GameSetupStart from '../game_config/config_components/game.setup.start';
 import GameSetupMemory from '../game_config/config_components/game.setup.memory';
 import DartBoard from '../games/common/dartboard';
+import CoachCard from '../coach/coach.card';
 import DartKeypad from '../games/common/dart.keypad';
 import useInputMode, { INPUTS } from '../games/common/use.input.mode';
 import useAutoSend from '../games/common/use.auto.send';
@@ -25,7 +26,7 @@ import { hitRatePoints, usualHitRate } from '../../utils/hit.rate';
 import LiveHero from '../games/common/live.hero';
 import RouteLine from '../games/common/route.line';
 import RulesService from '../../services/rules.service';
-import { trainingOf } from '../../rules/trainings';
+import { chosenLabels, trainingOf } from '../../rules/trainings';
 import { replayTraining, settingsOf, trainingVisits } from '../../rules/engine';
 import { parseDart } from '../../rules/darts';
 import { clearSetup, loadSetup, saveSetup } from '../../utils/setup.memory';
@@ -97,7 +98,7 @@ const TrainingResult = ({ definition, finished, actions }) => {
             : saved?.isRecord ? t('A new personal best!')
                 : saved?.previousBest != null ? t('Your best: {{best}}', { best: definition.format(saved.previousBest) })
                     : t('Your first {{title}}: this is your best now.', { title: definition.title });
-    const options = (definition.options ?? []).map(option => option.values.find(value => value.value === finished.settings?.[option.key])?.label).filter(Boolean);
+    const options = chosenLabels(definition, finished.settings);
     const id = player.id ?? 'player';
     const doubles = definition.doubles && finished.darts ? definition.doubles(replayTraining(definition, finished).state) : null;
 
@@ -225,10 +226,23 @@ const RulesTraining = () => {
         if (definition && !running) start(startAs);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [startAs]);
+    // the coach's exercise: the training set up as it says ({ settings }), to start with one tap
+    const preset = location.state?.settings;
+    useEffect(() => {
+        if (!preset || !definition) return;
+        navigate(location.pathname, { replace: true, state: null });
+        setSettings(current => settingsOf(definition, { ...current, ...preset }));
+        setFinished(null);
+        window.scrollTo?.({ top: 0 });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [preset]);
 
     // with the board or the keypad a visit is entered as a whole ("Enter score"); Hit and Miss (or the
     // training's own buttons) count at once
     const quick = definition?.input === 'hitmiss' || definition?.input === 'buttons';
+    // the Coach mode (Singles and Treble practice): the board instead of the buttons, each dart with where it
+    // landed; it counts at once as the buttons do
+    const coachBoard = Boolean(definition?.coachMode && running?.settings?.mode === 'coach');
     const staged = !quick;
     const pending = useMemo(() => running?.pending ?? [], [running]);
     // where the training stands with the darts of the visit already counted, so the figures and
@@ -293,7 +307,7 @@ const RulesTraining = () => {
     }, [replay, ended, hopeless, definition, preferences.waysOut, checkoutProfile]);
 
     const saveResult = useCallback(async (done, attempt) => {
-        setFinished({ saving: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts });
+        setFinished({ saving: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
         try {
             const saved = await RulesService.createTraining({
                 kind,
@@ -302,9 +316,10 @@ const RulesTraining = () => {
                 result: done.result,
                 settings: attempt.settings,
                 darts: attempt.darts.map(String),
+                ...(attempt.positions && { positions: attempt.positions }),
                 startedAt: attempt.startedAt,
             });
-            setFinished({ saved, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts });
+            setFinished({ saved, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
             setBoardVersion(version => version + 1);
             const badgeGroups = saved.newBadges?.length ? [{ player: attempt.player, badges: saved.newBadges }] : [];
             if (saved.isRecord || badgeGroups.length) {
@@ -316,7 +331,7 @@ const RulesTraining = () => {
                 });
             }
         } catch {
-            setFinished({ error: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts });
+            setFinished({ error: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
         }
     }, [kind, definition]);
 
@@ -340,7 +355,7 @@ const RulesTraining = () => {
         const prepared = definition.prepare ? definition.prepare(options) : options;
         setFinished(null);
         // when it started, for fair play (darts faster than they can be thrown)
-        setRunning({ player, settings: prepared, darts: [], startedAt: new Date().toISOString() });
+        setRunning({ player, settings: prepared, darts: [], ...(definition.coachMode && prepared.mode === 'coach' && { positions: [] }), startedAt: new Date().toISOString() });
     };
 
     // the darts of the visit so far (an attempt of a checkout training may end before its third)
@@ -348,12 +363,16 @@ const RulesTraining = () => {
     // the visit is complete: three darts, or the attempt (or the training) ended with fewer
     const visitFull = staged && (hopeless || (pending.length > 0 && (replay.done || inVisitOf(replay.state, running.darts.length + pending.length) === 0)));
 
-    const throwDart = (value) => {
+    // point: where the dart landed on the board (the Coach mode keeps it, [x, y] to a tenth)
+    const throwDart = (value, point) => {
         if (!running || replay?.done || visitFull) return;
         const dart = definition.input === 'hitmiss' ? value : parseDart(String(value)).field;
         setUndone(null);
         if (staged) setRunning({ ...running, pending: [...pending, dart] });
-        else setRunning({ ...running, darts: [...running.darts, dart] });
+        else if (coachBoard) {
+            const position = point ? [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10] : null;
+            setRunning({ ...running, darts: [...running.darts, dart], positions: [...(running.positions ?? []), position] });
+        } else setRunning({ ...running, darts: [...running.darts, dart] });
     };
     // Enter score, once the visit is complete: three darts, or fewer when the attempt (or the
     // training) ended; the darts left for a finish that can no longer be checked out count as misses
@@ -372,7 +391,7 @@ const RulesTraining = () => {
         if (!running?.darts.length && !pending.length) return;
         setUndone(last => ({ count: (last?.count ?? 0) + 1, status: definition.status(view.state, { settings: view.settings }) }));
         if (pending.length) setRunning({ ...running, pending: pending.slice(0, -1) });
-        else setRunning({ ...running, darts: running.darts.slice(0, -1) });
+        else setRunning({ ...running, darts: running.darts.slice(0, -1), ...(running.positions && { positions: running.positions.slice(0, running.darts.length - 1) }) });
     };
     const quit = () => {
         setUndone(null);
@@ -420,7 +439,15 @@ const RulesTraining = () => {
             </div>
         );
         // the training's own buttons (Treble, Single, …), and the name of a dart entered with one
-        const buttons = definition.input === 'buttons' ? definition.buttons(replay.settings) : null;
+        const buttons = definition.input === 'buttons' && !coachBoard ? definition.buttons(replay.settings) : null;
+        // the Coach mode: the darts of the visit (or of the last one, until the next dart) where they landed
+        const shownDarts = coachBoard && running.darts.length ? (inVisit || 3) : 0;
+        const coachMarkers = shownDarts
+            ? running.darts.slice(-shownDarts).map((dart, index) => {
+                const position = running.positions?.[running.darts.length - shownDarts + index];
+                return position ? { x: position[0], y: position[1], dart } : null;
+            })
+            : [];
         const buttonLabel = (dart) => buttons?.find(button => button.value === dart)?.label ?? dart;
         // the figures of the training big in the header, each on a tile over its name
         const heroFigures = definition.heroFigures &&
@@ -454,7 +481,7 @@ const RulesTraining = () => {
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
                 <LiveHero
                     rulesId={kind}
-                    title={[definition.title, ...(definition.options ?? []).map(option => option.values.find(value => value.value === replay.settings[option.key])?.label).filter(Boolean)].join(' · ')}
+                    title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}
                     // the double to throw at is the big figure already: not again under the title
                     subtitle={over ? t('Result') : definition.heroTarget || definition.noteTarget ? undefined : target}
                     rows={overRow ? [overRow] : [{
@@ -526,6 +553,8 @@ const RulesTraining = () => {
                                 <Button label={t('Hit')} icon="pi pi-check" onClick={() => throwDart('H')} />
                                 <Button label={t('Miss')} icon="pi pi-times" severity="secondary" onClick={() => throwDart('M')} />
                             </div>
+                            : coachBoard
+                                ? <div className="x01-board-plain"><div className="x01-board-col"><DartBoard handleClick={(value, point) => throwDart(value, point)} markers={coachMarkers} /></div></div>
                             : buttons
                                 ? <div className={`rules-hitmiss is-${buttons.length}`}>
                                     {/* with a dart: the dart big, its word under it; otherwise an icon and the word */}
@@ -628,7 +657,7 @@ const RulesTraining = () => {
     }
 
     const missing = players.length ? null : t('Choose a player');
-    const chosen = (definition.options ?? []).map(option => option.values.find(value => value.value === settings[option.key])?.label).filter(Boolean);
+    const chosen = chosenLabels(definition, settings);
 
     return (
         <div className="container-fluid p-4 border-0">
@@ -652,6 +681,12 @@ const RulesTraining = () => {
                                 <Button label={t('Change the setup')} icon="pi pi-sliders-h" size="small" severity="secondary" text onClick={() => setFinished(null)} />
                             </>}
                         />
+                    </div>
+                }
+                {/* the coach: where the darts went and what stands out, with a tip (Singles and Treble practice) */}
+                {finished && definition.coachMode &&
+                    <div className="col-12 col-xl-10">
+                        <CoachCard kind={kind} training={finished} playerId={finished.player?.id} />
                     </div>
                 }
                 {/* what it did for one's own weekly goals, as wide as the result */}
@@ -686,7 +721,7 @@ const RulesTraining = () => {
                         {/* two options side by side where there is room, as the in and out of a game's setup */}
                         <div className="row gx-3">
                             {(definition.options ?? []).map(option => (
-                                <div className={definition.options.length > 1 ? 'col-12 col-md-6' : 'col-12'} key={option.key}>
+                                <div className={definition.options.length > 1 && !option.wide ? 'col-12 col-md-6' : 'col-12'} key={option.key}>
                                     <div className="setting-box h-100">
                                         <p className="setting-title">{option.label}</p>
                                         <div className="d-flex justify-content-center">
@@ -699,6 +734,8 @@ const RulesTraining = () => {
                                                 aria-label={option.label}
                                             />
                                         </div>
+                                        {/* what an option does, faint under it (the Coach mode) */}
+                                        {option.hint && <p className="text-faint fs-8 text-center mt-2 mb-0">{option.hint}</p>}
                                     </div>
                                 </div>
                             ))}
@@ -721,4 +758,10 @@ const RulesTraining = () => {
     );
 };
 
-export default RulesTraining;
+// a fresh page for each kind, so going from one training to another (the coach's exercise) starts clean
+const RulesTrainingPage = () => {
+    const { kind } = useParams();
+    return <RulesTraining key={kind} />;
+};
+
+export default RulesTrainingPage;

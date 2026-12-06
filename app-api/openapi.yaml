@@ -7071,7 +7071,20 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ClubId'
         - $ref: '#/components/parameters/PlayLevel'
-        - $ref: '#/components/parameters/LevelPlayer'
+        - name: player
+          in: query
+          required: false
+          description: Only this player's trainings (a player id; with ?level, those where the player played at that level). Empty when the user does not see the player's trainings.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Only the newest so many (1 to 1000, the default)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
         - name: kind
           in: query
           required: false
@@ -9746,6 +9759,20 @@ components:
           items:
             type: string
             description: 'A dart (T20, D16, 0) or H and M for a hit or a miss'
+        positions:
+          type: array
+          maxItems: 5000
+          description: The Coach mode of Singles and Treble practice (settings.mode coach) - where each dart landed on the app's board, one for each dart; kept only for that mode
+          items:
+            type: array
+            nullable: true
+            minItems: 2
+            maxItems: 2
+            description: '[x, y] in the board''s coordinates, each from 0 to 420 (the bull at 210, 210); null when not known'
+            items:
+              type: number
+              minimum: 0
+              maximum: 420
     RulesTraining:
       allOf:
         - $ref: '#/components/schemas/RulesTrainingInput'

@@ -25,7 +25,7 @@ const TrainingVisits = ({ definition, training }) => {
                         <span className="rules-board-visit-number">{index + 1}</span>
                         {[0, 1, 2].map(d => {
                             const dart = visit.darts[d];
-                            const tone = dart === undefined ? 'is-none' : dart === 'H' ? 'is-hit' : dart === 'M' || dart === '0' ? 'is-miss' : definition.dartTone?.(dart) ?? '';
+                            const tone = dart === undefined ? 'is-none' : dart === 'H' ? 'is-hit' : dart === 'M' || dart === '0' ? 'is-miss' : definition.dartTone?.(dart, training.settings) ?? '';
                             return <span key={d} className={`rules-board-dart ${tone}`}>{dart === undefined ? '' : (dart === 'H' && hitNames?.[start + d]) || dartLabel(dart)}</span>;
                         })}
                         {definition.visitTotal && <span className="rules-board-visit-total tabular-nums">{definition.visitTotal(visit.darts)}</span>}

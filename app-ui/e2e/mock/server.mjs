@@ -947,7 +947,10 @@ http.createServer((req, res) => {
             const kind = url.searchParams.get('kind');
             // the level each played at, as the API keeps it, and ?level as it filters
             const level = url.searchParams.get('level');
-            return send(res, 200, list.map(e => ({ ...e, playLevels: rulesTrainingPlayLevels(e) })).filter(e => (!kind || e.kind === kind) && (!level || e.playLevels.some(entry => entry.level === level))));
+            // ?player and ?limit (the coach): one player's, the newest so many
+            const player = url.searchParams.get('player');
+            const limit = Number(url.searchParams.get('limit')) || 1000;
+            return send(res, 200, list.map(e => ({ ...e, playLevels: rulesTrainingPlayLevels(e) })).filter(e => (!kind || e.kind === kind) && (!level || e.playLevels.some(entry => entry.level === level)) && (!player || e.player.id === player)).slice(0, limit));
         }
         // the big screen: a link from the game, and the game for the screen (the token is the game's id, padded)
         const screenLink = path.match(/^\/api\/games\/(x01|cricket|elimination|clock|rules)\/([^/]+)\/screen$/);
