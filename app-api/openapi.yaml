@@ -9764,8 +9764,7 @@ components:
           maxItems: 5000
           description: The Coach mode of Singles and Treble practice (settings.mode coach) - where each dart landed on the app's board, one for each dart; kept only for that mode
           items:
-            type: array
-            nullable: true
+            type: [array, 'null']
             minItems: 2
             maxItems: 2
             description: '[x, y] in the board''s coordinates, each from 0 to 420 (the bull at 210, 210); null when not known'
