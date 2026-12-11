@@ -21,7 +21,8 @@ const toneOn = (tones) => (dart, settings) => {
     return tones[value[0]] ?? null;
 };
 
-// Singles and Treble practice: the buttons, or the board with where every dart landed for the coach
+// Singles and Treble practice: the buttons, or the board with where every dart landed for the coach;
+// Scoring: the board or the keypad, or only the board with where every dart landed
 const MODE_OPTION = () => ({
     key: 'mode',
     label: t('Mode'),
@@ -429,9 +430,17 @@ export const SCORING = {
         t('Throw the darts set, aiming where you score most (usually the treble 20).'),
         t('Every point counts; there is no bust and no checkout.'),
         t('The average per visit of three darts counts.'),
+        t('In the Coach mode the darts are entered on the board where they landed, and the coach says what stands out.'),
     ],
     input: 'board',
-    options: [{ key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 }],
+    // the Coach mode: only the board, each dart counted at once with where it landed
+    coachMode: true,
+    // the average after every visit as a curve under the figures, against the player's usual one
+    curve: 'average',
+    options: [
+        { key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 },
+        MODE_OPTION(),
+    ],
     // an average of a few darts swings more than one of many
     boards: ['darts'],
     init: () => ({ points: 0, darts: 0, tons: 0, visit: 0, best: 0 }),

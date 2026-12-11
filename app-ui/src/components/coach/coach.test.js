@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aimFiguresOf, aimFindings, coachOf, doubleFiguresOf, doubleFindings, isDirected, missDirection, progressOf, sumFigures, x01Findings } from './coach';
+import { aimFiguresOf, aimFindings, coachOf, doubleFiguresOf, doubleFindings, isDirected, missDirection, progressOf, scoringAimsOf, sumFigures, x01Findings } from './coach';
 import { tipOf, drillLine } from './coach.tips';
 import { BOARD, CENTRE } from '../../utils/dartboard.geometry';
 
@@ -138,5 +138,55 @@ describe('the coach of the doubles and of X01', () => {
         expect(coach.focus.id).toBe('lateralScatter');
         expect(coach.others.map(finding => finding.id)).toEqual(['checkouts']);
         expect(coachOf({}).empty).toBe(true);
+    });
+});
+
+describe('the coach of Scoring', () => {
+    // a training of Scoring: [dart, position] in the order thrown, positions only in the Coach mode
+    const scoring = (darts, coach = true) => ({
+        kind: 'scoring',
+        settings: { darts: darts.length, ...(coach && { mode: 'coach' }) },
+        darts: darts.map(([dart]) => dart),
+        ...(coach && { positions: darts.map(([, position]) => position) }),
+    });
+    const T20 = ['T20', at(20, 96)];
+    const S20 = ['S20', at(20, 130)];
+    const S5 = ['S5', at(20, 130, 14)];
+    const S1 = ['S1', at(20, 130, -14)];
+
+    it('the treble aimed at in each visit, from where most of its darts landed', () => {
+        expect(scoringAimsOf(['T20', 'S5', 'S1', 'T19', 'S7', 'S20', 'S3', 'S19', 'S7'])).toEqual([20, 20, 20, 19, 19, 19, 19, 19, 19]);
+        // a visit of three apart: the first dart's; one in the bull: the others'
+        expect(scoringAimsOf(['S18', 'S20', 'S19', 'D25', 'S19', 'S7'])).toEqual([18, 18, 18, 19, 19, 19]);
+        // where it landed counts over the number entered
+        expect(scoringAimsOf(['S20', 'S20', 'S20'], [at(19, 130), at(19, 130), at(19, 130)])).toEqual([19, 19, 19]);
+    });
+
+    it('darts beside the 20 at Scoring: the line, practised at Treble practice', () => {
+        const focus = aimFindings(aimFiguresOf(scoring(spread(repeat(20, S20), [...repeat(5, S5), ...repeat(5, S1)])))).find(entry => entry.id === 'lateralScatter');
+        expect(focus).toMatchObject({ id: 'lateralScatter', params: { number: 20, kind: 'scoring' } });
+        expect(focus.drill).toEqual({ kind: 'trebles', settings: { number: 20, darts: 60, mode: 'coach' } });
+    });
+
+    it('the same darts at the 19 would have scored more: wide to both sides', () => {
+        const figures = aimFiguresOf(scoring(spread(repeat(4, T20), [...repeat(13, S5), ...repeat(13, S1)])));
+        expect(figures.other).toMatchObject({ number: 19, darts: 30, points: 318, turned: 358 });
+        const finding = aimFindings(figures).find(entry => entry.id === 'switchNumber');
+        expect(finding.params).toMatchObject({ number: 20, other: 19 });
+        expect(tipOf(finding).finding).toBe('The same darts at the 19 would have scored 35.8 per visit instead of 31.8 at the 20.');
+        expect(drillLine(finding.drill)).toBe('Scoring · 60 darts · Coach');
+        // a tight group stays at the 20
+        expect(aimFindings(aimFiguresOf(scoring(spread(repeat(26, T20), [S5, S5, S1, S1])))).map(entry => entry.id)).not.toContain('switchNumber');
+    });
+
+    it('a run of poor visits: when to switch, also in the Simple mode', () => {
+        const visits = [S20, S20, S20];
+        const poor = [S5, S1, S5];
+        const darts = [...visits, ...visits, ...visits, ...poor, ...poor, ...poor, ...visits, ...visits, ...visits, ...visits].flat().filter(value => typeof value === 'string').map(dart => [dart]);
+        const finding = aimFindings(aimFiguresOf(scoring(darts, false))).find(entry => entry.id === 'poorRun');
+        expect(finding.params).toMatchObject({ from: 4, to: 6, number: 20, other: 19 });
+        expect(tipOf(finding).finding).toBe('Visits 4 to 6 scored 11.0 on average, against 45.3 over the training.');
+        // over several trainings (the dashboard) a run belongs to none
+        expect(sumFigures([aimFiguresOf(scoring(darts, false))]).poorRun).toBeNull();
     });
 });

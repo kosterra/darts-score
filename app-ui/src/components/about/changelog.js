@@ -9,6 +9,13 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('Scoring has a curve of your average after every visit, against your usual average, as Treble practice has for its rate.'),
+            t('Scoring has the Coach mode too: you tap on the board where each dart landed, and after the training the coach shows where your misses went and what stands out. It also says whether the 19 would have scored more with your grouping, and when a run of poor visits was the moment to switch for a visit.'),
+        ],
+    },
+    {
         version: '2026.12.2',
         changes: [
             t('New: the coach. Singles practice and Treble practice have a Coach mode: you tap on the board where each dart landed. After the training the coach shows all your darts on the board and where your misses went (left, right, too high, too low), says what stands out (darts to both sides or to one, the height, a weaker third dart, tiring towards the end), why, what to do and an exercise to practise it, and over your next trainings whether it gets better. The Simple mode keeps the buttons.'),

@@ -22,7 +22,7 @@ import UpLink from '../elements/up.link';
 import RulesTrainingBoard from './rules.training.board';
 import RulesDoubles from './rules.doubles';
 import RulesProgress from './rules.progress';
-import { hitRatePoints, usualHitRate } from '../../utils/hit.rate';
+import { curveLength, hitRatePoints, usualHitRate } from '../../utils/hit.rate';
 import LiveHero from '../games/common/live.hero';
 import RouteLine from '../games/common/route.line';
 import RulesService from '../../services/rules.service';
@@ -237,12 +237,12 @@ const RulesTraining = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [preset]);
 
-    // with the board or the keypad a visit is entered as a whole ("Enter score"); Hit and Miss (or the
-    // training's own buttons) count at once
-    const quick = definition?.input === 'hitmiss' || definition?.input === 'buttons';
-    // the Coach mode (Singles and Treble practice): the board instead of the buttons, each dart with where it
+    // the Coach mode (Singles and Treble practice, Scoring): only the board, each dart with where it
     // landed; it counts at once as the buttons do
     const coachBoard = Boolean(definition?.coachMode && running?.settings?.mode === 'coach');
+    // with the board or the keypad a visit is entered as a whole ("Enter score"); Hit and Miss (or the
+    // training's own buttons, or the board of the Coach mode) count at once
+    const quick = definition?.input === 'hitmiss' || definition?.input === 'buttons' || coachBoard;
     const staged = !quick;
     const pending = useMemo(() => running?.pending ?? [], [running]);
     // where the training stands with the darts of the visit already counted, so the figures and
@@ -280,10 +280,11 @@ const RulesTraining = () => {
         if (!checksOut || !playerId) return;
         PlayerService.loadCheckoutProfiles([playerId]).then(profiles => setCheckoutProfile(profiles?.[playerId] ?? null)).catch(() => {});
     }, [checksOut, playerId]);
-    // the player's usual hit rate in a training that counts hits (Treble practice, Bull practice, …):
-    // the curve of this attempt is amber where it is below it
+    // the player's usual hit rate in a training that counts hits (Treble practice, Bull practice, …),
+    // or their usual average (Scoring): the curve of this attempt is amber where it is below it
     const [hitEntries, setHitEntries] = useState(null);
-    const countsHits = Boolean(definition?.hit);
+    const averageCurve = definition?.curve === 'average';
+    const countsHits = Boolean(definition?.hit) || averageCurve;
     useEffect(() => {
         setHitEntries(null);
         if (!countsHits || !playerId) return undefined;
@@ -519,13 +520,16 @@ const RulesTraining = () => {
                                             // nothing more when tiles or the double to throw at are the big part
                                             : !heroFigures && !definition.heroTarget && <span className="x01-live-route">{target}</span>}
                             {definition.hero && heroFigures}
-                            {/* the hit rate after every dart, under the figures (Treble practice, Bull practice, …) */}
-                            {definition.hit && <span className="rules-hero-rate">
+                            {/* the hit rate after every dart, under the figures (Treble practice, Bull practice, …),
+                                or the average after every visit (Scoring) */}
+                            {countsHits && <span className="rules-hero-rate">
                                 <RulesProgress
                                     points={hitRatePoints(definition, [...running.darts, ...pending], replay.settings, usualRate)}
-                                    length={replay.settings.darts ? replay.settings.darts - 1 : undefined}
+                                    length={curveLength(definition, replay.settings)}
                                     reference={usualRate}
-                                    label={usualRate == null ? t('Hit rate after every dart') : t('Hit rate after every dart, your usual rate {{rate}} %', { rate: usualRate })}
+                                    label={averageCurve
+                                        ? usualRate == null ? t('Average after every visit') : t('Average after every visit, your usual average {{average}}', { average: Number(usualRate).toFixed(1) })
+                                        : usualRate == null ? t('Hit rate after every dart') : t('Hit rate after every dart, your usual rate {{rate}} %', { rate: usualRate })}
                                 />
                             </span>}
                         </>,
@@ -719,9 +723,10 @@ const RulesTraining = () => {
                         {/* as the other setups: the options under a section of their own */}
                         {(definition.options ?? []).length > 0 && <p className="game-setup-section-title mt-4">{t('Training')}</p>}
                         {/* two options side by side where there is room, as the in and out of a game's setup */}
-                        <div className="row gx-3">
+                        <div className="row g-3">
                             {(definition.options ?? []).map(option => (
-                                <div className={definition.options.length > 1 && !option.wide ? 'col-12 col-md-6' : 'col-12'} key={option.key}>
+                                // an option alone beside a wide one (Scoring: the darts over the mode) takes the width too
+                                <div className={definition.options.filter(other => !other.wide).length > 1 && !option.wide ? 'col-12 col-md-6' : 'col-12'} key={option.key}>
                                     <div className="setting-box h-100">
                                         <p className="setting-title">{option.label}</p>
                                         <div className="d-flex justify-content-center">

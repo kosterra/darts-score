@@ -9762,7 +9762,7 @@ components:
         positions:
           type: array
           maxItems: 5000
-          description: The Coach mode of Singles and Treble practice (settings.mode coach) - where each dart landed on the app's board, one for each dart; kept only for that mode
+          description: The Coach mode of Singles practice, Treble practice and Scoring (settings.mode coach) - where each dart landed on the app's board, one for each dart; kept only for that mode
           items:
             type: [array, 'null']
             minItems: 2

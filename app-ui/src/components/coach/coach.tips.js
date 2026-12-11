@@ -140,12 +140,36 @@ const TIPS = {
         alternative: null,
         goal: null,
     }),
+    switchNumber: (p) => ({
+        title: t('The {{other}} may suit you better', { other: p.other }),
+        finding: t('The same darts at the {{other}} would have scored {{turned}} per visit instead of {{average}} at the {{number}}.', { other: p.other, number: p.number, turned: oneDecimal(p.turned), average: oneDecimal(p.average) }),
+        why: t('Beside the 20 lie the 5 and the 1, beside the 19 the 7 and the 3. With your grouping the darts that go off the number cost less at the {{other}}.', { other: p.other }),
+        steps: [
+            t('Play a training at the {{other}} and compare the average.', { other: p.other }),
+            t('Switch to the {{other}} also when a dart blocks the treble {{number}}.', { other: p.other, number: p.number }),
+            t('Keep working on your grouping: the tighter it is, the more the 20 is worth.'),
+        ],
+        alternative: null,
+        goal: null,
+    }),
+    poorRun: (p) => ({
+        title: t('When to switch'),
+        finding: t('Visits {{from}} to {{to}} scored {{average}} on average, against {{overall}} over the training.', { from: p.from, to: p.to, average: oneDecimal(p.average), overall: oneDecimal(p.overall) }),
+        why: t('A run of poor visits feeds itself: you start correcting, and the rhythm goes.'),
+        steps: [
+            t('After two poor visits in a row at the {{number}}, throw one visit at the {{other}}: a new target breaks the pattern.', { number: p.number, other: p.other }),
+            t('Then go back to the {{number}} with your usual routine.', { number: p.number }),
+            t('If a dart in the treble blocks the way, aim at its free part or switch, instead of forcing it.'),
+        ],
+        alternative: RHYTHM(),
+        goal: t('No three poor visits in a row'),
+    }),
     needDirections: () => ({
         title: t('Enter where your misses go'),
         finding: t('Your misses were entered as Miss, without where they went.'),
         why: t('The coach can only tell you what to work on when it knows where the darts landed.'),
         steps: [
-            t('Play Singles practice or Treble practice in the Coach mode: you tap on the board where each dart landed.'),
+            t('Play Singles practice, Treble practice or Scoring in the Coach mode: you tap on the board where each dart landed.'),
         ],
         alternative: null,
         goal: null,

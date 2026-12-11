@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hitRatePoints, usualHitRate } from './hit.rate';
-import { BULLS, DOUBLES_AROUND, TREBLES } from '../rules/trainings';
+import { curveLength, hitRatePoints, usualHitRate } from './hit.rate';
+import { BULLS, DOUBLES_AROUND, SCORING, TREBLES } from '../rules/trainings';
 
 describe('hitRatePoints', () => {
     it('the treble rate after every dart: only a treble of the number is a hit', () => {
@@ -43,5 +43,28 @@ describe('usualHitRate', () => {
     it('none without an attempt', () => {
         expect(usualHitRate(BULLS, [], 'p1', { darts: 30 })).toBeNull();
         expect(usualHitRate(BULLS, null, 'p1', { darts: 30 })).toBeNull();
+    });
+});
+
+describe('the average curve of Scoring', () => {
+    it('the 3-dart average after every visit, the first visit green, below the usual average amber', () => {
+        const darts = ['T20', 'S20', 'S20', 'S5', 'S1', 'S20', 'T20', 'T20', 'S20'];
+        expect(hitRatePoints(SCORING, darts, { darts: 30 }).map(point => point.score)).toEqual([100, 63, 88.7]);
+        expect(hitRatePoints(SCORING, [...darts, 'T20'], { darts: 30 })).toHaveLength(3);
+        expect(hitRatePoints(SCORING, darts, { darts: 30 }, 70).map(point => point.risk)).toEqual(['safe', 'warn', 'safe']);
+    });
+
+    it('one step per visit: 30 darts are ten visits, nine steps', () => {
+        expect(curveLength(SCORING, { darts: 30 })).toBe(9);
+        expect(curveLength(SCORING, { darts: 99 })).toBe(32);
+        expect(curveLength(TREBLES, { darts: 30 })).toBe(29);
+    });
+
+    it('the usual average: the averages the latest attempts ended at', () => {
+        const entries = [
+            { player: { id: 'p1' }, settings: { darts: 30 }, darts: Array(30).fill('S20'), createdAt: '2026-12-01' },
+            { player: { id: 'p1' }, settings: { darts: 30, mode: 'coach' }, darts: Array(30).fill('T20'), createdAt: '2026-12-02' },
+        ];
+        expect(usualHitRate(SCORING, entries, 'p1', { darts: 30 })).toBe(120);
     });
 });

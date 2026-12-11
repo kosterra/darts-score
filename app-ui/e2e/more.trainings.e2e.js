@@ -280,3 +280,33 @@ test('the Coach mode: the darts on the board, then the coach with a tip, the exe
     await expect(widget).toContainText('Your darts go off to both sides');
     await page.screenshot({ path: `test-results/coach-widget-${test.info().project.name}.png`, fullPage: true });
 });
+
+test('Scoring: the average after every visit as a curve; in the Coach mode the coach says when to switch', async ({ page }) => {
+    await post('/__test/rules-trainings', { scenario: 'none' });
+    await page.goto('/training/scoring');
+    const cards = page.locator('.player-pick-card');
+    await expect(cards.first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    if (!(await page.locator('.player-pick-card.is-chosen').count())) await cards.first().click();
+    await page.getByRole('button', { name: 'Coach', exact: true }).click();
+    await page.getByRole('button', { name: 'Start training' }).click();
+
+    // only the board, each dart counted at once: no keypad, no Enter score
+    await expect(page.locator('.x01-input-switch')).toHaveCount(0);
+    const field = (id) => page.locator(`.dartboard-img [id="${id}"]`).first();
+    // three good visits, three poor ones beside the 20, then four good ones
+    const visits = [...Array(3).fill(['S20', 'S20', 'S20']), ...Array(3).fill(['S5', 'S1', 'S5']), ...Array(4).fill(['S20', 'S20', 'S20'])];
+    for (const [index, visit] of visits.entries()) {
+        for (const dart of visit) await field(dart).click();
+        if (index === 4) {
+            await expect(page.locator('.rules-hero-rate .rules-progress')).toHaveAttribute('aria-label', 'Average after every visit');
+            await page.screenshot({ path: `test-results/scoring-curve-${test.info().project.name}.png`, fullPage: true });
+        }
+    }
+    await page.getByRole('button', { name: 'Save the result' }).click();
+
+    const coach = page.locator('.coach-card');
+    await expect(coach).toContainText('When to switch');
+    await expect(coach).toContainText('Visits 4 to 6 scored 11.0 on average, against 45.3 over the training.');
+    await page.screenshot({ path: `test-results/scoring-coach-${test.info().project.name}.png`, fullPage: true });
+});
