@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",
-    "@uiw/react-json-view": "^2.0.0-alpha.44",
+    "@uiw/react-json-view": "^2.0.0-alpha.46",
     "bootstrap": "^5.3.9",
     "country-flag-icons": "1.6.20",
     "dayjs": "^1.11.23",
