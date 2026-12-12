@@ -433,7 +433,7 @@ export const SCORING = {
         t('In the Coach mode the darts are entered on the board where they landed, and the coach says what stands out.'),
     ],
     input: 'board',
-    // the Coach mode: only the board, each dart counted at once with where it landed
+    // the Coach mode: only the board, each dart with where it landed
     coachMode: true,
     // the average after every visit as a curve under the figures, against the player's usual one
     curve: 'average',
