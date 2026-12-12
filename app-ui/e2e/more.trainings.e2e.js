@@ -256,8 +256,11 @@ test('the Coach mode: the darts on the board, then the coach with a tip, the exe
     // the board instead of the buttons; a miss beside the 20 in every visit, in turn the first, second and third dart, left and right
     await expect(page.locator('.rules-hitmiss')).toHaveCount(0);
     const field = (id) => page.locator(`.dartboard-img [id="${id}"]`).first();
+    const enter = page.locator('button:visible', { hasText: 'Enter score' });
     for (let visit = 0; visit < 10; visit += 1) {
         for (let dart = 0; dart < 3; dart += 1) await field(dart === visit % 3 ? (visit % 2 ? 'S1' : 'S5') : 'S20').click();
+        // a visit is entered as a whole, as with the board in a game (the last one ends the training)
+        if (visit < 9) await enter.click();
     }
     await page.getByRole('button', { name: 'Save the result' }).click();
 
@@ -291,13 +294,20 @@ test('Scoring: the average after every visit as a curve; in the Coach mode the c
     await page.getByRole('button', { name: 'Coach', exact: true }).click();
     await page.getByRole('button', { name: 'Start training' }).click();
 
-    // only the board, each dart counted at once: no keypad, no Enter score
+    // only the board, no keypad; a visit is entered with Enter score
     await expect(page.locator('.x01-input-switch')).toHaveCount(0);
+    const enter = page.locator('button:visible', { hasText: 'Enter score' });
     const field = (id) => page.locator(`.dartboard-img [id="${id}"]`).first();
     // three good visits, three poor ones beside the 20, then four good ones
     const visits = [...Array(3).fill(['S20', 'S20', 'S20']), ...Array(3).fill(['S5', 'S1', 'S5']), ...Array(4).fill(['S20', 'S20', 'S20'])];
     for (const [index, visit] of visits.entries()) {
         for (const dart of visit) await field(dart).click();
+        if (index === 0) {
+            // not counted until Enter score: the darts on the board, a fourth one refused
+            await field('S20').click();
+            await expect(page.getByText('No more darts')).toBeVisible();
+        }
+        if (index < visits.length - 1) await enter.click();
         if (index === 4) {
             await expect(page.locator('.rules-hero-rate .rules-progress')).toHaveAttribute('aria-label', 'Average after every visit');
             await page.screenshot({ path: `test-results/scoring-curve-${test.info().project.name}.png`, fullPage: true });

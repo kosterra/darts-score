@@ -238,13 +238,15 @@ const RulesTraining = () => {
     }, [preset]);
 
     // the Coach mode (Singles and Treble practice, Scoring): only the board, each dart with where it
-    // landed; it counts at once as the buttons do
+    // landed; a visit is entered as a whole, as with the board in a game
     const coachBoard = Boolean(definition?.coachMode && running?.settings?.mode === 'coach');
     // with the board or the keypad a visit is entered as a whole ("Enter score"); Hit and Miss (or the
-    // training's own buttons, or the board of the Coach mode) count at once
-    const quick = definition?.input === 'hitmiss' || definition?.input === 'buttons' || coachBoard;
+    // training's own buttons) count at once
+    const quick = !coachBoard && (definition?.input === 'hitmiss' || definition?.input === 'buttons');
     const staged = !quick;
     const pending = useMemo(() => running?.pending ?? [], [running]);
+    // the Coach mode: where the darts of the visit landed, not entered yet ([x, y], or null)
+    const pendingPositions = running?.pendingPositions ?? [];
     // where the training stands with the darts of the visit already counted, so the figures and
     // the ways out follow every dart tapped
     const replay = useMemo(() => running && definition ? replayTraining(definition, { ...running, darts: [...running.darts, ...pending] }) : null, [running, pending, definition]);
@@ -343,7 +345,9 @@ const RulesTraining = () => {
     const over = Boolean(running && replay?.done);
     const saveFinished = () => {
         if (!over) return;
-        const attempt = { ...running, darts: [...running.darts, ...pending], pending: [] };
+        const darts = [...running.darts, ...pending];
+        const attempt = { ...running, darts, pending: [], ...withPositions(darts.length) };
+        delete attempt.pendingPositions;
         setUndone(null);
         setRunning(null);
         saveResult(replay, attempt);
@@ -369,11 +373,11 @@ const RulesTraining = () => {
         if (!running || replay?.done || visitFull) return;
         const dart = definition.input === 'hitmiss' ? value : parseDart(String(value)).field;
         setUndone(null);
-        if (staged) setRunning({ ...running, pending: [...pending, dart] });
-        else if (coachBoard) {
+        if (coachBoard) {
             const position = point ? [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10] : null;
-            setRunning({ ...running, darts: [...running.darts, dart], positions: [...(running.positions ?? []), position] });
-        } else setRunning({ ...running, darts: [...running.darts, dart] });
+            setRunning({ ...running, pending: [...pending, dart], pendingPositions: [...pendingPositions, position] });
+        } else if (staged) setRunning({ ...running, pending: [...pending, dart] });
+        else setRunning({ ...running, darts: [...running.darts, dart] });
     };
     // Enter score, once the visit is complete: three darts, or fewer when the attempt (or the
     // training) ended; the darts left for a finish that can no longer be checked out count as misses
@@ -386,12 +390,16 @@ const RulesTraining = () => {
             darts.push('0');
         }
         setUndone(null);
-        setRunning({ ...running, darts, pending: [] });
+        setRunning({ ...running, darts, pending: [], ...withPositions(darts.length) });
     };
+    // the Coach mode: the positions of the visit after the ones entered, null for a dart counted as a miss
+    const withPositions = (count) => (running.positions
+        ? { positions: [...running.positions, ...pendingPositions, ...Array(Math.max(0, count - running.positions.length - pendingPositions.length)).fill(null)].slice(0, count), pendingPositions: [] }
+        : {});
     const undoDart = () => {
         if (!running?.darts.length && !pending.length) return;
         setUndone(last => ({ count: (last?.count ?? 0) + 1, status: definition.status(view.state, { settings: view.settings }) }));
-        if (pending.length) setRunning({ ...running, pending: pending.slice(0, -1) });
+        if (pending.length) setRunning({ ...running, pending: pending.slice(0, -1), ...(running.pendingPositions && { pendingPositions: running.pendingPositions.slice(0, pending.length - 1) }) });
         else setRunning({ ...running, darts: running.darts.slice(0, -1), ...(running.positions && { positions: running.positions.slice(0, running.darts.length - 1) }) });
     };
     const quit = () => {
@@ -441,14 +449,12 @@ const RulesTraining = () => {
         );
         // the training's own buttons (Treble, Single, …), and the name of a dart entered with one
         const buttons = definition.input === 'buttons' && !coachBoard ? definition.buttons(replay.settings) : null;
-        // the Coach mode: the darts of the visit (or of the last one, until the next dart) where they landed
-        const shownDarts = coachBoard && running.darts.length ? (inVisit || 3) : 0;
-        const coachMarkers = shownDarts
-            ? running.darts.slice(-shownDarts).map((dart, index) => {
-                const position = running.positions?.[running.darts.length - shownDarts + index];
-                return position ? { x: position[0], y: position[1], dart } : null;
-            })
-            : [];
+        // the Coach mode: the darts of the visit where they landed (or of the last one, until the next dart)
+        const marker = (dart, position) => (position ? { x: position[0], y: position[1], dart } : null);
+        const shownDarts = coachBoard && !pending.length && running.darts.length ? 3 : 0;
+        const coachMarkers = !coachBoard ? []
+            : pending.length ? pending.map((dart, index) => marker(dart, pendingPositions[index]))
+                : running.darts.slice(-shownDarts).map((dart, index) => marker(dart, running.positions?.[running.darts.length - shownDarts + index]));
         const buttonLabel = (dart) => buttons?.find(button => button.value === dart)?.label ?? dart;
         // the figures of the training big in the header, each on a tile over its name
         const heroFigures = definition.heroFigures &&
@@ -558,7 +564,7 @@ const RulesTraining = () => {
                                 <Button label={t('Miss')} icon="pi pi-times" severity="secondary" onClick={() => throwDart('M')} />
                             </div>
                             : coachBoard
-                                ? <div className="x01-board-plain"><div className="x01-board-col"><DartBoard handleClick={(value, point) => throwDart(value, point)} markers={coachMarkers} /></div></div>
+                                ? <div className="x01-board-plain"><div className="x01-board-col"><DartBoard handleClick={(value, point) => throwDart(value, point)} canThrow={!visitFull} markers={coachMarkers} /></div></div>
                             : buttons
                                 ? <div className={`rules-hitmiss is-${buttons.length}`}>
                                     {/* with a dart: the dart big, its word under it; otherwise an icon and the word */}
@@ -575,7 +581,7 @@ const RulesTraining = () => {
                     </div>
                     <div className="col-12 col-lg-5 d-flex flex-column gap-4">
                         {/* the board or the keypad in the panel's header, as in the games */}
-                        <Panel header={t('Training')} className={quick ? 'rules-quick-panel' : ''} icons={quick ? null : (
+                        <Panel header={t('Training')} className={quick ? 'rules-quick-panel' : ''} icons={quick || coachBoard ? null : (
                             <SelectButton
                                 value={input}
                                 options={INPUTS}
