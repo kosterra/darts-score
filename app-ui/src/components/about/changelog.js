@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2026.12.3',
         changes: [
             t('Trainings with the board or the keypad (Shortest leg, the checkout trainings, Scoring) are entered on a computer as in the games: the visit with its three dart fields (each with its ×), Enter score and Undo beside the board, the ways out in a panel of their own.'),
             t('Fix: in trainings with the board each dart is marked where you tapped it, as in the games.'),

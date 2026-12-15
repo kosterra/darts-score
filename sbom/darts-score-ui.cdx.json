@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:98d0694d-314f-4955-92e0-f2597f4dac4f",
+  "serialNumber": "urn:uuid:403f6f4b-743e-47c4-8b10-325a014cd1c7",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T12:31:13.734Z",
+    "timestamp": "2026-12-15T20:13:36.706Z",
     "tools": [
       {
         "vendor": "Legmate security review",
@@ -16,7 +16,7 @@
       "type": "application",
       "bom-ref": "darts-score-ui@0.0.0",
       "name": "darts-score-ui",
-      "version": "2026.12.2",
+      "version": "2026.12.3",
       "purl": "pkg:npm/darts-score-ui@0.0.0"
     },
     "properties": [
@@ -866,10 +866,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@uiw%2Freact-json-view@2.0.0-alpha.44",
+      "bom-ref": "pkg:npm/@uiw%2Freact-json-view@2.0.0-alpha.46",
       "name": "react-json-view",
-      "version": "2.0.0-alpha.44",
-      "purl": "pkg:npm/@uiw%2Freact-json-view@2.0.0-alpha.44",
+      "version": "2.0.0-alpha.46",
+      "purl": "pkg:npm/@uiw%2Freact-json-view@2.0.0-alpha.46",
       "group": "@uiw",
       "licenses": [
         {
@@ -881,13 +881,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "cdf3f42d275b9fcc6a65cd758fe13e3bb488f31aab514b44a4d537c6e8059c628108dbdd0baf3c6bc284447238c9054b5124fa21430cfa946c36488f24028979"
+          "content": "7c281ba80de2568f08c0ad8cdce78ea24ddc7a91adb7ad1268149ea8bccb61d810bbe4c1eb6141a067096ce8a1359cd1347a2bd568986430decdda053ee2a20e"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@uiw/react-json-view/-/react-json-view-2.0.0-alpha.44.tgz"
+          "url": "https://registry.npmjs.org/@uiw/react-json-view/-/react-json-view-2.0.0-alpha.46.tgz"
         }
       ]
     },
@@ -2479,10 +2479,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/react-router-dom@7.18.5",
+      "bom-ref": "pkg:npm/react-router-dom@7.18.6",
       "name": "react-router-dom",
-      "version": "7.18.5",
-      "purl": "pkg:npm/react-router-dom@7.18.5",
+      "version": "7.18.6",
+      "purl": "pkg:npm/react-router-dom@7.18.6",
       "licenses": [
         {
           "license": {
@@ -2493,22 +2493,22 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "f4771f0cc53a249fdfa7a8096581b0344e919275464b89018c7d4790dc3de7d982262ef44d5c1d8a9416bf6144a25f6e1a98be4994c5b55a493ed1107dac9e3b"
+          "content": "6bc27316c284637118f502fbb784f56f53a1b98d278047f03335d036004eff672e216f74dbc25b56adee936aca9e32eb79dcdc2280ca2f352482e22ae9f9e414"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.5.tgz"
+          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.6.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/react-router@7.18.5",
+      "bom-ref": "pkg:npm/react-router@7.18.6",
       "name": "react-router",
-      "version": "7.18.5",
-      "purl": "pkg:npm/react-router@7.18.5",
+      "version": "7.18.6",
+      "purl": "pkg:npm/react-router@7.18.6",
       "licenses": [
         {
           "license": {
@@ -2519,13 +2519,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "75382f7170ceacb3eb94b1eb71902a5af7a22b584c4aa37eac6009cde80ff07b663647d1c4ea2c846581357dd92747198ce1e445d95426d68885930b2f21b23f"
+          "content": "48ff0aa8a7d12e5273ab33ec782fabeb2605b2a3c46afb50082e01295f35d2d0468a38c448bb7054f6a6fa03ce3bec18797ad837f4cdcb6080ca441570d83889"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.5.tgz"
+          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.6.tgz"
         }
       ]
     },
@@ -2635,10 +2635,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/recharts@3.10.1",
+      "bom-ref": "pkg:npm/recharts@3.11.0",
       "name": "recharts",
-      "version": "3.10.1",
-      "purl": "pkg:npm/recharts@3.10.1",
+      "version": "3.11.0",
+      "purl": "pkg:npm/recharts@3.11.0",
       "licenses": [
         {
           "license": {
@@ -2649,13 +2649,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "41716bbede8855cc3b79e642a325d3c24209017dc3bf59f2561322717278ec6b060c3a5c37ccfaa3ae380e26c4f578e90534e1b6ca262ca9d357a95cf9c54550"
+          "content": "1eceef5ec900625f364ca2a47a290fc4c14e68ea95241a2ac5acba6b83a3fac054455a2ba522a4f09ef7dafc8db2679dc4ad3c9693e1ca3d862f813a64c1d1e9"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/recharts/-/recharts-3.10.1.tgz"
+          "url": "https://registry.npmjs.org/recharts/-/recharts-3.11.0.tgz"
         }
       ]
     },
