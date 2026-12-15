@@ -1,15 +1,20 @@
 // The coach (components/coach): after a training of Singles or Treble practice, and on the dashboard
 
-// the card after a training: the darts on a board beside the advice, the board on top on a phone
+// the card after a training: the darts on a board beside the advice, the board on top on a phone;
+// without the board (the Simple mode) the advice alone, as wide as it reads well
 .coach-card-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: $space-5;
 
     @media (min-width: 768px) {
-        grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
-        align-items: start;
+        &.has-board {
+            grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+            align-items: start;
+        }
     }
+
+    &:not(.has-board) .coach-card-advice { max-width: 48rem; }
 }
 
 .coach-card-board {

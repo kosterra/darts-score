@@ -13,15 +13,39 @@ export const DOUBLE_TARGETS = [...Array.from({ length: 20 }, (_, index) => index
 // the last double is the bullseye (50): the outer bull is a miss (short "Bull" on the narrow cells)
 const doubleName = (number) => (number === 25 ? t('Bullseye') : `D${number}`);
 const doubleValue = (number) => number * 2;
+// Singles practice at Random: a single from 1 to 20 for every visit, never the same twice in a row
+const randomSingles = (darts) => {
+    const numbers = [];
+    for (let visit = 0; visit < Math.ceil(darts / 3); visit += 1) {
+        let number;
+        do number = 1 + Math.floor(Math.random() * 20); while (number === numbers.at(-1));
+        numbers.push(number);
+    }
+    return numbers;
+};
+
+/**
+ * The number to throw at with the dart at index (from 0) in Singles or Treble
+ * practice: the one chosen, or at Random the one drawn for its visit.
+ */
+export const numberAt = (settings, index = 0) => {
+    if (settings?.number !== 'random') return settings?.number ?? 20;
+    const targets = settings.targets ?? [];
+    return targets[Math.min(Math.floor(index / 3), targets.length - 1)] ?? 20;
+};
+
 // the tone of a dart of Singles or Treble practice: by its ring on the number aimed at, none beside it
-// (in the coach mode a dart can land anywhere on the board)
-const toneOn = (tones) => (dart, settings) => {
+// (in the coach mode a dart can land anywhere on the board; at Random the number of the dart's visit,
+// index the dart's place in the training)
+const toneOn = (tones) => (dart, settings, index) => {
     const value = String(dart);
-    if (settings?.number && Number(value.replace(/^[SDT]/, '')) !== settings.number) return null;
+    const number = settings?.number === 'random' ? (index === undefined ? null : numberAt(settings, index)) : settings?.number;
+    if (number && Number(value.replace(/^[SDT]/, '')) !== number) return null;
     return tones[value[0]] ?? null;
 };
 
-// Singles and Treble practice: the buttons, or the board with where every dart landed for the coach
+// Singles and Treble practice: the buttons, or the board with where every dart landed for the coach;
+// Scoring: the board or the keypad, or only the board with where every dart landed
 const MODE_OPTION = () => ({
     key: 'mode',
     label: t('Mode'),
@@ -429,9 +453,17 @@ export const SCORING = {
         t('Throw the darts set, aiming where you score most (usually the treble 20).'),
         t('Every point counts; there is no bust and no checkout.'),
         t('The average per visit of three darts counts.'),
+        t('In the Coach mode the darts are entered on the board where they landed, and the coach says what stands out.'),
     ],
     input: 'board',
-    options: [{ key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 }],
+    // the Coach mode: only the board, each dart with where it landed
+    coachMode: true,
+    // the average after every visit as a curve under the figures, against the player's usual one
+    curve: 'average',
+    options: [
+        { key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 },
+        MODE_OPTION(),
+    ],
     // an average of a few darts swings more than one of many
     boards: ['darts'],
     init: () => ({ points: 0, darts: 0, tons: 0, visit: 0, best: 0 }),
@@ -602,8 +634,9 @@ export const CATCH_40 = {
 
 /**
  * Singles practice: a set number of darts at one single, the big part of a
- * number, as for a set-up shot. Every dart is a single, a treble or a double
- * of the number, or a miss; the share of singles counts.
+ * number, as for a set-up shot, or at Random a new single every visit. Every
+ * dart is a single, a treble or a double of the number, or a miss; the share
+ * of singles counts.
  */
 export const SINGLES = {
     id: 'singles',
@@ -613,34 +646,49 @@ export const SINGLES = {
         t('Throw the darts set at the single chosen, three a visit.'),
         t('Every dart is a single, a treble or a double of the number, or a miss (anything else).'),
         t('The share of singles counts; a treble or a double of the number is near, and the share on the number at all shows beside it.'),
+        t('At Random every visit gives a new single from 1 to 20.'),
         t('In the Coach mode the darts are entered on the board where they landed, and the coach says what stands out.'),
     ],
     input: 'buttons',
     // the four ways a dart at the single can land, quicker than the board
     // in an opened attempt: the single in green, a treble or a double of the number in amber, a miss grey
     dartTone: toneOn({ S: 'is-hit', T: 'is-near', D: 'is-near' }),
-    buttons: (settings) => [
-        // the dart big (20, T20, D20), its word under it, as in Treble practice
-        { value: `S${settings.number}`, label: t('Single'), dart: String(settings.number) },
-        { value: `T${settings.number}`, label: t('Treble'), dart: `T${settings.number}`, severity: 'secondary' },
-        { value: `D${settings.number}`, label: t('Double'), dart: `D${settings.number}`, severity: 'secondary' },
-        { value: '0', label: t('Miss'), dart: '✕', severity: 'secondary' },
-    ],
+    // entered: the darts entered so far (at Random the buttons of the number of this visit)
+    buttons: (settings, entered = 0) => {
+        const number = numberAt(settings, entered);
+        return [
+            // the dart big (20, T20, D20), its word under it, as in Treble practice
+            { value: `S${number}`, label: t('Single'), dart: String(number) },
+            { value: `T${number}`, label: t('Treble'), dart: `T${number}`, severity: 'secondary' },
+            { value: `D${number}`, label: t('Double'), dart: `D${number}`, severity: 'secondary' },
+            { value: '0', label: t('Miss'), dart: '✕', severity: 'secondary' },
+        ];
+    },
     // the Coach mode: the board instead of the buttons, each dart with where it landed
     coachMode: true,
     options: [
         // the numbers of the usual set-up shots: 20, 19 and 18 for scoring, 16 for the double 16 (32)
-        { key: 'number', label: t('Single'), values: [{ value: 20, label: '20' }, { value: 19, label: '19' }, { value: 18, label: '18' }, { value: 16, label: '16' }], default: 20 },
+        // Random: a new single every visit, drawn at the start (prepare)
+        { key: 'number', label: t('Single'), values: [{ value: 20, label: '20' }, { value: 19, label: '19' }, { value: 18, label: '18' }, { value: 16, label: '16' }, { value: 'random', label: t('Random') }], default: 20 },
         { key: 'darts', label: t('Darts'), values: [{ value: 30, label: t('30 darts') }, { value: 60, label: t('60 darts') }, { value: 99, label: t('99 darts') }], default: 30 },
         MODE_OPTION(),
     ],
     // each single on its own, and a share of a few darts swings more than one of many
     boards: ['number', 'darts'],
+    // at Random the singles are drawn when the training starts, one for every visit
+    prepare: (settings) => (settings.number === 'random' ? { ...settings, targets: randomSingles(settings.darts) } : settings),
+    // the singles as prepare draws them: only at Random, 1 to 20, one for every visit
+    prepared: {
+        targets: (targets, settings) => (settings.number !== 'random'
+            ? targets === undefined
+            : Array.isArray(targets) && targets.length === Math.ceil(settings.darts / 3) && targets.every(target => Number.isInteger(target) && target >= 1 && target <= 20)),
+    },
     init: () => ({ darts: 0, singles: 0, onNumber: 0, inVisit: 0, visitSingles: 0, bestVisit: 0 }),
     dart: (state, dart, { settings }) => {
+        const number = numberAt(settings, state.darts);
         state.darts += 1;
         state.inVisit += 1;
-        if (dart.number === settings.number) {
+        if (dart.number === number) {
             state.onNumber += 1;
             if (dart.ring === 'S') {
                 state.singles += 1;
@@ -655,11 +703,13 @@ export const SINGLES = {
         return state;
     },
     done: (state, { settings }) => state.darts >= settings.darts,
-    target: (state, { settings }) => String(settings.number),
-    hero: (state, { settings }) => String(settings.number),
+    // at Random the single of this visit (entered: the darts entered, without those tapped for it)
+    target: (state, { settings, entered }) => String(numberAt(settings, entered ?? state.darts)),
+    hero: (state, { settings, entered }) => String(numberAt(settings, entered ?? state.darts)),
     heroTarget: true,
-    // a single of the number: the single rate after every dart as a curve under the figures
-    hit: (dart, { settings }) => dart.number === settings.number && dart.ring === 'S',
+    // a single of the number (at Random of the dart's visit): the single rate after every dart as a
+    // curve under the figures
+    hit: (dart, { settings, index = 0 }) => dart.number === numberAt(settings, index) && dart.ring === 'S',
     // the singles, their share and the darts big under the number (instead of the status)
     heroFigures: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
     status: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
@@ -903,6 +953,61 @@ export const LADDER = {
 // the score a leg of Shortest leg starts from
 const LEG_START = 501;
 
+// a finish with one dart at a double: an even 2 to 40, or the bullseye's 50
+const onDouble = (left) => (left > 0 && left <= 40 && left % 2 === 0) || left === 50;
+
+/**
+ * Shortest leg as a scoresheet: every leg with its visits, as in X01. Each
+ * visit with its darts, what it scored (a bust nothing), what it left and
+ * whether it checked out; each leg with its darts, its average and the
+ * checkout. A leg not finished is last, without a checkout. darts as stored.
+ * → [{ darts, average, checkout, done, visits: [{ darts, scored, left, bust, out }] }]
+ */
+export const shortLegSheet = (darts = []) => {
+    const legs = [];
+    let leg = null;
+    let visit = null;
+    let left = LEG_START;
+    let visitStart = LEG_START;
+    const closeVisit = (extra) => {
+        Object.assign(visit, extra);
+        leg.visits.push(visit);
+        visit = null;
+    };
+    for (const value of darts) {
+        if (!leg) {
+            leg = { darts: 0, visits: [], checkout: null, done: false };
+            legs.push(leg);
+        }
+        if (!visit) visit = { darts: [] };
+        visit.darts.push(value);
+        leg.darts += 1;
+        const after = afterDart(left, parseDart(value));
+        if (after.out) {
+            leg.checkout = visitStart;
+            leg.done = true;
+            closeVisit({ scored: visitStart, left: 0, bust: false, out: true });
+            left = LEG_START;
+            visitStart = LEG_START;
+            leg = null;
+        } else if (after.bust) {
+            closeVisit({ scored: 0, left: visitStart, bust: true, out: false });
+            left = visitStart;
+        } else {
+            left = after.left;
+            if (visit.darts.length === 3) {
+                closeVisit({ scored: visitStart - left, left, bust: false, out: false });
+                visitStart = left;
+            }
+        }
+    }
+    if (visit) leg.visits.push({ ...visit, scored: visitStart - left, left, bust: false, out: false });
+    return legs.map(entry => ({
+        ...entry,
+        average: Math.round(entry.visits.reduce((sum, row) => sum + row.scored, 0) / entry.darts * 3 * 10) / 10,
+    }));
+};
+
 /**
  * Shortest leg: legs of 501 with a double out, alone, as in X01 (a bust
  * ends the visit and its points do not count). The fewest darts of a leg
@@ -921,28 +1026,49 @@ export const SHORTEST_LEG = {
     options: [{ key: 'legs', label: t('Legs'), values: [{ value: 3, label: t('3 legs') }, { value: 5, label: t('5 legs') }, { value: 10, label: t('10 legs') }], default: 3 }],
     // the best of ten legs comes easier than the best of three
     boards: ['legs'],
-    init: () => ({ left: LEG_START, visitStart: LEG_START, inVisit: 0, legDarts: 0, darts: 0, legs: [] }),
+    // besides the legs, the figures of X01: the first nine darts of every leg, the darts at a double
+    // and those that checked out, the visits by their points (best, 100+, 140+, 180), the busts and
+    // the highest checkout
+    init: () => ({ left: LEG_START, visitStart: LEG_START, inVisit: 0, legDarts: 0, darts: 0, legs: [], first9: [], atDouble: 0, doubles: 0, bestVisit: 0, tons: [0, 0, 0], busts: 0, bestCheckout: 0 }),
     dart: (state, dart) => {
+        // a visit over: its points among the best and the tons
+        const visitOver = (points) => {
+            state.bestVisit = Math.max(state.bestVisit ?? 0, points);
+            const band = points >= 180 ? 2 : points >= 140 ? 1 : points >= 100 ? 0 : -1;
+            if (band >= 0 && state.tons) state.tons[band] += 1;
+        };
         state.darts += 1;
         state.legDarts += 1;
         state.inVisit += 1;
+        if (onDouble(state.left)) state.atDouble = (state.atDouble ?? 0) + 1;
         const after = afterDart(state.left, dart);
         if (after.out) {
+            state.doubles = (state.doubles ?? 0) + 1;
+            state.bestCheckout = Math.max(state.bestCheckout ?? 0, state.visitStart);
+            visitOver(state.visitStart);
+            // a leg of nine darts or fewer: all 501 in its first nine
+            if (state.legDarts <= 9) state.first9?.push(LEG_START);
             state.legs.push(state.legDarts);
             state.left = LEG_START;
             state.visitStart = LEG_START;
             state.legDarts = 0;
             state.inVisit = 0;
-        } else if (after.bust) {
+            return state;
+        }
+        if (after.bust) {
+            state.busts = (state.busts ?? 0) + 1;
+            visitOver(0);
             state.left = state.visitStart;
             state.inVisit = 0;
         } else {
             state.left = after.left;
             if (state.inVisit === 3) {
+                visitOver(state.visitStart - state.left);
                 state.inVisit = 0;
                 state.visitStart = state.left;
             }
         }
+        if (state.legDarts === 9) state.first9?.push(LEG_START - state.left);
         return state;
     },
     done: (state, { settings }) => state.legs.length >= settings.legs,
@@ -960,17 +1086,37 @@ export const SHORTEST_LEG = {
         darts: state.darts,
         // the points of every leg over all the darts, as the average of X01
         average: Math.round(LEG_START * state.legs.length / state.darts * 3 * 10) / 10,
+        // the average of the first nine darts of the legs
+        first9: state.first9.length ? Math.round(state.first9.reduce((sum, points) => sum + points, 0) / state.first9.length / 3 * 10) / 10 : null,
+        atDouble: state.atDouble,
+        doubles: state.doubles,
+        bestVisit: state.bestVisit,
+        tons: state.tons,
+        busts: state.busts,
+        bestCheckout: state.bestCheckout,
     }),
     higherIsBetter: false,
     // the same best leg: the better average over all legs
     tiebreak: tiebreakBy(() => SHORTEST_LEG, [['average', 1]]),
     format: (score) => tn(score, '{{count}} dart', '{{count}} darts'),
+    // the scoring (average, first nine, the best visits) and the finishing (darts at a double, the
+    // highest checkout, the busts); a result saved before these were kept shows the first four
     figures: (result) => [
         [t('Best leg'), result.score],
         [t('Darts per leg'), (result.darts / result.legs.length).toFixed(1)],
         [t('Average'), Number(result.average).toFixed(1)],
-        [t('Legs'), result.legs.join(' · ')],
+        ...(result.atDouble === undefined ? [[t('Legs'), result.legs.join(' · ')]] : [
+            [t('First 9 average'), result.first9 == null ? '–' : Number(result.first9).toFixed(1)],
+            // the darts at a double that checked out: 30 % (3 / 10)
+            [t('Checkout rate'), result.atDouble ? `${percent(result.doubles, result.atDouble)} (${result.doubles} / ${result.atDouble})` : '–'],
+            [t('Highest checkout'), result.bestCheckout || '–'],
+            [t('Highest visit'), result.bestVisit || '–'],
+            [t('100+ · 140+ · 180'), result.tons.join(' · ')],
+            [t('Busts'), result.busts],
+        ]),
     ],
+    // the visits of every leg on the scoreboard (see legSheet)
+    legSheet: (darts) => shortLegSheet(darts),
     // the best leg of the simulated thrower, by the legs played: in three legs about 24 darts for a 50
     // average, 17 for 75, 14 for 90 (as the developer had set it: 24, 17 and 13 for 50, 75 and 95)
     level: { by: t('the darts in the best leg'), of: (result) => result.score, bands: (result, settings) => SHORTEST_LEG_BANDS[settings?.legs] ?? SHORTEST_LEG_BANDS[3], lowerIsBetter: true },

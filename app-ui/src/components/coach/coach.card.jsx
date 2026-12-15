@@ -42,7 +42,9 @@ const CoachCard = ({ kind, training, playerId }) => {
     const figures = useMemo(() => aimFiguresOf({ kind, settings: training.settings, darts: training.darts, positions: training.positions }), [kind, training]);
     const findings = useMemo(() => aimFindings(figures), [figures]);
     const focus = findings[0] ?? null;
-    const others = findings.slice(1, 3).filter(finding => finding.id !== 'steady');
+    // a run of poor visits belongs to this training: always said (Scoring)
+    const poorRun = findings.slice(3).find(finding => finding.id === 'poorRun');
+    const others = [...findings.slice(1, 3), ...(poorRun ? [poorRun] : [])].filter(finding => finding.id !== 'steady');
     // the same number in the same mode, oldest first
     const progress = useMemo(() => {
         if (!focus?.metric || !history) return null;
@@ -60,7 +62,7 @@ const CoachCard = ({ kind, training, playerId }) => {
 
     return (
         <Panel header={t('Coach')} className="coach-card">
-            <div className="coach-card-body">
+            <div className={`coach-card-body ${directed ? 'has-board' : ''}`}>
                 {directed &&
                     <div className="coach-card-board">
                         {/* every dart of the training where it landed: only to look at */}

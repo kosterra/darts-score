@@ -163,7 +163,8 @@ export const withGameState = (definition, game) => {
  *   done(state, ctx) → whether the training is over
  *   target(state, ctx) → what to aim at now
  *   hit(dart, ctx) → whether a dart hit what the training aims at: the hit rate after every dart as a
- *     curve in the header (Treble practice, Bull practice, Doubles around the board)
+ *     curve in the header (Treble practice, Bull practice, Doubles around the board); ctx.index: the
+ *     dart's place in the training, from 0
  *   result(state, ctx) → { score, ...figures } once it is over (score ranks the attempts)
  *   higherIsBetter, unit, format(score)
  *   figures(result) → [[label, value]]

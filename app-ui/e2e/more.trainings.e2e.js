@@ -109,6 +109,42 @@ test('Shortest leg: what is left from 501, the way out once a finish is in reach
     await expect(page.locator('.rules-hero-figures')).toContainText('1Darts');
 });
 
+test('Shortest leg with the board: each dart marked where it was tapped, Enter score at any time as in X01', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('oche.x01Input', 'board'));
+    await start(page, 'shortleg');
+    const board = page.locator('.x01-board-plain svg').first();
+    await expect(board).toBeVisible();
+    const box = await board.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.2);
+    await expect(page.locator('.dart-marker-pulse')).toHaveCount(1);
+    // one dart in: the two not thrown count as misses
+    await page.getByRole('button', { name: 'Enter score', exact: true }).last().click();
+    await expect(page.locator('.rules-hero-figures').first()).toContainText('3Darts');
+    await expect(page.locator('.dart-marker-pulse')).toHaveCount(0);
+});
+
+test('Shortest leg on the scoreboard: the visits leg by leg, and the figures of X01 also for a training saved before them', async ({ page }) => {
+    await post('/__test/rules-trainings', { scenario: 'none' });
+    const six = ['T20', 'T20', 'T20', 'T20', 'T20', 'T20'];
+    const darts = [
+        ...six, 'T20', 'T19', 'D12',
+        'S20', 'T20', 'S20', 'T20', 'S1', 'S5', 'T20', 'T20', 'S20', 'T20', 'S20', 'S5', 'T20', 'S10', 'D20',
+        // a bust at 141: T20 T20 leave 21, the third T20 is too much
+        ...six, 'T20', 'T20', 'T20', 'T20', 'T19', 'D12',
+    ];
+    // saved with the result as it was kept before the figures of X01
+    await post('/api/training/rules', { kind: 'shortleg', player: { id: 'p1' }, score: 9, settings: { legs: 3 }, darts, result: { score: 9, legs: [9, 15, 12], darts: darts.length, average: 125.3 } });
+    await page.goto('/training/shortleg');
+    await page.getByText('9 darts').first().click();
+    const legs = page.locator('.rules-leg');
+    await expect(legs).toHaveCount(3);
+    await expect(legs.nth(0).locator('.rules-leg-title')).toContainText('Best leg');
+    await expect(legs.nth(1).locator('.rules-leg-title')).toContainText('Checkout 110');
+    await expect(legs.nth(2).locator('.rules-board-visit').nth(2)).toContainText('Bust');
+    await expect(page.locator('.rules-board-facts')).toContainText('First 9 average');
+    await expect(page.locator('.rules-board-facts')).toContainText('75 % (3 / 4)');
+});
+
 test('121 Checkout: a scoreboard per attempts and darts, the same score sharing a place', async ({ page }) => {
     await post('/__test/rules-trainings', {});
     const save = (player, score, settings, day) => post('/api/training/rules', { kind: 'checkout121', player: { id: player }, score, settings, createdAt: new Date(Date.UTC(2026, 9, day, 18)).toISOString() });
@@ -176,7 +212,7 @@ test('Checkout ladder: a finish out of reach takes no more darts, an ended attem
     await key('Single 1');
     await expect(verdict).toHaveText('No checkout left');
     await key('Single 1');
-    await expect(page.locator('.rules-visit-dart.is-thrown')).toHaveCount(2);
+    await expect(page.locator('.rules-visit-fields .x01-dart-clear')).toHaveCount(2);
     // Enter score counts the last dart as a miss: the next attempt, at 61 again (the bottom rung)
     await page.getByRole('button', { name: 'Enter score', exact: true }).click();
     await expect(verdict).toHaveCount(0);
@@ -207,8 +243,6 @@ test('Catch 40: a finish checked out counts down to 0, and the strip of the 40 f
     // 61: T15 and D8, checked out with two darts: 0 left and its 3 points at once, before Enter score
     await ring('Treble');
     await key('Treble 15');
-    // darts still to throw in this visit: no Enter score yet
-    await expect(page.getByRole('button', { name: 'Enter score', exact: true })).toBeDisabled();
     await ring('Double');
     await key('Double 8');
     await expect(page.locator('.rules-attempt-verdict')).toHaveText('Checked out!');
@@ -238,7 +272,27 @@ test('a fourth dart tapped on the board before Enter score says the visit is com
     const twenty = page.locator('.dartboard-img [id="S20"]').first();
     for (let dart = 0; dart < 4; dart++) await twenty.click();
     await expect(page.getByText('No more darts')).toBeVisible();
-    await expect(page.locator('.rules-visit-dart.is-thrown')).toHaveCount(3);
+    await expect(page.locator('.rules-visit-fields .x01-dart-clear')).toHaveCount(3);
+});
+
+test('Singles practice at Random: a new single every visit, the single rate as a curve', async ({ page }) => {
+    await page.goto('/training/singles');
+    const cards = page.locator('.player-pick-card');
+    await expect(cards.first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    if (!(await page.locator('.player-pick-card.is-chosen').count())) await cards.first().click();
+    await page.getByRole('region', { name: 'Singles practice' }).getByRole('button', { name: 'Random', exact: true }).click();
+    await page.getByRole('button', { name: 'Start training' }).click();
+    const single = page.locator('.rules-hitmiss .rules-dart-button-dart').first();
+    const first = Number(await single.textContent());
+    expect(first).toBeGreaterThanOrEqual(1);
+    expect(first).toBeLessThanOrEqual(20);
+    for (let dart = 0; dart < 3; dart += 1) await tap(page, 'Single');
+    // the next visit: another single, never the same twice in a row
+    await expect(single).not.toHaveText(String(first));
+    await tap(page, 'Miss');
+    await expect(page.locator('.rules-hero-figures').first()).toContainText('75 %');
+    await expect(page.locator('[aria-label^="Hit rate after every dart"]').first()).toBeVisible();
 });
 
 test('the Coach mode: the darts on the board, then the coach with a tip, the exercise and the dashboard', async ({ page }) => {
@@ -256,8 +310,11 @@ test('the Coach mode: the darts on the board, then the coach with a tip, the exe
     // the board instead of the buttons; a miss beside the 20 in every visit, in turn the first, second and third dart, left and right
     await expect(page.locator('.rules-hitmiss')).toHaveCount(0);
     const field = (id) => page.locator(`.dartboard-img [id="${id}"]`).first();
+    const enter = page.locator('button:visible', { hasText: 'Enter score' });
     for (let visit = 0; visit < 10; visit += 1) {
         for (let dart = 0; dart < 3; dart += 1) await field(dart === visit % 3 ? (visit % 2 ? 'S1' : 'S5') : 'S20').click();
+        // a visit is entered as a whole, as with the board in a game (the last one ends the training)
+        if (visit < 9) await enter.click();
     }
     await page.getByRole('button', { name: 'Save the result' }).click();
 
@@ -279,4 +336,41 @@ test('the Coach mode: the darts on the board, then the coach with a tip, the exe
     const widget = page.locator('.p-panel').filter({ has: page.getByText('Your coach', { exact: true }) });
     await expect(widget).toContainText('Your darts go off to both sides');
     await page.screenshot({ path: `test-results/coach-widget-${test.info().project.name}.png`, fullPage: true });
+});
+
+test('Scoring: the average after every visit as a curve; in the Coach mode the coach says when to switch', async ({ page }) => {
+    await post('/__test/rules-trainings', { scenario: 'none' });
+    await page.goto('/training/scoring');
+    const cards = page.locator('.player-pick-card');
+    await expect(cards.first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    if (!(await page.locator('.player-pick-card.is-chosen').count())) await cards.first().click();
+    await page.getByRole('button', { name: 'Coach', exact: true }).click();
+    await page.getByRole('button', { name: 'Start training' }).click();
+
+    // only the board, no keypad; a visit is entered with Enter score
+    await expect(page.locator('.x01-input-switch')).toHaveCount(0);
+    const enter = page.locator('button:visible', { hasText: 'Enter score' });
+    const field = (id) => page.locator(`.dartboard-img [id="${id}"]`).first();
+    // three good visits, three poor ones beside the 20, then four good ones
+    const visits = [...Array(3).fill(['S20', 'S20', 'S20']), ...Array(3).fill(['S5', 'S1', 'S5']), ...Array(4).fill(['S20', 'S20', 'S20'])];
+    for (const [index, visit] of visits.entries()) {
+        for (const dart of visit) await field(dart).click();
+        if (index === 0) {
+            // not counted until Enter score: the darts on the board, a fourth one refused
+            await field('S20').click();
+            await expect(page.getByText('No more darts')).toBeVisible();
+        }
+        if (index < visits.length - 1) await enter.click();
+        if (index === 4) {
+            await expect(page.locator('.rules-hero-rate .rules-progress')).toHaveAttribute('aria-label', 'Average after every visit');
+            await page.screenshot({ path: `test-results/scoring-curve-${test.info().project.name}.png`, fullPage: true });
+        }
+    }
+    await page.getByRole('button', { name: 'Save the result' }).click();
+
+    const coach = page.locator('.coach-card');
+    await expect(coach).toContainText('When to switch');
+    await expect(coach).toContainText('Visits 4 to 6 scored 11.0 on average, against 45.3 over the training.');
+    await page.screenshot({ path: `test-results/scoring-coach-${test.info().project.name}.png`, fullPage: true });
 });

@@ -98,7 +98,7 @@ describe('records per board', () => {
     });
 });
 
-describe('the Coach mode of Singles and Treble practice', () => {
+describe('the Coach mode of Singles practice, Treble practice and Scoring', () => {
     const darts = [...Array(25).fill('S20'), ...Array(5).fill('S5')];
     const positions = [...Array(25).fill([210, 80]), ...Array(5).fill([170, 90])];
 
@@ -111,6 +111,15 @@ describe('the Coach mode of Singles and Treble practice', () => {
         const simple = await save({ kind: 'singles', score: 83, settings: { number: 20, darts: 30, mode: 'simple' }, darts, positions });
         expect(simple.status).toBe(201);
         expect(simple.body.positions).toBeUndefined();
+    });
+
+    it('Scoring keeps them in its Coach mode too; without a mode (an older app) it is the Simple one', async () => {
+        const coach = await save({ kind: 'scoring', score: 60, settings: { darts: 30, mode: 'coach' }, darts: Array(30).fill('S20'), positions: Array(30).fill([210, 80]) });
+        expect(coach.status).toBe(201);
+        expect(coach.body.positions).toHaveLength(30);
+        const older = await save({ kind: 'scoring', score: 60, settings: { darts: 30 }, darts: Array(30).fill('S20'), positions: Array(30).fill([210, 80]) });
+        expect(older.status).toBe(201);
+        expect(older.body.positions).toBeUndefined();
     });
 
     it('refuses a mode the training does not offer, and positions off the board', async () => {

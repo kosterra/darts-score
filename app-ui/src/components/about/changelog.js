@@ -9,6 +9,22 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: '2026.12.3',
+        changes: [
+            t('Trainings with the board or the keypad (Shortest leg, the checkout trainings, Scoring) are entered on a computer as in the games: the visit with its three dart fields (each with its ×), Enter score and Undo beside the board, the ways out in a panel of their own.'),
+            t('Fix: in trainings with the board each dart is marked where you tapped it, as in the games.'),
+            t('Fix: in trainings with the board or the keypad Enter score works at any time, as in X01: the darts not thrown count as misses.'),
+            t('Fix: the header of Shortest leg no longer jumps when there is no finish.'),
+            t('In a training on a computer the figures of where you stand are in the middle of the header, your name and picture on the left.'),
+            t('Fix: the coach after a training in the Simple mode uses the width of the page on a computer, instead of a narrow column.'),
+            t('Shortest leg on the scoreboard: the visits leg by leg, each with what it scored and what it left, every leg with its darts, average and checkout, the best leg marked; and the figures of X01 beside the best leg: first 9 average, checkout rate, highest checkout, highest visit, 100+ · 140+ · 180 and busts (also for the trainings saved before).'),
+            t('Singles practice has Random: every visit gives a new single from 1 to 20 to aim at, with the curve of your single rate as before, in the Simple and the Coach mode.'),
+            t('Fix: in the Coach mode the darts of a visit are entered with Enter score, as with the board in a game, instead of each dart at once: you can still correct a dart before it counts.'),
+            t('Scoring has a curve of your average after every visit, against your usual average, as Treble practice has for its rate.'),
+            t('Scoring has the Coach mode too: you tap on the board where each dart landed, and after the training the coach shows where your misses went and what stands out. It also says whether the 19 would have scored more with your grouping, and when a run of poor visits was the moment to switch for a visit.'),
+        ],
+    },
+    {
         version: '2026.12.2',
         changes: [
             t('New: the coach. Singles practice and Treble practice have a Coach mode: you tap on the board where each dart landed. After the training the coach shows all your darts on the board and where your misses went (left, right, too high, too low), says what stands out (darts to both sides or to one, the height, a weaker third dart, tiring towards the end), why, what to do and an exercise to practise it, and over your next trainings whether it gets better. The Simple mode keeps the buttons.'),

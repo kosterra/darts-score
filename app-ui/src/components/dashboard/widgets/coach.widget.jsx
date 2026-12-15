@@ -18,8 +18,8 @@ const PER_KIND = 20;
 
 /**
  * "Your coach" on the dashboard: the one thing to work on now, from the
- * user's own trainings in the club (Singles and Treble practice, best in the
- * Coach mode, Bob's 27 and Doubles around the board, X01 against the bot),
+ * user's own trainings in the club (Singles practice, Treble practice and
+ * Scoring, best in the Coach mode, Bob's 27 and Doubles around the board, X01 against the bot),
  * with a tip, the exercise, and whether it got better; what else stands out
  * under it. Only for the user; nothing for someone who does not play in the club.
  */
@@ -53,7 +53,7 @@ const CoachWidget = ({ widget }) => {
         if (coach.empty) {
             return (
                 <>
-                    <p className="m-0 text-subtle fs-7">{t('Nothing for the coach yet. Play Singles practice or Treble practice in the Coach mode: you tap where each dart landed, and the coach tells you what to work on.')}</p>
+                    <p className="m-0 text-subtle fs-7">{t('Nothing for the coach yet. Play Singles practice, Treble practice or Scoring in the Coach mode: you tap where each dart landed, and the coach tells you what to work on.')}</p>
                     <Button type="button" label={t('Singles practice in the Coach mode')} icon="pi pi-play" size="small" severity="secondary" className="align-self-start" onClick={() => navigate('/training/singles', { state: { settings: { mode: 'coach' } } })} />
                 </>
             );
