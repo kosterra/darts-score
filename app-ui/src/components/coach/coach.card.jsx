@@ -62,7 +62,7 @@ const CoachCard = ({ kind, training, playerId }) => {
 
     return (
         <Panel header={t('Coach')} className="coach-card">
-            <div className="coach-card-body">
+            <div className={`coach-card-body ${directed ? 'has-board' : ''}`}>
                 {directed &&
                     <div className="coach-card-board">
                         {/* every dart of the training where it landed: only to look at */}

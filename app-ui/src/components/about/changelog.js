@@ -12,6 +12,8 @@ const CHANGELOG = [
         version: 'Next release',
         changes: [
             t('Trainings with the board or the keypad (Shortest leg, the checkout trainings, Scoring) are entered as in the games: the visit with its three dart fields (each with its ×), Enter score and Undo beside the board, the ways out in a panel of their own; each dart is marked where you tapped it, Enter score works at any time as in X01 (the darts not thrown count as misses), and the header no longer jumps when there is no finish.'),
+            t('The coach after a training in the Simple mode uses the width of the page on a computer, instead of a narrow column.'),
+            t('Shortest leg on the scoreboard: the visits leg by leg, each with what it scored and what it left, every leg with its darts, average and checkout, the best leg marked; and the figures of X01 beside the best leg: first 9 average, checkout rate, highest checkout, highest visit, 100+ · 140+ · 180 and busts (also for the trainings saved before).'),
             t('Singles practice has Random: every visit gives a new single from 1 to 20 to aim at, with the curve of your single rate as before, in the Simple and the Coach mode.'),
             t('In the Coach mode the darts of a visit are entered with Enter score, as with the board in a game, instead of each dart at once: you can still correct a dart before it counts.'),
             t('Scoring has a curve of your average after every visit, against your usual average, as Treble practice has for its rate.'),

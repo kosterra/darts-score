@@ -953,6 +953,61 @@ export const LADDER = {
 // the score a leg of Shortest leg starts from
 const LEG_START = 501;
 
+// a finish with one dart at a double: an even 2 to 40, or the bullseye's 50
+const onDouble = (left) => (left > 0 && left <= 40 && left % 2 === 0) || left === 50;
+
+/**
+ * Shortest leg as a scoresheet: every leg with its visits, as in X01. Each
+ * visit with its darts, what it scored (a bust nothing), what it left and
+ * whether it checked out; each leg with its darts, its average and the
+ * checkout. A leg not finished is last, without a checkout. darts as stored.
+ * → [{ darts, average, checkout, done, visits: [{ darts, scored, left, bust, out }] }]
+ */
+export const shortLegSheet = (darts = []) => {
+    const legs = [];
+    let leg = null;
+    let visit = null;
+    let left = LEG_START;
+    let visitStart = LEG_START;
+    const closeVisit = (extra) => {
+        Object.assign(visit, extra);
+        leg.visits.push(visit);
+        visit = null;
+    };
+    for (const value of darts) {
+        if (!leg) {
+            leg = { darts: 0, visits: [], checkout: null, done: false };
+            legs.push(leg);
+        }
+        if (!visit) visit = { darts: [] };
+        visit.darts.push(value);
+        leg.darts += 1;
+        const after = afterDart(left, parseDart(value));
+        if (after.out) {
+            leg.checkout = visitStart;
+            leg.done = true;
+            closeVisit({ scored: visitStart, left: 0, bust: false, out: true });
+            left = LEG_START;
+            visitStart = LEG_START;
+            leg = null;
+        } else if (after.bust) {
+            closeVisit({ scored: 0, left: visitStart, bust: true, out: false });
+            left = visitStart;
+        } else {
+            left = after.left;
+            if (visit.darts.length === 3) {
+                closeVisit({ scored: visitStart - left, left, bust: false, out: false });
+                visitStart = left;
+            }
+        }
+    }
+    if (visit) leg.visits.push({ ...visit, scored: visitStart - left, left, bust: false, out: false });
+    return legs.map(entry => ({
+        ...entry,
+        average: Math.round(entry.visits.reduce((sum, row) => sum + row.scored, 0) / entry.darts * 3 * 10) / 10,
+    }));
+};
+
 /**
  * Shortest leg: legs of 501 with a double out, alone, as in X01 (a bust
  * ends the visit and its points do not count). The fewest darts of a leg
@@ -971,28 +1026,49 @@ export const SHORTEST_LEG = {
     options: [{ key: 'legs', label: t('Legs'), values: [{ value: 3, label: t('3 legs') }, { value: 5, label: t('5 legs') }, { value: 10, label: t('10 legs') }], default: 3 }],
     // the best of ten legs comes easier than the best of three
     boards: ['legs'],
-    init: () => ({ left: LEG_START, visitStart: LEG_START, inVisit: 0, legDarts: 0, darts: 0, legs: [] }),
+    // besides the legs, the figures of X01: the first nine darts of every leg, the darts at a double
+    // and those that checked out, the visits by their points (best, 100+, 140+, 180), the busts and
+    // the highest checkout
+    init: () => ({ left: LEG_START, visitStart: LEG_START, inVisit: 0, legDarts: 0, darts: 0, legs: [], first9: [], atDouble: 0, doubles: 0, bestVisit: 0, tons: [0, 0, 0], busts: 0, bestCheckout: 0 }),
     dart: (state, dart) => {
+        // a visit over: its points among the best and the tons
+        const visitOver = (points) => {
+            state.bestVisit = Math.max(state.bestVisit ?? 0, points);
+            const band = points >= 180 ? 2 : points >= 140 ? 1 : points >= 100 ? 0 : -1;
+            if (band >= 0 && state.tons) state.tons[band] += 1;
+        };
         state.darts += 1;
         state.legDarts += 1;
         state.inVisit += 1;
+        if (onDouble(state.left)) state.atDouble = (state.atDouble ?? 0) + 1;
         const after = afterDart(state.left, dart);
         if (after.out) {
+            state.doubles = (state.doubles ?? 0) + 1;
+            state.bestCheckout = Math.max(state.bestCheckout ?? 0, state.visitStart);
+            visitOver(state.visitStart);
+            // a leg of nine darts or fewer: all 501 in its first nine
+            if (state.legDarts <= 9) state.first9?.push(LEG_START);
             state.legs.push(state.legDarts);
             state.left = LEG_START;
             state.visitStart = LEG_START;
             state.legDarts = 0;
             state.inVisit = 0;
-        } else if (after.bust) {
+            return state;
+        }
+        if (after.bust) {
+            state.busts = (state.busts ?? 0) + 1;
+            visitOver(0);
             state.left = state.visitStart;
             state.inVisit = 0;
         } else {
             state.left = after.left;
             if (state.inVisit === 3) {
+                visitOver(state.visitStart - state.left);
                 state.inVisit = 0;
                 state.visitStart = state.left;
             }
         }
+        if (state.legDarts === 9) state.first9?.push(LEG_START - state.left);
         return state;
     },
     done: (state, { settings }) => state.legs.length >= settings.legs,
@@ -1010,17 +1086,37 @@ export const SHORTEST_LEG = {
         darts: state.darts,
         // the points of every leg over all the darts, as the average of X01
         average: Math.round(LEG_START * state.legs.length / state.darts * 3 * 10) / 10,
+        // the average of the first nine darts of the legs
+        first9: state.first9.length ? Math.round(state.first9.reduce((sum, points) => sum + points, 0) / state.first9.length / 3 * 10) / 10 : null,
+        atDouble: state.atDouble,
+        doubles: state.doubles,
+        bestVisit: state.bestVisit,
+        tons: state.tons,
+        busts: state.busts,
+        bestCheckout: state.bestCheckout,
     }),
     higherIsBetter: false,
     // the same best leg: the better average over all legs
     tiebreak: tiebreakBy(() => SHORTEST_LEG, [['average', 1]]),
     format: (score) => tn(score, '{{count}} dart', '{{count}} darts'),
+    // the scoring (average, first nine, the best visits) and the finishing (darts at a double, the
+    // highest checkout, the busts); a result saved before these were kept shows the first four
     figures: (result) => [
         [t('Best leg'), result.score],
         [t('Darts per leg'), (result.darts / result.legs.length).toFixed(1)],
         [t('Average'), Number(result.average).toFixed(1)],
-        [t('Legs'), result.legs.join(' · ')],
+        ...(result.atDouble === undefined ? [[t('Legs'), result.legs.join(' · ')]] : [
+            [t('First 9 average'), result.first9 == null ? '–' : Number(result.first9).toFixed(1)],
+            // the darts at a double that checked out: 30 % (3 / 10)
+            [t('Checkout rate'), result.atDouble ? `${percent(result.doubles, result.atDouble)} (${result.doubles} / ${result.atDouble})` : '–'],
+            [t('Highest checkout'), result.bestCheckout || '–'],
+            [t('Highest visit'), result.bestVisit || '–'],
+            [t('100+ · 140+ · 180'), result.tons.join(' · ')],
+            [t('Busts'), result.busts],
+        ]),
     ],
+    // the visits of every leg on the scoreboard (see legSheet)
+    legSheet: (darts) => shortLegSheet(darts),
     // the best leg of the simulated thrower, by the legs played: in three legs about 24 darts for a 50
     // average, 17 for 75, 14 for 90 (as the developer had set it: 24, 17 and 13 for 50, 75 and 95)
     level: { by: t('the darts in the best leg'), of: (result) => result.score, bands: (result, settings) => SHORTEST_LEG_BANDS[settings?.legs] ?? SHORTEST_LEG_BANDS[3], lowerIsBetter: true },

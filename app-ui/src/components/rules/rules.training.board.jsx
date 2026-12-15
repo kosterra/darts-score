@@ -230,7 +230,8 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
                             const opens = canOpen && entry.darts?.length > 0;
                             const doubles = open === entry.id ? doublesOf(entry) : null;
                             // its figures (points, darts, checkouts …): what ranks it among the same score
-                            const facts = open === entry.id ? definition.figures?.(entry.result?.score != null ? entry.result : replayTraining(definition, entry).result ?? {}) ?? [] : [];
+                            // from the darts where it has them (a training saved before a figure was added shows it too)
+                            const facts = open === entry.id ? definition.figures?.((entry.darts?.length ? replayTraining(definition, entry).result : null) ?? (entry.result?.score != null ? entry.result : {})) ?? [] : [];
                             // the level of the attempt, what it was judged by and what the next one takes
                             const replayed = open === entry.id && definition.level && entry.darts?.length ? replayTraining(definition, entry) : null;
                             const estimate = replayed?.done ? judgeLevel(definition.level, replayed.result, replayed.settings) : null;

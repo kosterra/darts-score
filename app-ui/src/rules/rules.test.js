@@ -3,7 +3,7 @@ import { afterDart, isCheckout, isValidDart, parseDart } from './darts';
 import { judgeLevel } from './levels.play';
 import { progressOf, replayGame, replayTraining, trainingHitNames, trainingVisitDetails, trainingVisits, withGameState } from './engine';
 import { BASEBALL, GAMES, GOLF, HALVE_IT, KILLER, SCRAM, SHANGHAI, TACTICS } from './games';
-import { BOBS_27, bobsDanger, bobsProgress, BULLS, CATCH_40, CHECKOUT_121, DOUBLES_AROUND, LADDER, RANDOM_CHECKOUTS, SCORING, SHORTEST_LEG, SINGLES, TRAININGS, TREBLES, boardKeyOf, boardLabels, boardOf, defaultBoardKey, placesOf, settingsProblem } from './trainings';
+import { BOBS_27, bobsDanger, bobsProgress, BULLS, CATCH_40, CHECKOUT_121, DOUBLES_AROUND, LADDER, RANDOM_CHECKOUTS, SCORING, SHORTEST_LEG, SINGLES, shortLegSheet, TRAININGS, TREBLES, boardKeyOf, boardLabels, boardOf, defaultBoardKey, placesOf, settingsProblem } from './trainings';
 
 const visit = (player, ...darts) => ({ player, darts });
 const game = (definition, visits, settings = {}, players = ['a', 'b']) => ({ players, settings, visits });
@@ -451,7 +451,29 @@ describe('trainings', () => {
         expect(bust.state).toMatchObject({ left: 141, inVisit: 0, legDarts: 9 });
         expect(SHORTEST_LEG.checkout(bust.state)).toEqual({ left: 141, dartsLeft: 3 });
         expect(SHORTEST_LEG.checkout(SHORTEST_LEG.init())).toBeNull();
-        expect(SHORTEST_LEG.figures(result).at(-1)).toEqual(['Legs', '9 · 9 · 9']);
+        // a result saved before the figures of X01 were kept: its legs
+        expect(SHORTEST_LEG.figures({ score: 9, legs: [9, 9, 9], darts: 27, average: 167 }).at(-1)).toEqual(['Legs', '9 · 9 · 9']);
+    });
+
+    it('Shortest leg keeps the figures of X01, and shows every leg with its visits', () => {
+        const six = ['T20', 'T20', 'T20', 'T20', 'T20', 'T20'];
+        const out = ['T20', 'T19', 'D12'];
+        // two nine-darters, then a leg with a bust at 141 (T20 T20 leave 21, the third T20 busts)
+        const darts = [...six, ...out, ...six, ...out, ...six, 'T20', 'T20', 'T20', ...out];
+        const { result } = train(SHORTEST_LEG, darts, { legs: 3 });
+        expect(result).toMatchObject({ score: 9, legs: [9, 9, 12], first9: 151.3, atDouble: 3, doubles: 3, bestVisit: 180, tons: [0, 3, 6], busts: 1, bestCheckout: 141 });
+        expect(Object.fromEntries(SHORTEST_LEG.figures(result))).toMatchObject({
+            'First 9 average': '151.3', 'Checkout rate': '100 % (3 / 3)', 'Highest checkout': 141, 'Highest visit': 180, '100+ · 140+ · 180': '0 · 3 · 6', Busts: 1,
+        });
+
+        const sheet = shortLegSheet(darts);
+        expect(sheet).toHaveLength(3);
+        expect(sheet[2]).toMatchObject({ darts: 12, average: 125.3, checkout: 141, done: true });
+        expect(sheet[2].visits.map(visit => [visit.scored, visit.left, visit.bust, visit.out])).toEqual([
+            [180, 321, false, false], [180, 141, false, false], [0, 141, true, false], [141, 0, false, true],
+        ]);
+        // a leg under way: its visit so far
+        expect(shortLegSheet(['T20'])).toEqual([{ darts: 1, average: 180, checkout: null, done: false, visits: [{ darts: ['T20'], scored: 60, left: 441, bust: false, out: false }] }]);
     });
 
     it('the checkout trainings know what is left and the darts for it in the visit', () => {

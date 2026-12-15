@@ -123,6 +123,28 @@ test('Shortest leg with the board: each dart marked where it was tapped, Enter s
     await expect(page.locator('.dart-marker-pulse')).toHaveCount(0);
 });
 
+test('Shortest leg on the scoreboard: the visits leg by leg, and the figures of X01 also for a training saved before them', async ({ page }) => {
+    await post('/__test/rules-trainings', { scenario: 'none' });
+    const six = ['T20', 'T20', 'T20', 'T20', 'T20', 'T20'];
+    const darts = [
+        ...six, 'T20', 'T19', 'D12',
+        'S20', 'T20', 'S20', 'T20', 'S1', 'S5', 'T20', 'T20', 'S20', 'T20', 'S20', 'S5', 'T20', 'S10', 'D20',
+        // a bust at 141: T20 T20 leave 21, the third T20 is too much
+        ...six, 'T20', 'T20', 'T20', 'T20', 'T19', 'D12',
+    ];
+    // saved with the result as it was kept before the figures of X01
+    await post('/api/training/rules', { kind: 'shortleg', player: { id: 'p1' }, score: 9, settings: { legs: 3 }, darts, result: { score: 9, legs: [9, 15, 12], darts: darts.length, average: 125.3 } });
+    await page.goto('/training/shortleg');
+    await page.getByText('9 darts').first().click();
+    const legs = page.locator('.rules-leg');
+    await expect(legs).toHaveCount(3);
+    await expect(legs.nth(0).locator('.rules-leg-title')).toContainText('Best leg');
+    await expect(legs.nth(1).locator('.rules-leg-title')).toContainText('Checkout 110');
+    await expect(legs.nth(2).locator('.rules-board-visit').nth(2)).toContainText('Bust');
+    await expect(page.locator('.rules-board-facts')).toContainText('First 9 average');
+    await expect(page.locator('.rules-board-facts')).toContainText('75 % (3 / 4)');
+});
+
 test('121 Checkout: a scoreboard per attempts and darts, the same score sharing a place', async ({ page }) => {
     await post('/__test/rules-trainings', {});
     const save = (player, score, settings, day) => post('/api/training/rules', { kind: 'checkout121', player: { id: player }, score, settings, createdAt: new Date(Date.UTC(2026, 9, day, 18)).toISOString() });
