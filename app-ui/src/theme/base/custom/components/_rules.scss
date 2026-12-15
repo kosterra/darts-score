@@ -843,6 +843,24 @@
     min-width: 10rem;
 }
 
+// a training on a wide header: the figures of where it stands in the middle, the player on the
+// left; a space on the right as wide as the portrait balances the name, so the middle is the
+// header's (below 860px every player is a column, see _x01-game.scss)
+@container (min-width: 861px) {
+    .rules-training-live .x01-hero-players.count-1 {
+        max-width: none;
+
+        .x01-hero-info { flex: 1 1 0; }
+
+        .x01-hero-player::after {
+            content: '';
+            flex: 1 1 0;
+            // the portrait (6rem) with its margin and the gap after it
+            margin-left: calc(6rem + #{$space-3} + #{$space-4});
+        }
+    }
+}
+
 // a training on a phone: a thin line between the player and the big figures,
 // as the figures of a result
 @media (max-width: 575.98px) {
