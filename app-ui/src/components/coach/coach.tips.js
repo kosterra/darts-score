@@ -135,7 +135,7 @@ const TIPS = {
         finding: t('Nothing stands out: {{rate}} on target, the misses spread evenly.', { rate: percent(p.rate) }),
         why: t('Your line and your height are right. Time for the next step.'),
         steps: [p.kind === 'singles'
-            ? t('Next step: Treble practice on the same number.')
+            ? (p.random ? t('Next step: Treble practice at the 20.') : t('Next step: Treble practice on the same number.'))
             : t('Next step: more darts in a row, or another treble.')],
         alternative: null,
         goal: null,
@@ -211,7 +211,9 @@ const TIPS = {
 };
 
 // the words for a finding
-export const tipOf = (finding) => (finding && TIPS[finding.id] ? TIPS[finding.id](finding.params ?? {}) : null);
+// Singles practice at Random: no one number, so "beside the number" (the words of a number aimed at)
+const paramsOf = (params = {}) => (params.number === 'random' ? { ...params, number: t('number'), random: true } : params);
+export const tipOf = (finding) => (finding && TIPS[finding.id] ? TIPS[finding.id](paramsOf(finding.params)) : null);
 
 // the exercise: the training with its settings, as a line ("Singles practice · 20 · 60 darts")
 export const drillLine = (drill) => {

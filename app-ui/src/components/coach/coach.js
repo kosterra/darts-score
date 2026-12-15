@@ -22,7 +22,7 @@
 import { parseDart } from '../../rules/darts';
 import { BOARD, CENTRE, RINGS, dartAt } from '../../utils/dartboard.geometry';
 import { settingsOf } from '../../rules/engine';
-import { DOUBLE_TARGETS, trainingOf } from '../../rules/trainings';
+import { DOUBLE_TARGETS, numberAt, trainingOf } from '../../rules/trainings';
 
 export const AIM_KINDS = ['singles', 'trebles', 'scoring'];
 export const DOUBLE_KINDS = ['bobs27', 'doublesaround'];
@@ -178,8 +178,9 @@ export const aimFiguresOf = (training) => {
     const visits = [];
     darts.forEach((value, index) => {
         const dart = parseDart(value);
-        const number = scoring ? aims[index] : settings.number;
-        const hit = scoring ? dart.number === number && dart.ring === 'T' : Boolean(definition?.hit?.(dart, { settings }));
+        // at Random (Singles practice) the number drawn for the dart's visit
+        const number = scoring ? aims[index] : numberAt(settings, index);
+        const hit = scoring ? dart.number === number && dart.ring === 'T' : Boolean(definition?.hit?.(dart, { settings, index }));
         const point = pointOf(positions[index]);
         if (scoring) {
             figures.points += dart.points;

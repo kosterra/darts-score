@@ -24,7 +24,7 @@ const ratesOf = (definition, darts, settings) => {
     let hits = 0;
     return darts.map((value, index) => {
         const dart = definition.input === 'hitmiss' ? (value === 'H' ? 'H' : 'M') : parseDart(value);
-        if (definition.hit(dart, { settings })) hits += 1;
+        if (definition.hit(dart, { settings, index })) hits += 1;
         return Math.round(hits / (index + 1) * 1000) / 10;
     });
 };

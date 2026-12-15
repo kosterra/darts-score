@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curveLength, hitRatePoints, usualHitRate } from './hit.rate';
-import { BULLS, DOUBLES_AROUND, SCORING, TREBLES } from '../rules/trainings';
+import { BULLS, DOUBLES_AROUND, SCORING, SINGLES, TREBLES } from '../rules/trainings';
 
 describe('hitRatePoints', () => {
     it('the treble rate after every dart: only a treble of the number is a hit', () => {
@@ -43,6 +43,13 @@ describe('usualHitRate', () => {
     it('none without an attempt', () => {
         expect(usualHitRate(BULLS, [], 'p1', { darts: 30 })).toBeNull();
         expect(usualHitRate(BULLS, null, 'p1', { darts: 30 })).toBeNull();
+    });
+});
+
+describe('the single rate of Singles practice at Random', () => {
+    it('each dart against the single of its visit', () => {
+        const settings = { number: 'random', darts: 30, targets: [5, 17, 3, 5, 17, 3, 5, 17, 3, 5] };
+        expect(hitRatePoints(SINGLES, ['S5', 'S5', 'S5', 'S17', 'S5', 'S17'], settings).map(point => point.score)).toEqual([100, 100, 100, 100, 80, 83.3]);
     });
 });
 

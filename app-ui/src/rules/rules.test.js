@@ -389,6 +389,36 @@ describe('trainings', () => {
         expect(boardLabels(SINGLES, { number: 16, darts: 60 })).toEqual(['16', '60 darts']);
     });
 
+    it('Singles practice at Random: a new single every visit, drawn at the start', () => {
+        const settings = SINGLES.prepare({ number: 'random', darts: 30, mode: 'simple' });
+        expect(settings.targets).toHaveLength(10);
+        expect(settings.targets.every(number => Number.isInteger(number) && number >= 1 && number <= 20)).toBe(true);
+        // never the same single twice in a row
+        expect(settings.targets.every((number, index) => number !== settings.targets[index - 1])).toBe(true);
+        expect(settingsProblem(SINGLES, settings)).toBeNull();
+        expect(SINGLES.prepare({ number: 20, darts: 30 })).toEqual({ number: 20, darts: 30 });
+        // what the API takes: the singles drawn for Random only, one for every visit, 1 to 20
+        expect(settingsProblem(SINGLES, { number: 'random', darts: 30 })).toMatch(/^targets/);
+        expect(settingsProblem(SINGLES, { number: 'random', darts: 30, targets: [1, 2] })).toMatch(/^targets/);
+        expect(settingsProblem(SINGLES, { number: 'random', darts: 30, targets: [...Array(9).fill(5), 21] })).toMatch(/^targets/);
+        expect(settingsProblem(SINGLES, { number: 20, darts: 30, targets: Array(10).fill(5) })).toMatch(/^targets/);
+
+        const fixed = { number: 'random', darts: 30, targets: [5, 17, 3, 5, 17, 3, 5, 17, 3, 5] };
+        // the S5 at the 5, then the S5 at the 17 a miss, the T17 near
+        const { state } = train(SINGLES, ['S5', 'S5', 'D5', 'S5', 'T17', 'S17'], fixed);
+        expect(state).toMatchObject({ singles: 3, onNumber: 5 });
+        expect(SINGLES.target(state, { settings: fixed })).toBe('3');
+        // until Enter score the number of the visit thrown at (entered: the darts entered)
+        expect(SINGLES.hero(state, { settings: fixed, entered: 3 })).toBe('17');
+        expect(SINGLES.buttons(fixed, 3).map(button => button.value)).toEqual(['S17', 'T17', 'D17', '0']);
+        expect(SINGLES.hit(parseDart('S17'), { settings: fixed, index: 4 })).toBe(true);
+        expect(SINGLES.hit(parseDart('S17'), { settings: fixed, index: 6 })).toBe(false);
+        expect(SINGLES.dartTone('S17', fixed, 5)).toBe('is-hit');
+        expect(SINGLES.dartTone('S17', fixed, 0)).toBeNull();
+        expect(boardLabels(SINGLES, fixed)).toEqual(['Random', '30 darts']);
+        expect(boardKeyOf(SINGLES, fixed)).not.toBe(boardKeyOf(SINGLES, { number: 20, darts: 30 }));
+    });
+
     it('Bull practice counts the bullseye and the outer bull as hits', () => {
         const { result } = train(BULLS, [...Array(10).fill('D25'), ...Array(5).fill('S25'), ...Array(15).fill('0')], { darts: 30 });
         expect(result).toMatchObject({ score: 50, bullseyes: 10, outers: 5, points: 625 });

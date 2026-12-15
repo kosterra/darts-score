@@ -299,7 +299,9 @@
 
 // with the board or the keypad on a phone the darts of the visit are in the bar at the bottom
 @media (max-width: 767.98px) {
-    .rules-visit.is-staged { display: none; }
+    .rules-visit.is-staged,
+    .x01-darts.rules-visit-fields,
+    .x01-visit-bar.rules-visit-desk { display: none; }
 }
 
 // Hit and Miss (or a training's own buttons) on a phone: the panel under them without its title

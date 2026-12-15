@@ -82,14 +82,14 @@ test('Scoring with the keypad and the board: the visit floats above the menu bar
     await expect(bar).toBeInViewport();
     await expect(bar.locator('.x01-visit-bar-darts')).toContainText('S20');
 
-    // Enter score only once the visit is complete: then it enters it and the bar is empty again
+    // Enter score: it enters the visit and the bar is empty again; as in X01 it can be pressed at
+    // any time (the darts not thrown count as misses)
     const enter = bar.getByRole('button', { name: 'Enter score' });
-    await expect(enter).toBeDisabled();
+    await expect(enter).toBeEnabled();
     await page.locator('.dartboard-img [id="S20"]').first().click();
     await page.locator('.dartboard-img [id="S20"]').first().click();
     await enter.click();
     await expect(bar.locator('.x01-visit-bar-darts')).not.toContainText('S20');
-    await expect(enter).toBeDisabled();
     await page.screenshot({ path: `test-results/training-enter-${test.info().project.name}.png` });
 });
 

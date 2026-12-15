@@ -112,6 +112,26 @@ describe('the coach of Singles and Treble practice', () => {
     });
 });
 
+describe('the coach of Singles practice at Random', () => {
+    it('each dart against the single of its visit, the words without a number', () => {
+        const targets = [5, 20, 1, 5, 20, 1, 5, 20, 1, 5];
+        const left = (number) => BOARD[(BOARD.indexOf(number) + 19) % 20];
+        const darts = [];
+        const positions = [];
+        targets.forEach(number => {
+            darts.push(`S${number}`, `S${number}`, `S${left(number)}`);
+            positions.push(at(number, 130), at(number, 130), at(number, 130, 14));
+        });
+        const figures = aimFiguresOf({ kind: 'singles', settings: { number: 'random', darts: 30, mode: 'coach', targets }, darts, positions });
+        expect(figures).toMatchObject({ number: 'random', darts: 30, hits: 20, sides: { left: 10, right: 0 } });
+        // (every miss the third dart: that shows too)
+        const focus = aimFindings(figures).find(finding => finding.id === 'pullLeft');
+        expect(focus.drill).toEqual({ kind: 'singles', settings: { number: 'random', darts: 60, mode: 'coach' } });
+        expect(tipOf(focus).finding).toBe('33 % of your darts landed beside the number, 10 of the 10 on the left.');
+        expect(drillLine(focus.drill)).toBe('Singles practice · Random · 60 darts · Coach');
+    });
+});
+
 describe('the coach of the doubles and of X01', () => {
     it('the hit rate on each double over Bob\'s 27 and Doubles around the board', () => {
         // Bob's 27: a hit with the first dart at the even doubles, none at the odd ones (a high start keeps it going)

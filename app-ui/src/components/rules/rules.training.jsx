@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
+import { InputText } from 'primereact/inputtext';
 import { SelectButton } from 'primereact/selectbutton';
 import { Toast } from 'primereact/toast';
 
@@ -13,6 +14,7 @@ import CoachCard from '../coach/coach.card';
 import DartKeypad from '../games/common/dart.keypad';
 import useInputMode, { INPUTS } from '../games/common/use.input.mode';
 import useAutoSend from '../games/common/use.auto.send';
+import useDartMarkers from '../games/common/use.dart.markers';
 import useInputFit from '../games/common/use.input.fit';
 import Celebration from '../badges/celebration';
 import NewBadges from '../badges/new.badges';
@@ -262,6 +264,8 @@ const RulesTraining = () => {
     const hopeless = dartsLeft != null && dartsLeft > 0 && dartsLeft <= 3 && !checkoutRoutes(replay.state.left, { dartsLeft, outMode: 'Double Out' }).length;
     // the visit goes by itself after its third dart, when the player wants it (as in a game)
     useAutoSend(staged ? pending : []);
+    // the board outside the Coach mode: where the darts of the visit were tapped, as in the games
+    const { markers: boardMarkers, remember } = useDartMarkers([0, 1, 2].map(index => pending[index] ?? ''), running?.darts.length ?? 0);
     // Enter enters the visit, also after darts were tapped on the board
     useEffect(() => {
         if (!staged) return undefined;
@@ -379,10 +383,10 @@ const RulesTraining = () => {
         } else if (staged) setRunning({ ...running, pending: [...pending, dart] });
         else setRunning({ ...running, darts: [...running.darts, dart] });
     };
-    // Enter score, once the visit is complete: three darts, or fewer when the attempt (or the
-    // training) ended; the darts left for a finish that can no longer be checked out count as misses
+    // Enter score, as in X01 at any time: the darts not thrown of the visit count as misses (up to
+    // three, or fewer when the attempt ends before), as do those left for a finish out of reach
     const enterVisit = () => {
-        if (!running || !visitFull) return;
+        if (!running || !staged || over) return;
         const darts = [...running.darts, ...pending];
         while (darts.length - running.darts.length < 3) {
             const after = replayTraining(definition, { ...running, darts });
@@ -402,6 +406,12 @@ const RulesTraining = () => {
         if (pending.length) setRunning({ ...running, pending: pending.slice(0, -1), ...(running.pendingPositions && { pendingPositions: running.pendingPositions.slice(0, pending.length - 1) }) });
         else setRunning({ ...running, darts: running.darts.slice(0, -1), ...(running.positions && { positions: running.positions.slice(0, running.darts.length - 1) }) });
     };
+    // the × in a dart's field (as in X01): that dart out of the visit, the later ones move up
+    const clearDart = (index) => {
+        if (!running || index >= pending.length) return;
+        setUndone(null);
+        setRunning({ ...running, pending: pending.filter((_, at) => at !== index), ...(running.pendingPositions && { pendingPositions: running.pendingPositions.filter((_, at) => at !== index) }) });
+    };
     const quit = () => {
         setUndone(null);
         setRunning(null);
@@ -414,7 +424,8 @@ const RulesTraining = () => {
     if (running && replay) {
         // ended: the figures of an attempt the visit's darts ended count that last dart too
         // after: the state after that dart, for what the attempt scored (Catch 40's points, the checkouts)
-        const ctx = { settings: replay.settings, ended, after: ended ? replay.state : null };
+        // entered: the darts entered, without those tapped for this visit (Singles practice at Random: its number)
+        const ctx = { settings: replay.settings, ended, after: ended ? replay.state : null, entered: running.darts.length };
         // the darts of this visit: an attempt of a checkout training may end before its third
         const inVisit = definition.inVisit ? definition.inVisit(replay.state, ctx) : running.darts.length % 3;
         // an ended attempt checked out or not, and a finish out of reach, in place of the way out
@@ -448,7 +459,7 @@ const RulesTraining = () => {
             </div>
         );
         // the training's own buttons (Treble, Single, …), and the name of a dart entered with one
-        const buttons = definition.input === 'buttons' && !coachBoard ? definition.buttons(replay.settings) : null;
+        const buttons = definition.input === 'buttons' && !coachBoard ? definition.buttons(replay.settings, running.darts.length) : null;
         // the Coach mode: the darts of the visit where they landed (or of the last one, until the next dart)
         const marker = (dart, position) => (position ? { x: position[0], y: position[1], dart } : null);
         const shownDarts = coachBoard && !pending.length && running.darts.length ? 3 : 0;
@@ -523,8 +534,11 @@ const RulesTraining = () => {
                                         : definition.heroNote
                                             // the score of the training (e.g. the darts so far): big and white, not a small way out
                                             ? <span className="x01-live-route rules-hero-note tabular-nums">{definition.heroNote(view.state, ctx)}</span>
-                                            // nothing more when tiles or the double to throw at are the big part
-                                            : !heroFigures && !definition.heroTarget && <span className="x01-live-route">{target}</span>}
+                                            // nothing more when tiles or the double to throw at are the big part, but a
+                                            // training with ways out keeps their line empty: the header does not jump
+                                            // when there is no finish (Shortest leg on 501, a bogey number)
+                                            : !heroFigures && !definition.heroTarget ? <span className="x01-live-route">{target}</span>
+                                                : definition.checkout && <span className="x01-live-route" aria-hidden="true" />}
                             {definition.hero && heroFigures}
                             {/* the hit rate after every dart, under the figures (Treble practice, Bull practice, …),
                                 or the average after every visit (Scoring) */}
@@ -577,11 +591,12 @@ const RulesTraining = () => {
                                 </div>
                             : input === 'keypad'
                                 ? <DartKeypad canThrow={!visitFull} onDart={throwDart} onClearLast={undoDart} entered={pending.length} />
-                                : <div className="x01-board-plain"><div className="x01-board-col"><DartBoard handleClick={(value) => throwDart(value)} canThrow={!visitFull} markers={[]} /></div></div>}
+                                : <div className="x01-board-plain"><div className="x01-board-col"><DartBoard handleClick={(value, point) => { if (!visitFull) remember(value, point); throwDart(value); }} canThrow={!visitFull} markers={boardMarkers} /></div></div>}
                     </div>
                     <div className="col-12 col-lg-5 d-flex flex-column gap-4">
-                        {/* the board or the keypad in the panel's header, as in the games */}
-                        <Panel header={t('Training')} className={quick ? 'rules-quick-panel' : ''} icons={quick || coachBoard ? null : (
+                        {/* the board or the keypad in the panel's header, as in the games; with them the
+                            panel is the visit as in X01 ("Anna's visit") */}
+                        <Panel header={staged ? <>{running.player?.nickname}{t('\'s visit')}</> : t('Training')} className={quick ? 'rules-quick-panel' : 'x01-input'} icons={quick || coachBoard ? null : (
                             <SelectButton
                                 value={input}
                                 options={INPUTS}
@@ -593,8 +608,25 @@ const RulesTraining = () => {
                         )}>
                             {/* the figures of the header again, unless they are all big there */}
                             {!definition.heroFigures && <Status items={status} changed={changed} flash={undone?.count} />}
+                            {/* with the board or the keypad the three darts of the visit as the fields of X01,
+                                each with its × (on a phone they are in the bar at the bottom) */}
+                            {staged && !over &&
+                                <div className={`x01-darts rules-visit-fields ${definition.heroFigures ? '' : 'mt-3'}`} aria-label={t('Darts of this visit')}>
+                                    {[0, 1, 2].map(index => (
+                                        <label key={index} className="x01-dart-field">
+                                            <span className="x01-dart-label">{t('Dart')}{' '}{index + 1}</span>
+                                            <span className="x01-dart-box">
+                                                <InputText name={`d-${index + 1}`} value={visitDarts[index] ?? ''} readOnly tabIndex={-1} className="x01-dart-input" />
+                                                {visitDarts[index] &&
+                                                    <button type="button" className="x01-dart-clear" title={t('Clear this dart')} aria-label={t('Clear dart {{value}}', { value: index + 1 })} onClick={() => clearDart(index)}>
+                                                        <i className="pi pi-times" aria-hidden="true" />
+                                                    </button>}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>}
                             {/* the three darts of the visit: hit or miss (or the field), the next one framed */}
-                            <ol className={`rules-visit ${staged ? 'is-staged' : ''} ${definition.heroFigures ? '' : 'mt-3'}`} aria-label={t('Darts of this visit')}>
+                            {!staged && <ol className={`rules-visit ${staged ? 'is-staged' : ''} ${definition.heroFigures ? '' : 'mt-3'}`} aria-label={t('Darts of this visit')}>
                                 {[0, 1, 2].map(index => {
                                     const dart = visitDarts[index];
                                     const kind = dart === 'H' ? 'is-hit' : dart === 'M' ? 'is-miss' : dart ? 'is-thrown' : index === visitDarts.length && !visitFull ? 'is-next' : 'is-empty';
@@ -610,7 +642,7 @@ const RulesTraining = () => {
                                         </li>
                                     );
                                 })}
-                            </ol>
+                            </ol>}
                             {lastDarts.length > 0 && !over &&
                                 <p className={`rules-last-darts ${staged ? 'is-staged' : ''}`} aria-label={t('Last darts')}>
                                     <span className="text-faint">{t('Last darts')}</span>
@@ -622,15 +654,30 @@ const RulesTraining = () => {
                                 </p>}
                             {/* after an undo: where it stands again */}
                             {undone && <p key={undone.count} className="rules-undone" role="status"><i className="pi pi-undo" aria-hidden="true" />{t('Dart {{dart}} undone: {{target}} again', { dart: visitDarts.length + 1, target })}</p>}
-                            {ways && <div className="mt-3"><TrainingWaysOut ways={ways} /></div>}
+                            {/* as in X01: the visit and what it leaves, Enter score over the width and Undo as a
+                                small red square beside it (on a phone the bar at the bottom has them: not twice) */}
+                            {staged && !over &&
+                                <div className="x01-visit-bar rules-visit-desk">
+                                    <div className="x01-visit-total" aria-live="polite">
+                                        {view.state.left != null
+                                            ? <span>{t('Visit')}{' '}<strong>{visitDarts.reduce((sum, dart) => sum + parseDart(dart).points, 0)}</strong>{' '}{t('· leaves')}{' '}<strong>{view.state.left}</strong></span>
+                                            : visitTotal(visitDarts) != null
+                                                ? <span>{t('Visit')}{' '}<strong>{visitTotal(visitDarts)}</strong></span>
+                                                : status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>)}
+                                    </div>
+                                    <div className="x01-visit-actions">
+                                        <Button id="submitThrows" label={t('Enter score')} icon="pi pi-check" className="justify-content-center x01-enter" onClick={enterVisit} />
+                                        <Button aria-label={t('Undo dart')} tooltip={t('Undo dart')} tooltipOptions={{ position: 'top' }} icon="pi pi-undo" severity="danger" className="x01-undo" disabled={!canUndo} onClick={undoDart} />
+                                    </div>
+                                </div>}
                             <div className="d-flex flex-wrap gap-2 justify-content-center mt-3">
-                                {/* on a phone the bar at the bottom has the darts of the visit, Enter score and Undo: not twice */}
-                                {staged && !over && <Button id="submitThrows" label={t('Enter score')} icon="pi pi-check" className="d-none d-md-inline-flex" disabled={!visitFull} onClick={enterVisit} />}
                                 {/* once over, Undo is beside Save the result */}
-                                {!over && <Button label={t('Undo dart')} icon="pi pi-undo" severity="secondary" outlined className={staged ? 'd-none d-md-inline-flex' : ''} disabled={!canUndo} onClick={undoDart} />}
+                                {!over && !staged && <Button label={t('Undo dart')} icon="pi pi-undo" severity="secondary" outlined disabled={!canUndo} onClick={undoDart} />}
                                 <Button label={t('Stop')} icon="pi pi-stop" severity="danger" outlined onClick={quit} />
                             </div>
                         </Panel>
+                        {/* the ways out in a panel of their own, as in X01 */}
+                        {ways && <Panel header={t('Ways out')} className="x01-ways-panel"><TrainingWaysOut ways={ways} /></Panel>}
                     </div>
                 </div>
                 {/* on a phone the panel is below the board or the keypad: the darts of the visit,
@@ -656,7 +703,7 @@ const RulesTraining = () => {
                             {status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>)}
                         </div>
                         <div className="x01-visit-actions">
-                            <Button label={t('Enter score')} icon="pi pi-check" className="justify-content-center x01-enter" disabled={!visitFull} onClick={enterVisit} />
+                            <Button label={t('Enter score')} icon="pi pi-check" className="justify-content-center x01-enter" onClick={enterVisit} />
                             <Button icon="pi pi-undo" severity="danger" className="x01-undo" aria-label={t('Undo dart')} disabled={!canUndo} onClick={undoDart} />
                         </div>
                     </div>
