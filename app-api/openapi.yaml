@@ -9748,7 +9748,7 @@ components:
           description: >-
             The training's options, each one of the values it offers (a missing one is the default), and nothing else but what
             the training draws at its start (Random checkouts: targets, one finish from 2 to 170 that a visit can check out for
-            every attempt). Other settings are refused (422). The options that change what a score means (e.g. the attempts of
+            every attempt; Singles practice with number random: targets, one single from 1 to 20 for every visit). Other settings are refused (422). The options that change what a score means (e.g. the attempts of
             121 Checkout, the darts of Scoring, the treble of Treble practice) split the records: isRecord and previousBest
             compare with the trainings of the same.
         result:
