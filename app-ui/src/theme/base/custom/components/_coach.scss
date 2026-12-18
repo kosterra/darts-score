@@ -1,7 +1,8 @@
 // The coach (components/coach): after a training of Singles or Treble practice, and on the dashboard
 
 // the card after a training: the darts on a board beside the advice, the board on top on a phone;
-// without the board (the Simple mode) the advice alone, as wide as it reads well
+// on a wide card the advice in two columns: what stands out on the left, what to do and the exercise
+// on a raised box on the right
 .coach-card-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -13,8 +14,6 @@
             align-items: start;
         }
     }
-
-    &:not(.has-board) .coach-card-advice { max-width: 48rem; }
 }
 
 .coach-card-board {
@@ -50,9 +49,38 @@
     flex-direction: column;
     gap: $space-4;
     min-width: 0;
+    container: coach-advice / inline-size;
 }
 
-.coach-advice {
+@container coach-advice (min-width: 46rem) {
+    .coach-card-advice .coach-advice {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: $space-5;
+        align-items: start;
+    }
+
+    .coach-card-advice .coach-advice-plan {
+        padding: $space-4;
+        border-radius: $radius-lg;
+        background: var(--surface-raised);
+
+        > .coach-advice-label:first-child { margin-top: 0; }
+    }
+
+    // inside the raised box the exercise is set off by a line, not a second box
+    .coach-card-advice .coach-advice-drill {
+        margin-top: $space-3;
+        padding: $space-3 0 0;
+        border-top: 1px solid $surfaceHighColor;
+        border-radius: 0;
+        background: none;
+    }
+}
+
+.coach-advice,
+.coach-advice-main,
+.coach-advice-plan {
     display: flex;
     flex-direction: column;
     gap: $space-2;
@@ -77,16 +105,20 @@
     color: var(--text-subtle);
 }
 
-// whether it got better: green when it did, quiet otherwise
+// whether it got better: a soft strip, green when it did, quiet otherwise
 .coach-advice-progress {
     display: flex;
     gap: $space-2;
     align-items: baseline;
-    margin: 0;
+    align-self: flex-start;
+    margin: $space-1 0 0;
+    padding: $space-2 $space-3;
+    border-radius: $radius-md;
+    background: ink(0.05);
     font-size: $text-md;
     color: var(--text-subtle);
 
-    &.is-better { color: $accentGreen; }
+    &.is-better { color: $accentGreen; background: soft($accentGreen, 0.1); }
 }
 
 // the small headings inside the advice (What to do, Exercise, Also noticed)

@@ -9,6 +9,12 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('The coach after a training on a computer in two columns: what stands out on the left, what to do and the exercise in a box on the right; whether it got better over your last trainings on a strip of its own.'),
+        ],
+    },
+    {
         version: '2026.12.3',
         changes: [
             t('Trainings with the board or the keypad (Shortest leg, the checkout trainings, Scoring) are entered on a computer as in the games: the visit with its three dart fields (each with its ×), Enter score and Undo beside the board, the ways out in a panel of their own.'),
