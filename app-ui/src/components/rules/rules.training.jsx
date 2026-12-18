@@ -568,8 +568,8 @@ const RulesTraining = () => {
                                 <span className="rules-over-title">{t('Training over')}</span>
                                 <span className="rules-over-hint">{t('Save the result, or undo the last dart if it was entered wrong.')}</span>
                                 <div className="rules-over-actions">
-                                    <Button label={t('Save the result')} icon="pi pi-check" onClick={saveFinished} autoFocus />
-                                    <Button label={t('Undo dart')} icon="pi pi-undo" severity="secondary" onClick={undoDart} />
+                                    <Button label={t('Save the result')} icon="pi pi-check" size="small" onClick={saveFinished} autoFocus />
+                                    <Button label={t('Undo dart')} icon="pi pi-undo" size="small" severity="secondary" onClick={undoDart} />
                                 </div>
                             </div>
                         : definition.input === 'hitmiss'

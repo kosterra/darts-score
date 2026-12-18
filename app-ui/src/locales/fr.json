@@ -625,6 +625,7 @@
  "At least {{MIN_PASSWORD_LENGTH}} characters. Your other devices are logged out.": "Au moins {{MIN_PASSWORD_LENGTH}} caractères. Tes autres appareils sont déconnectés.",
  "At once": "Tout de suite",
  "At random": "Au hasard",
+ "At the end of a training Save the result and Undo dart are buttons of the usual size side by side, no longer two big blocks.": "À la fin d'un entraînement, Enregistrer le résultat et Annuler la fléchette sont des boutons de taille normale côte à côte, et non plus deux grands blocs.",
  "At the oche only": "Seulement à l'oche",
  "At your own level, whenever nobody else is at the board": "À ton niveau, quand personne d'autre n'est à la cible",
  "Attempt": "Tentative",

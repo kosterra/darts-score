@@ -267,22 +267,13 @@
         font-size: $text-sm;
     }
 
+    // two buttons of the usual size side by side, centred under the hint
     .rules-over-actions {
-        display: grid;
-        grid-template-columns: 2fr 1fr;
-        gap: $space-3;
-        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: $space-2;
         margin-top: $space-2;
-
-        .p-button {
-            justify-content: center;
-            gap: $space-2;
-            min-height: 4.5rem;
-            font-size: $text-lg;
-        }
-
-        .p-button-label { flex: 0 0 auto; }
-        .p-button-icon { margin: 0; }
     }
 }
 
