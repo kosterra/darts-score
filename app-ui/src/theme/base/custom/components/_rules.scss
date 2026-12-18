@@ -287,6 +287,15 @@
     }
 }
 
+// Stop training beside Undo: the same square, grey (a tool, not the undo of a dart)
+.x01-undo.rules-stop-square.p-button {
+    background: ink(0.08);
+    color: var(--text-subtle);
+
+    &:enabled:hover, &:enabled:active, &:focus { background: ink(0.14); color: $textDefaultColor; }
+    &:focus-visible { outline-color: var(--text-subtle); }
+}
+
 // the three darts of the visit: a hit green with a tick, a miss red with a cross,
 // the next dart framed, the ones after it faint
 .rules-visit {

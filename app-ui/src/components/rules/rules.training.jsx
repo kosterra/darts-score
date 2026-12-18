@@ -5,6 +5,7 @@ import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { SelectButton } from 'primereact/selectbutton';
 import { Toast } from 'primereact/toast';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 
 import PlayerPicker from '../game_config/config_components/player.picker';
 import GameSetupStart from '../game_config/config_components/game.setup.start';
@@ -417,6 +418,21 @@ const RulesTraining = () => {
         setRunning(null);
         setFinished(null);
     };
+    // stopping throws the darts so far away: asked first, unless nothing was thrown yet
+    const askToStop = () => {
+        if (!running?.darts.length && !pending.length) { quit(); return; }
+        confirmDialog({
+            header: t('Stop the training?'),
+            message: t('The darts so far are not saved.'),
+            icon: 'pi pi-exclamation-triangle',
+            acceptLabel: t('Stop'),
+            rejectLabel: t('Go on'),
+            acceptClassName: 'p-button-danger p-button-sm',
+            rejectClassName: 'p-button-secondary p-button-sm',
+            defaultFocus: 'reject',
+            accept: quit,
+        });
+    };
 
     const header = <UpLink to="/training/more" label={t('All trainings')} />;
 
@@ -668,12 +684,14 @@ const RulesTraining = () => {
                                     <div className="x01-visit-actions">
                                         <Button id="submitThrows" label={t('Enter score')} icon="pi pi-check" className="justify-content-center x01-enter" onClick={enterVisit} />
                                         <Button aria-label={t('Undo dart')} tooltip={t('Undo dart')} tooltipOptions={{ position: 'top' }} icon="pi pi-undo" severity="danger" className="x01-undo" disabled={!canUndo} onClick={undoDart} />
+                                        <Button aria-label={t('Stop training')} tooltip={t('Stop training')} tooltipOptions={{ position: 'top' }} icon="pi pi-stop" severity="secondary" className="x01-undo rules-stop-square" onClick={askToStop} />
                                     </div>
                                 </div>}
-                            <div className="d-flex flex-wrap gap-2 justify-content-center mt-3">
-                                {/* once over, Undo is beside Save the result */}
+                            {/* Undo and Stop in one row (once over, Undo is beside Save the result); with the
+                                board or the keypad Stop is a square beside Undo, on a phone here as the bar has no room */}
+                            <div className={`d-flex flex-wrap gap-2 justify-content-center mt-3 ${staged && !over ? 'd-md-none' : ''}`}>
                                 {!over && !staged && <Button label={t('Undo dart')} icon="pi pi-undo" severity="secondary" outlined disabled={!canUndo} onClick={undoDart} />}
-                                <Button label={t('Stop')} icon="pi pi-stop" severity="danger" outlined onClick={quit} />
+                                <Button label={t('Stop training')} icon="pi pi-stop" severity="secondary" outlined onClick={askToStop} />
                             </div>
                         </Panel>
                         {/* the ways out in a panel of their own, as in X01 */}
@@ -709,6 +727,7 @@ const RulesTraining = () => {
                     </div>
                 }
                 <Toast ref={toast} position="bottom-right" />
+                <ConfirmDialog />
             </div>
         );
     }
