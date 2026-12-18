@@ -3,7 +3,7 @@ import { afterDart, isCheckout, isValidDart, parseDart } from './darts';
 import { judgeLevel } from './levels.play';
 import { progressOf, replayGame, replayTraining, trainingHitNames, trainingVisitDetails, trainingVisits, withGameState } from './engine';
 import { BASEBALL, GAMES, GOLF, HALVE_IT, KILLER, SCRAM, SHANGHAI, TACTICS } from './games';
-import { BOBS_27, bobsDanger, bobsProgress, BULLS, CATCH_40, CHECKOUT_121, DOUBLES_AROUND, LADDER, RANDOM_CHECKOUTS, SCORING, SHORTEST_LEG, SINGLES, shortLegSheet, TRAININGS, TREBLES, boardKeyOf, boardLabels, boardOf, defaultBoardKey, placesOf, settingsProblem } from './trainings';
+import { BOBS_27, bobsDanger, bobsProgress, BULLS, CATCH_40, CHECKOUT_121, checkoutAttempts, DOUBLES_AROUND, LADDER, RANDOM_CHECKOUTS, SCORING, SHORTEST_LEG, SINGLES, shortLegSheet, TRAININGS, TREBLES, boardKeyOf, boardLabels, boardOf, defaultBoardKey, placesOf, settingsProblem } from './trainings';
 
 const visit = (player, ...darts) => ({ player, darts });
 const game = (definition, visits, settings = {}, players = ['a', 'b']) => ({ players, settings, visits });
@@ -474,6 +474,28 @@ describe('trainings', () => {
         ]);
         // a leg under way: its visit so far
         expect(shortLegSheet(['T20'])).toEqual([{ darts: 1, average: 180, checkout: null, done: false, visits: [{ darts: ['T20'], scored: 60, left: 441, bust: false, out: false }] }]);
+    });
+
+    it('121 Checkout on the scoreboard: every attempt with its target, its visits and how it ended', () => {
+        const darts = [
+            'T20', 'T11', 'D14', // 121 checked out
+            'S20', 'T20', 'S5', '0', 'S5', 'S20', 'S1', 'S1', 'S1', // 122 not in nine darts
+            'T20', 'T19', 'D2', // 121 again
+            'T20', 'S20', 'S10', 'S16', 'D8', // 122 in five
+            'T20', 'T20', 'T1', // 123 bust
+            'T20', // 122 under way
+        ];
+        const attempts = checkoutAttempts(darts, { darts: 9 });
+        expect(attempts.map(attempt => [attempt.target, attempt.done, attempt.bust, attempt.ended, attempt.darts])).toEqual([
+            [121, true, false, true, 3], [122, false, false, true, 9], [121, true, false, true, 3], [122, true, false, true, 5], [123, false, true, true, 3], [122, false, false, false, 1],
+        ]);
+        expect(attempts[1].visits.map(visit => visit.left)).toEqual([37, 12, 9]);
+        expect(attempts[3].visits.map(visit => [visit.darts, visit.left, visit.out])).toEqual([[['T20', 'S20', 'S10'], 32, false], [['S16', 'D8'], 0, true]]);
+        expect(attempts[4].visits[0]).toMatchObject({ bust: true, out: false });
+        // the same as the training counts it
+        expect(train(CHECKOUT_121, darts.slice(0, -1), { attempts: 10, darts: 9 }).state).toMatchObject({ best: 122, done: 3, attempt: 5, target: 122 });
+        // six darts an attempt: not checked out after six
+        expect(checkoutAttempts(['0', '0', '0', '0', '0', '0', 'T20'], { darts: 6 }).map(attempt => [attempt.target, attempt.ended])).toEqual([[121, true], [120, false]]);
     });
 
     it('the checkout trainings know what is left and the darts for it in the visit', () => {

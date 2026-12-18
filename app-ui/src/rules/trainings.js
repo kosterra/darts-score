@@ -278,6 +278,57 @@ export const BOBS_27 = {
 };
 
 /**
+ * The attempts of 121 Checkout one by one, replayed from the darts: each with
+ * its target, whether it was checked out (or ended in a bust) and its visits,
+ * each visit with its darts and what it left. An attempt not ended is last.
+ * darts as stored, settings: { darts } (the darts an attempt has).
+ * → [{ target, darts, done, bust, ended, visits: [{ darts, left, out, bust }] }]
+ */
+export const checkoutAttempts = (darts = [], settings = {}) => {
+    const limit = settings.darts ?? 9;
+    const attempts = [];
+    let target = 121;
+    let left = target;
+    let current = null;
+    let visit = null;
+    for (const value of darts) {
+        if (!current) {
+            current = { target, darts: 0, visits: [], done: false, bust: false, ended: false };
+            attempts.push(current);
+        }
+        if (!visit) {
+            visit = { darts: [], left, out: false, bust: false };
+            current.visits.push(visit);
+        }
+        visit.darts.push(value);
+        current.darts += 1;
+        const after = afterDart(left, parseDart(value));
+        let finished = null;
+        if (after.out) {
+            finished = true;
+            Object.assign(visit, { left: 0, out: true });
+        } else if (after.bust) {
+            finished = false;
+            current.bust = true;
+            Object.assign(visit, { left, bust: true });
+        } else {
+            left = after.left;
+            visit.left = left;
+            if (current.darts >= limit) finished = false;
+        }
+        if (visit.darts.length === 3) visit = null;
+        if (finished !== null) {
+            Object.assign(current, { done: finished, ended: true });
+            target = finished ? target + 1 : Math.max(61, target - 1);
+            left = target;
+            current = null;
+            visit = null;
+        }
+    }
+    return attempts;
+};
+
+/**
  * 121 Checkout: check out the target in nine darts (double out). Done: the
  * target goes up by one; not done: down by one (not below 61). 10 to 50
  * attempts: the most attempts are the only way up to 150 and beyond
@@ -348,6 +399,8 @@ export const CHECKOUT_121 = {
         [t('Checked out'), `${result.done} / ${result.attempts}`],
         [t('Next target'), result.last],
     ],
+    // on the scoreboard the course of the targets and every attempt on a line (see attemptSheet)
+    attemptSheet: (darts, settings) => checkoutAttempts(darts, settings),
     // the target goes one up or down an attempt, so it settles where about half of the attempts are
     // checked out: the typical highest checkout of the simulated thrower, by the darts and the
     // attempts (more attempts let the better ones climb further); any checkout at all is hobby

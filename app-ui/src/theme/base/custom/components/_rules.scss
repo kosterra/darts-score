@@ -672,6 +672,160 @@
     }
 }
 
+// 121 Checkout on the scoreboard: the course of the targets, then a line per attempt
+.rules-attempts {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    margin: $space-2 0 0;
+}
+
+.rules-course {
+    margin: 0;
+    padding: $space-3;
+    border-radius: $radius-md;
+    background: ink(0.04);
+}
+
+.rules-course-plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: $space-2;
+
+    svg { width: 100%; height: 6rem; overflow: visible; }
+}
+
+// the highest and the lowest target at the left edge, each at its height
+.rules-course-axis {
+    position: relative;
+    min-width: 1.6rem;
+    color: $textFaintColor;
+    font-size: $text-xs;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+
+    > span { position: absolute; right: 0; transform: translateY(-50%); line-height: 1; }
+}
+
+.rules-course-start {
+    stroke: var(--text-faint);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+}
+
+.rules-course-line {
+    fill: none;
+    stroke: ink(0.25);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.rules-course-dot {
+    stroke-width: 8;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+
+    &.is-out { stroke: $accentGreen; }
+    &.is-missed { stroke: $accentRed; }
+    &.is-best { stroke: $accentGold; stroke-width: 12; }
+}
+
+.rules-course-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem $space-3;
+    margin-top: $space-2;
+    color: var(--text-subtle);
+    font-size: $text-xs;
+
+    > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+}
+
+.rules-course-key {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+
+    &.is-out { background: $accentGreen; }
+    &.is-missed { background: $accentRed; }
+    &.is-best { background: $accentGold; }
+    &.is-start { width: 0.9rem; height: 0; border-radius: 0; border-top: 1px dashed var(--text-faint); }
+}
+
+// an attempt: number, target, its visits (wrapping), how it ended at the right
+.rules-attempt {
+    display: grid;
+    grid-template-columns: 1.4rem 2.2rem minmax(0, 1fr) 4.2rem;
+    align-items: center;
+    gap: $space-2;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid ink(0.06);
+    font-size: $text-xs;
+
+    &:last-child { border-bottom: 0; }
+
+    .rules-board-dart {
+        min-width: 2.4rem;
+        padding: 0.05rem 0.25rem;
+        border-radius: $radius-md;
+        background: ink(0.06);
+        color: var(--text-subtle);
+        text-align: center;
+
+        &.is-hit { color: $accentGreen; font-weight: $weight-bold; background: soft($accentGreen, 0.14); }
+        &.is-bust { color: $accentRed; background: soft($accentRed, 0.14); }
+        &.is-miss { color: $textFaintColor; }
+    }
+
+    // the best one stands out on a soft gold
+    &.is-best { background: soft($accentGold, 0.08); border-radius: $radius-md; }
+}
+
+.rules-attempt-number {
+    color: $textFaintColor;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.rules-attempt-target {
+    color: var(--text-subtle);
+    font-size: $text-sm;
+    font-weight: $weight-semibold;
+
+    .is-out > & { color: $textDefaultColor; }
+}
+
+.rules-attempt-visits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem $space-2;
+}
+
+.rules-attempt-visit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.rules-attempt-left {
+    min-width: 1.6rem;
+    color: $textFaintColor;
+    text-align: right;
+}
+
+.rules-attempt-result {
+    color: $textFaintColor;
+    text-align: right;
+    white-space: nowrap;
+
+    &.is-out { color: $accentGreen; font-weight: $weight-semibold; }
+    &.is-bust { color: $accentRed; }
+    .pi { margin-right: 0.25rem; font-size: 0.7em; }
+}
+
 .rules-leg-title {
     display: flex;
     flex-wrap: wrap;

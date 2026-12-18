@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('121 Checkout on the scoreboard: the course of your targets as a curve (checked out green, not checked out red, the highest checkout in gold), then every attempt on a line of its own: the number to check out, its darts visit by visit with what they left, and how it ended (in how many darts, a bust or not checked out).'),
             t('Stop training asks first when darts were already thrown, as they are not saved; with the board or the keypad on a computer it is a small square beside Undo, otherwise it sits beside Undo dart.'),
             t('At the end of a training Save the result and Undo dart are buttons of the usual size side by side, no longer two big blocks; on a computer the box is as tall as the panel beside it.'),
             t('Treble practice and Singles practice show how many darts landed on the number (single, double or treble) as a big figure while you train; on a computer the curve of your rate under the figures is wider and taller.'),
