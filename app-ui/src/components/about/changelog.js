@@ -11,7 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
-            t('At the end of a training Save the result and Undo dart are buttons of the usual size side by side, no longer two big blocks.'),
+            t('At the end of a training Save the result and Undo dart are buttons of the usual size side by side, no longer two big blocks; on a computer the box is as tall as the panel beside it.'),
             t('Treble practice and Singles practice show how many darts landed on the number (single, double or treble) as a big figure while you train; on a computer the curve of your rate under the figures is wider and taller.'),
             t('The coach after a training on a computer in two boxes side by side: what stands out on the left, what to do and the exercise on the right; whether it got better over your last trainings on a strip of its own.'),
         ],

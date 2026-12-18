@@ -625,7 +625,7 @@
  "At least {{MIN_PASSWORD_LENGTH}} characters. Your other devices are logged out.": "Al menos {{MIN_PASSWORD_LENGTH}} caracteres. Se cierra la sesión en tus otros dispositivos.",
  "At once": "Al momento",
  "At random": "Al azar",
- "At the end of a training Save the result and Undo dart are buttons of the usual size side by side, no longer two big blocks.": "Al final de un entrenamiento, Guardar el resultado y Deshacer dardo son botones de tamaño normal uno al lado del otro, ya no dos bloques grandes.",
+ "At the end of a training Save the result and Undo dart are buttons of the usual size side by side, no longer two big blocks; on a computer the box is as tall as the panel beside it.": "Al final de un entrenamiento, Guardar el resultado y Deshacer dardo son botones de tamaño normal uno al lado del otro, ya no dos bloques grandes; en un ordenador el recuadro es tan alto como el panel de al lado.",
  "At the oche only": "Solo en el oche",
  "At your own level, whenever nobody else is at the board": "A tu nivel, cuando no hay nadie más en la diana",
  "Attempt": "Intento",

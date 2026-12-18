@@ -241,10 +241,20 @@
 
 // the end of a training, where the darts were entered: saved only once confirmed, the last dart can
 // still go back; the two buttons as big as Hit and Miss, side by side also on a phone
+// beside the panel of the training (from 992px) as tall as it, the content in the middle
+@media (min-width: 992px) {
+    .x01-play > .col-lg-7:has(> .rules-over) {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
 .rules-over {
     display: flex;
+    flex: 1 0 auto;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: $space-2;
     padding: $space-4;
     border-radius: $radius-md;
