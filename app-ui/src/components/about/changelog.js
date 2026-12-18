@@ -11,7 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
-            t('The coach after a training on a computer in two columns: what stands out on the left, what to do and the exercise in a box on the right; whether it got better over your last trainings on a strip of its own.'),
+            t('Treble practice and Singles practice show how many darts landed on the number (single, double or treble) as a big figure while you train; on a computer the curve of your rate under the figures is wider and taller.'),
+            t('The coach after a training on a computer in two boxes side by side: what stands out on the left, what to do and the exercise on the right; whether it got better over your last trainings on a strip of its own.'),
         ],
     },
     {

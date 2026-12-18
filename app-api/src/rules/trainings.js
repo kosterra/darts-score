@@ -711,7 +711,7 @@ export const SINGLES = {
     // curve under the figures
     hit: (dart, { settings, index = 0 }) => dart.number === numberAt(settings, index) && dart.ring === 'S',
     // the singles, their share and the darts big under the number (instead of the status)
-    heroFigures: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
+    heroFigures: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('On the number'), state.onNumber], [t('Darts'), `${state.darts} / ${settings.darts}`]],
     status: (state, { settings }) => [[t('Single hits'), state.singles], [t('Single rate'), percent(state.singles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
     result: (state, { settings } = {}) => ({ score: Math.round(state.singles / state.darts * 100), singles: state.singles, onNumber: state.onNumber, darts: state.darts, bestVisit: state.bestVisit, number: settings?.number ?? 20 }),
     higherIsBetter: true,
@@ -790,7 +790,7 @@ export const TREBLES = {
     // a treble of the number: the treble rate after every dart as a curve under the figures
     hit: (dart, { settings }) => dart.number === settings.number && dart.ring === 'T',
     // the trebles, their share and the darts big under the treble (instead of the status)
-    heroFigures: (state, { settings }) => [[t('Trebles'), state.trebles], [t('Treble rate'), percent(state.trebles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
+    heroFigures: (state, { settings }) => [[t('Trebles'), state.trebles], [t('Treble rate'), percent(state.trebles, state.darts)], [t('On the number'), state.onNumber], [t('Darts'), `${state.darts} / ${settings.darts}`]],
     status: (state, { settings }) => [[t('Trebles'), state.trebles], [t('Treble rate'), percent(state.trebles, state.darts)], [t('Darts'), `${state.darts} / ${settings.darts}`]],
     result: (state, { settings } = {}) => ({ score: Math.round(state.trebles / state.darts * 100), trebles: state.trebles, onNumber: state.onNumber, points: state.points, darts: state.darts, bestVisit: state.bestVisit, number: settings?.number ?? 20 }),
     higherIsBetter: true,

@@ -950,6 +950,11 @@
     order: 6;
 
     .rules-progress { height: 1.5rem; }
+
+    // on a computer the curve as wide as the figures above it, and taller
+    @media (min-width: 768px) {
+        .rules-progress { width: min(100%, 34rem); height: 3.5rem; }
+    }
 }
 
 .rules-hero-double {

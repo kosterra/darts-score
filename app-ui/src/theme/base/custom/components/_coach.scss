@@ -1,8 +1,8 @@
 // The coach (components/coach): after a training of Singles or Treble practice, and on the dashboard
 
 // the card after a training: the darts on a board beside the advice, the board on top on a phone;
-// on a wide card the advice in two columns: what stands out on the left, what to do and the exercise
-// on a raised box on the right
+// on a wide card the advice in two raised boxes: what stands out on the left, what to do and the
+// exercise on the right
 .coach-card-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -56,10 +56,12 @@
     .coach-card-advice .coach-advice {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: $space-5;
-        align-items: start;
+        gap: $space-4;
+        align-items: stretch;
     }
 
+    // both columns on a raised box of the same height
+    .coach-card-advice .coach-advice-main,
     .coach-card-advice .coach-advice-plan {
         padding: $space-4;
         border-radius: $radius-lg;
