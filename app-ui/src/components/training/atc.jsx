@@ -11,7 +11,7 @@ import GameSetupStart from '../game_config/config_components/game.setup.start';
 import ATCScoreboard from './atc.scoreboard';
 import ATCModeConfig from './atc.mode.config';
 import ATCStopwatch from './atc.stopwatch';
-import ATCDartsRound from './atc.darts.round';
+import ATCTrainingLive from './atc.training.live';
 import ATCDartsResult from './atc.darts.result';
 import ATCTrainingSummary from './atc.training.summary';
 import ATCService from "../../services/atc.service";
@@ -32,6 +32,7 @@ import { roundResults } from '../../utils/atc.darts';
 import { resultLine, scoreboardRows } from '../../utils/atc.scoreboard';
 import { clearSetup, loadSetup, saveSetup } from '../../utils/setup.memory';
 import { t } from '../../utils/i18n';
+import { playLevelOf } from '../../utils/play.levels';
 import useGameRules from '../games/common/game.rules';
 
 const SCORINGS = [
@@ -193,6 +194,31 @@ const ATC = () => {
         return values.length ? Math.min(...values) : null;
     }, [atcEntries, scoreboardView.mode, scoreboardView.scoring, mode]);
 
+    // where the player of a round with the fewest darts stands in its mode, for the header: the
+    // fewest darts, the usual darts of the latest ten rounds, the level played at most often in them
+    const standing = useMemo(() => {
+        const id = active?.players?.[0]?.id;
+        if (!id || scoreboardView.mode !== active.mode || scoreboardView.scoring !== 'Darts') return null;
+        const own = atcEntries
+            .filter(entry => entry.player?.id === id && (entry.mode ?? active.mode) === active.mode && Number.isFinite(entry.darts) && entry.darts > 0)
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        if (!own.length) return { attempts: 0, best: null, usual: null, level: null };
+        const recent = own.slice(0, 10);
+        const counts = new Map();
+        recent.forEach(entry => {
+            const level = playLevelOf(entry, id)?.level;
+            if (level) counts.set(level, (counts.get(level) ?? 0) + 1);
+        });
+        // the level reached most often, the newer first on a tie
+        const level = [...counts.entries()].reduce((most, entry) => (!most || entry[1] > most[1] ? entry : most), null)?.[0] ?? null;
+        return {
+            attempts: own.length,
+            best: Math.min(...own.map(entry => entry.darts)),
+            usual: Math.round(recent.reduce((sum, entry) => sum + entry.darts, 0) / recent.length),
+            level,
+        };
+    }, [active, atcEntries, scoreboardView.mode, scoreboardView.scoring]);
+
     // against the clock: where the time just saved ended up
     const timeResult = useMemo(() => {
         const saved = !darts && arrival?.entries?.[0];
@@ -322,6 +348,26 @@ const ATC = () => {
         setFinished(null);
     };
 
+    // a round with the fewest darts as the other trainings: the header of the games, Hit and Miss,
+    // the panel of the training (the scoreboard waits for the result)
+    if (darts && active && !finished) {
+        return (
+            <div className="col-12">
+                <ATCTrainingLive
+                    active={active}
+                    title={[t('Around the Clock'), active.mode, t('Fewest darts')].join(' · ')}
+                    onDart={roundState.dart}
+                    onUndo={roundState.undo}
+                    onStop={cancelRound}
+                    standing={standing}
+                />
+                {celebration && <Celebration {...celebration} onClose={() => setCelebration(null)} />}
+                <ClockMoment moment={clockMoment} onDone={endClockMoment} mode={active.mode} />
+                <Toast ref={toast} position="bottom-right" />
+            </div>
+        );
+    }
+
     return (
         <div className="col-12">
             <div className="row g-4">
@@ -391,18 +437,8 @@ const ATC = () => {
                                         onPlayAgain={playAgain}
                                         onDone={() => setFinished(null)}
                                     />
-                                    : active
-                                        ? <ATCDartsRound
-                                            players={active.players}
-                                            mode={active.mode}
-                                            round={active.round}
-                                            onDart={roundState.dart}
-                                            onUndo={roundState.undo}
-                                            canUndo={active.past.length > 0}
-                                            onCancel={cancelRound}
-                                            bests={Object.fromEntries(active.players.map(entry => [entry.id, bestOf('Darts', entry.id)]).filter(([, best]) => best))}
-                                        />
-                                        : <div className="atc-stopwatch">
+                                    : !active &&
+                                        <div className="atc-stopwatch">
                                             <div className="atc-stopwatch-actions">
                                                 <Button type="button" label={t('Start round')} icon="pi pi-play" className="atc-stopwatch-main" disabled={!players.length} onClick={() => startRound()} />
                                             </div>

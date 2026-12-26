@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Statistics of a player: Last training says how long ago big (Today, Yesterday, 3 days ago …), the date with its year under it.'),
+            t('Around the Clock with the fewest darts looks like the other trainings: the header of the games with your best, usual result and level, the target in green with the board, the darts, the hit rate and the targets on tiles, Hit and Miss big, and the panel of the training with Undo dart and Stop training; the last darts are in colour in every training (the target green, near amber, a miss red).'),
             t('While you train, the figure the training is judged by stands out in the header, bigger and green (the single or treble rate, the average, the points, the best leg …); Bull practice shows its hit rate as a figure too.'),
             t('After a training the line under the title shows your usual result with these settings (your latest 10 attempts) next to your best, with an arrow: green up when this attempt made it better, red down when worse.'),
             t('Treble practice and Singles practice: the tile On the number shows its share too, with the darts on the number in brackets.'),

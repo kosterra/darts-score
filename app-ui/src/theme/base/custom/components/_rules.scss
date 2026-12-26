@@ -418,6 +418,8 @@
         font-weight: $weight-regular;
 
         &.is-hit { color: var(--c-positive); }
+        &.is-near { color: $accentAmber; }
+        &.is-single { color: var(--text-default); }
         &.is-miss { color: $accentRed; }
     }
 }

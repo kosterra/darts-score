@@ -799,3 +799,32 @@
     font-size: $text-xs;
   }
 }
+
+// a round with the fewest darts in the header of the games: the target big in the accent, ticking
+// in like the hand of a clock, the board beside it; under the tiles the bar of the 21 targets as
+// wide as the tiles, whether the record is in reach under it
+.atc-hero-aim {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-4;
+
+  .dartboard-img.atc-target-board { width: clamp(4.5rem, 16vw, 6.5rem); }
+}
+
+.atc-hero-target {
+  display: inline-block;
+  transform-origin: 50% 85%;
+  animation: atc-target 0.3s ease-out both;
+}
+
+.rules-hero-rate.atc-hero-progress {
+  flex-direction: column;
+  align-items: center;
+  gap: $space-2;
+
+  .atc-round-progress { max-width: 30rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atc-hero-target { animation: none; }
+}

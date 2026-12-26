@@ -465,6 +465,10 @@ const RulesTraining = () => {
         const visitDarts = staged ? pending : inVisit ? running.darts.slice(-inVisit) : [];
         // the last darts before this visit, to check a dart entered a moment ago (the tiles are empty again)
         const lastDarts = running.darts.slice(0, running.darts.length - (staged ? 0 : inVisit)).slice(-3);
+        // in the colours of the darts on the scoreboard: the target green, the next best amber, a miss red
+        const lastStart = running.darts.length - (staged ? 0 : inVisit) - lastDarts.length;
+        const lastTone = (dart, index) => (dart === 'H' ? 'is-hit' : dart === 'M' || String(dart) === '0' ? 'is-miss'
+            : definition.dartTone?.(dart, replay.settings, lastStart + index) ?? '');
         // on a phone, in the bar: the visit entered last, quiet above the darts of this one (with its
         // points where points count, as in Scoring)
         const lastVisit = staged && running.darts.length ? trainingVisits(definition, running).at(-1) ?? [] : [];
@@ -685,7 +689,7 @@ const RulesTraining = () => {
                                 <p className={`rules-last-darts ${staged ? 'is-staged' : ''}`} aria-label={t('Last darts')}>
                                     <span className="text-faint">{t('Last darts')}</span>
                                     {lastDarts.map((dart, index) => (
-                                        <span key={`${running.darts.length}-${index}`} className={`rules-last-dart ${dart === 'H' ? 'is-hit' : dart === 'M' ? 'is-miss' : ''}`}>
+                                        <span key={`${running.darts.length}-${index}`} className={`rules-last-dart ${lastTone(dart, index)}`}>
                                             {dart === 'H' ? t('Hit') : dart === 'M' ? t('Miss') : buttonLabel(dart)}
                                         </span>
                                     ))}
