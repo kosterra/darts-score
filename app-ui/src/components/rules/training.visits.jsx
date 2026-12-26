@@ -1,4 +1,5 @@
 import { trainingHitNames, trainingVisitDetails } from '../../rules/engine';
+import AttemptSheet from './attempt.sheet';
 import { t, tn } from '../../utils/i18n';
 
 // a dart as the visits of a game show it: Hit and Miss, a miss of the board as Miss
@@ -57,6 +58,7 @@ const LegSheet = ({ definition, training }) => {
 
 const TrainingVisits = ({ definition, training }) => {
     if (definition.legSheet) return <LegSheet definition={definition} training={training} />;
+    if (definition.attemptSheet) return <AttemptSheet definition={definition} training={training} />;
     const details = trainingVisitDetails(definition, training);
     const hitNames = trainingHitNames(definition, training);
     let first = 0;

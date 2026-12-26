@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:54f7abd2-2d18-4289-8670-e499b8a90296",
+  "serialNumber": "urn:uuid:38ef3d56-70c0-4523-b044-1eea054ea155",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-15T20:13:36.699Z",
+    "timestamp": "2026-12-26T12:25:02.537Z",
     "tools": [
       {
         "vendor": "Legmate security review",
@@ -16,7 +16,7 @@
       "type": "application",
       "bom-ref": "darts-score-api@0.0.0",
       "name": "darts-score-api",
-      "version": "2026.12.3",
+      "version": "2026.12.4",
       "purl": "pkg:npm/darts-score-api@0.0.0"
     },
     "properties": [
@@ -968,10 +968,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/bson@7.3.3",
+      "bom-ref": "pkg:npm/bson@7.3.4",
       "name": "bson",
-      "version": "7.3.3",
-      "purl": "pkg:npm/bson@7.3.3",
+      "version": "7.3.4",
+      "purl": "pkg:npm/bson@7.3.4",
       "licenses": [
         {
           "license": {
@@ -982,13 +982,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a33dcbc04dea184853092ca1cd044b637063d4d2ceb2314c7fab5c998e49f0cfb747b115726a017d21d6be350adf25c22c352c1a922e0776902f89c3675115fe"
+          "content": "79bdf78f61daeb183282327c6e1237b18688f5c2c06d26a8a592d1250e7faf1937d97c814a855571b787233546271d52c90a72ca8125928119810ae0f91555a0"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/bson/-/bson-7.3.3.tgz"
+          "url": "https://registry.npmjs.org/bson/-/bson-7.3.4.tgz"
         }
       ]
     },
@@ -2112,10 +2112,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/js-yaml@5.5.0",
+      "bom-ref": "pkg:npm/js-yaml@5.5.1",
       "name": "js-yaml",
-      "version": "5.5.0",
-      "purl": "pkg:npm/js-yaml@5.5.0",
+      "version": "5.5.1",
+      "purl": "pkg:npm/js-yaml@5.5.1",
       "licenses": [
         {
           "license": {
@@ -2126,13 +2126,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a5a36be0b14814f8de7929b035876b6fc15a7cb2c6fc2af601fdc68dbb072790b12231f8af47367a696645d02da4f02278fd60455ce4e9bb816d53f980130602"
+          "content": "c867dcad49aa2def601765d6626a12d391c796d9e7f30f8e5bf17b1180545d74e7a9346339c96211c490fcae23a08e62a0a8709007a6c47027c4c36ec13e492e"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-5.5.0.tgz"
+          "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-5.5.1.tgz"
         }
       ]
     },
@@ -2476,10 +2476,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/mongodb@7.8.0",
+      "bom-ref": "pkg:npm/mongodb@7.10.0",
       "name": "mongodb",
-      "version": "7.8.0",
-      "purl": "pkg:npm/mongodb@7.8.0",
+      "version": "7.10.0",
+      "purl": "pkg:npm/mongodb@7.10.0",
       "licenses": [
         {
           "license": {
@@ -2490,13 +2490,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a7634a6a06d0e35f9d680086fd94af853cde028f83a04c9613d0a6a5ffd2c8fde94c2e37f97d26c0a13fe383e92ad0b1a79c0ec675f3fadda95c46514a4b7d62"
+          "content": "050b82a36282fb78aa58a60324d317de6fefe5bac7af25bc1c5ccd2e167425585f03198061df67edb9c5adb523d35be1401ea37371226e29658318a84fdaeec7"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/mongodb/-/mongodb-7.8.0.tgz"
+          "url": "https://registry.npmjs.org/mongodb/-/mongodb-7.10.0.tgz"
         }
       ]
     },
@@ -2528,10 +2528,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/mongoose@9.12.3",
+      "bom-ref": "pkg:npm/mongoose@9.13.2",
       "name": "mongoose",
-      "version": "9.12.3",
-      "purl": "pkg:npm/mongoose@9.12.3",
+      "version": "9.13.2",
+      "purl": "pkg:npm/mongoose@9.13.2",
       "licenses": [
         {
           "license": {
@@ -2542,13 +2542,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6fde1d4e81d97c04cb9193ec26a8eaee1e1776b1aadbdf9a3471c0c73c0612700c8f8a617637783eb4745dfcbe2c93662ae47b9ae933116b2e282fb8aab8ddba"
+          "content": "7de41d8a1fe0a44b0999bb08fc3902f211e3e859a1f87021e2597b9decd0c787a229cb4a97c62be9a4270f2429b160f10b06c0debfd5e66af9bc71167eec2da8"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/mongoose/-/mongoose-9.12.3.tgz"
+          "url": "https://registry.npmjs.org/mongoose/-/mongoose-9.13.2.tgz"
         }
       ]
     },
@@ -2684,10 +2684,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/nodemailer@10.6.1",
+      "bom-ref": "pkg:npm/nodemailer@10.6.4",
       "name": "nodemailer",
-      "version": "10.6.1",
-      "purl": "pkg:npm/nodemailer@10.6.1",
+      "version": "10.6.4",
+      "purl": "pkg:npm/nodemailer@10.6.4",
       "licenses": [
         {
           "license": {
@@ -2698,13 +2698,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "77b91f15f4bfb51e0071af9206f45a43e31728dbfb77626245ee53c5a45c153fe460c8781863e75bd68a92c4c812fc846c0eddffb1d8584e183c3107c73263fe"
+          "content": "bb20ba480ca7cc323c00d5a1b4e1dbd1cac00466207021970cb69abd86081ff36a2fcba9cd17c02ff496f0b5cf3f1f77255140a8a315e931533d37351df46fc5"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/nodemailer/-/nodemailer-10.6.1.tgz"
+          "url": "https://registry.npmjs.org/nodemailer/-/nodemailer-10.6.4.tgz"
         }
       ]
     },

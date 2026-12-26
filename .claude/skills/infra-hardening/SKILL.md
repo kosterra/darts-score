@@ -22,7 +22,8 @@ Clean but for `DL3066` (info: `USER node` is a name, not a uid — the node imag
 
 `docker-compose.yml` runs the app with `read_only: true` (writable: the data volume and a
 `/tmp` tmpfs), `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`; MongoDB keeps
-only `CHOWN`, `SETGID`, `SETUID` (entrypoint owns `/data/db` and switches user);
+only `CHOWN`, `DAC_READ_SEARCH`, `SETGID`, `SETUID` (entrypoint reads and owns `/data/db`,
+then switches user; without `DAC_READ_SEARCH` every restart after the first fails);
 cloudflared is read-only without capabilities. Port 3001 binds to `${APP_BIND:-0.0.0.0}`:
 behind a proxy on the same host set `APP_BIND=127.0.0.1` — any private-network client
 counts as a trusted proxy for the per-IP rate limits (`TRUST_PROXY`), so the port must not
