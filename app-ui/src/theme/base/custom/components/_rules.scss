@@ -197,6 +197,15 @@
         flex: 0 0 auto;
     }
 
+    // the grey buttons stand on the page, not on a panel: their light tint laid over the colour of
+    // a panel, so the board behind does not show through (on a panel they look the same as before)
+    .p-button.p-button-secondary {
+        background: linear-gradient(soft(var(--c-ink-color), 0.1), soft(var(--c-ink-color), 0.1)), $surfaceColor;
+
+        &:enabled:hover { background: linear-gradient(soft(var(--c-ink-color), 0.2), soft(var(--c-ink-color), 0.2)), $surfaceColor; }
+        &:enabled:active { background: linear-gradient(soft(var(--c-ink-color), 0.28), soft(var(--c-ink-color), 0.28)), $surfaceColor; }
+    }
+
     .p-button-icon {
         margin: 0;
     }
