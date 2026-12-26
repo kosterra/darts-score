@@ -7,7 +7,8 @@ const post = (path, body = {}) => fetch(`${MOCK}${path}`, { method: 'POST', head
 test.skip(({ isMobile }) => !isMobile, 'a phone only: on a desktop the header keeps its size');
 test.use({ viewport: { width: 375, height: 667 } });
 
-const INPUT = 'svg.dartboard-img:not(.dartboard-loupe-board), .x01-keypad, .rules-hitmiss, .atc-round-buttons';
+// the small board of Around the Clock only shows the target: its input is Hit and Miss
+const INPUT = 'svg.dartboard-img:not(.dartboard-loupe-board):not(.atc-target-board), .x01-keypad, .rules-hitmiss, .atc-round-buttons';
 
 // how far the input reaches below the top of the bars at the bottom (positive: hidden), the
 // page scrolled to the top; the smallest key; the size of the board

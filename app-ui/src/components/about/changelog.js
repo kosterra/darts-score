@@ -18,6 +18,7 @@ const CHANGELOG = [
             t('Treble practice and Singles practice: the tile On the number shows its share too, with the darts on the number in brackets.'),
             t('In a training the header shows under your name your best and your usual result with these settings and the level you played at most often lately; Stop training is soft red, Undo dart beside it grey.'),
             t('Trainings in the administration: every training saved with its darts opens under its row to its figures and its darts visit by visit, as on its scoreboard (Around the Clock for the fewest darts to the darts per number), not only X01 against the bot.'),
+            t('Fix: Recent games on the dashboard: the level tags no longer run under the buttons; where there is little room they show their icon alone, the level\'s name on hover.'),
             t('Fix: the calendar list without anything in the coming weeks no longer offers Show more weeks; the month view looks further ahead.'),
             t('Fix: the grey buttons of Treble, Singles and Bull practice are solid, so the board behind them no longer shows through.'),
             t('Fix: Around the Clock shows the same dartboard as the one you tap in the games, with the target lit in gold.'),

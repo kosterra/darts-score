@@ -809,6 +809,13 @@
   gap: $space-4;
 
   .dartboard-img.atc-target-board { width: clamp(4.5rem, 16vw, 6.5rem); }
+
+  // a small phone: a smaller board beside the target, so Hit and Miss stay above the bar
+  @media (max-width: 575.98px) and (max-height: 760px) {
+    gap: $space-3;
+
+    .dartboard-img.atc-target-board { width: 3.75rem; }
+  }
 }
 
 .atc-hero-target {
