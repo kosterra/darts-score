@@ -84,8 +84,8 @@ the develop builds.
 
 `docker-compose.yml` runs the app with a **read-only root file system** (only the data
 volume and `/tmp` are writable), **all Linux capabilities dropped** and
-`no-new-privileges`. MongoDB keeps only `CHOWN`, `SETGID` and `SETUID` (its entrypoint
-owns the data directory and switches user), cloudflared runs read-only without
+`no-new-privileges`. MongoDB keeps only `CHOWN`, `DAC_READ_SEARCH`, `SETGID` and
+`SETUID` (its entrypoint looks through and owns the data directory, then switches user), cloudflared runs read-only without
 capabilities. Behind a reverse proxy on the same server set `APP_BIND=127.0.0.1` in
 the stack's variables, so port 3001 is reachable only from the proxy; with the tunnel
 profile it is not needed outside Docker at all. If you add a volume or a sidecar, keep these lines; if the app ever needs to

@@ -103,11 +103,14 @@ services:
       # Remove once mongo:8.0 resolves to >= 8.0.35.
       GLIBC_TUNABLES: glibc.pthread.rseq=1
     # mongod runs as its own user: the image's entrypoint only needs to own the
-    # data directory and switch user, nothing may gain privileges beyond that
+    # data directory and switch user, nothing may gain privileges beyond that.
+    # DAC_READ_SEARCH lets it look into mongod's own 0700 directories (journal,
+    # diagnostic.data): without it every start after the first one fails
     cap_drop:
       - ALL
     cap_add:
       - CHOWN
+      - DAC_READ_SEARCH
       - SETGID
       - SETUID
     security_opt:
