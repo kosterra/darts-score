@@ -248,11 +248,11 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
                                         <span className="atc-row-name">
                                             {player.nickname ?? t('Unknown player')}
                                         </span>
-                                        {/* the date ("New" for the attempt just saved, in gold only when it is a new best), and the level played at */}
+                                        {/* the date, the level played at, and "New" at the end for the attempt just saved (in gold only when it is a new best) */}
                                         <span className="atc-row-detail atc-row-detail-level">
                                             <span>{formatDate(entry.createdAt, { year: 'short' })}</span>
-                                            {entry.id === highlight && <span className={`atc-row-new ${highlightRecord ? 'is-record' : ''}`}>{highlightRecord ? t('New best') : t('New')}</span>}
                                             <PlayLevelTag estimate={levelOf(entry)} compact />
+                                            {entry.id === highlight && <span className={`atc-row-new ${highlightRecord ? 'is-record' : ''}`}>{highlightRecord ? t('New best') : t('New')}</span>}
                                         </span>
                                     </span>
                                     <span className="atc-row-time rules-board-score">

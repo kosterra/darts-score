@@ -29,6 +29,16 @@ describe('where a player stands in a training, for the header', () => {
         expect(trainingStanding(trebles, null, 'p1', { number: 20, darts: 30 })).toBeNull();
     });
 
+    it('the usual result is the mean of the scores: darts as darts (not the hit rate of the curve), a rate to one decimal', () => {
+        const around = trainingOf('doublesaround');
+        const withDarts = (score, daysAgo) => ({ ...entry('doublesaround', 'p1', score, daysAgo), darts: Array.from({ length: score }, (_, index) => (index % 2 ? 'H' : 'M')) });
+        expect(trainingStanding(around, [withDarts(40, 1), withDarts(45, 2)], 'p1', {}).usual).toBe(43);
+        const trebles = trainingOf('trebles');
+        const settings = { number: 20, darts: 30 };
+        expect(trainingStanding(trebles, [entry('trebles', 'p1', 40, 1, settings), entry('trebles', 'p1', 43, 2, settings), entry('trebles', 'p1', 37, 3, settings)], 'p1', settings).usual).toBe(40);
+        expect(trainingStanding(trebles, [entry('trebles', 'p1', 40, 1, settings), entry('trebles', 'p1', 43, 2, settings)], 'p1', settings).usual).toBe(41.5);
+    });
+
     it('on a tie the newer level', () => {
         const bobs = trainingOf('bobs27');
         const entries = [entry('bobs27', 'p1', 300, 1, {}, level('p1', 'worldClass')), entry('bobs27', 'p1', 200, 2, {}, level('p1', 'pro'))];

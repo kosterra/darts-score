@@ -19,6 +19,7 @@ const CHANGELOG = [
             t('Fix: the calendar list without anything in the coming weeks no longer offers Show more weeks; the month view looks further ahead.'),
             t('Fix: the grey buttons of Treble, Singles and Bull practice are solid, so the board behind them no longer shows through.'),
             t('Fix: Around the Clock shows the same dartboard as the one you tap in the games, with the target lit in gold.'),
+            t('Training scoreboards: the level an attempt was played at comes right after its date, New (or New best) after it.'),
         ],
     },
     {
