@@ -9,6 +9,13 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('Trainings in the administration: every training saved with its darts opens under its row to its figures and its darts visit by visit, as on its scoreboard (Around the Clock for the fewest darts to the darts per number), not only X01 against the bot.'),
+            t('Fix: the calendar list without anything in the coming weeks no longer offers Show more weeks; the month view looks further ahead.'),
+        ],
+    },
+    {
         version: '2026.12.4',
         changes: [
             t('121 Checkout on the scoreboard: the course of your targets as a curve (checked out green, not checked out red, the highest checkout in gold), then every attempt on a line of its own: the number to check out, its darts visit by visit with what they left, and how it ended (in how many darts, a bust or not checked out).'),

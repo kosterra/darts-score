@@ -26,6 +26,9 @@ import { ClubFilter, ClubCell, ChooseClubsHint } from './club.filter';
 import useClubSelection from './use.club.selection';
 import { useVisit } from './use.visit';
 import ActivityInsights from './activity.insights';
+import RulesAttemptDetails from '../rules/rules.attempt.details';
+import { TargetBars } from '../training/atc.darts.result';
+import { hardestTargets, targetLabel } from '../../utils/atc.darts';
 import { formatDateTime } from './admin.format';
 import { formatScore, scoreOf } from '../../utils/atc.scoreboard';
 import { TABLE_DEFAULTS, tableState, useUrlState } from '../../utils/use.url.state';
@@ -100,6 +103,8 @@ const TrainingsTable = ({ scope = 'club' }) => {
     const { clubs, selectedIds, select } = useClubSelection(acrossClubs);
     const canManage = acrossClubs || isClubAdmin;
     const [rows, setRows] = useState(null);
+    // the training opened under its row: its darts (and figures) as on its scoreboard
+    const [openId, setOpenId] = useState(null);
     const [players, setPlayers] = useState([]);
     // the filters, page and order live in the address: back from a training, the list is as it was left
     const [view, setView] = useUrlState({ type: 'all', mode: 'any', player: '', whose: 'all', level: 'all', ...TABLE_DEFAULTS });
@@ -232,11 +237,28 @@ const TrainingsTable = ({ scope = 'club' }) => {
 
     const needsClubs = acrossClubs && !selectedIds.length;
 
+    // the trainings with something to open: the rules trainings with their darts, Around the Clock
+    // played for the fewest darts (its darts per number); X01 against the bot has a page of its own
+    const opens = (row) => (row.rules ? row.raw.darts?.length > 0 : row.kind === 'atc' && row.raw.dartsPerTarget?.length > 0);
+    const detailsTemplate = (row) => {
+        if (row.rules) return <div className="trainings-details"><RulesAttemptDetails definition={row.rules} entry={row.raw} /></div>;
+        const perTarget = row.raw.dartsPerTarget;
+        const hardest = hardestTargets(perTarget);
+        return (
+            <div className="trainings-details">
+                <span className="text-faint fs-8">{hardest.length ? t('hardest {{join}}', { join: hardest.map(target => `${targetLabel(target.index, row.raw.mode)} (${target.darts})`).join(', ') }) : t('every number at the first try')}</span>
+                <TargetBars perTarget={perTarget} hardest={hardest} />
+                <span className="d-block text-faint fs-8 mt-2">{t('One bar per number from 1 to 20 and the bull: the darts it took.')}</span>
+            </div>
+        );
+    };
+
     const actionsBody = (row) => (
         <div className="row-actions">
             {row.kind === 'x01' && row.finished && (!acrossClubs || !row.club
                 ? <Button type="button" icon="pi pi-chart-bar" severity="secondary" aria-label={t('The statistics of this training')} title={t('Statistics')} onClick={() => navigate(`/stats/training/x01/${row.id}`)} />
                 : <Button type="button" icon="pi pi-chart-bar" severity="secondary" aria-label={t('The statistics of this training')} title={t('Statistics')} onClick={() => visit(row.club.id, `/stats/training/x01/${row.id}`)} />)}
+            {opens(row) && <Button type="button" icon={`pi pi-chevron-${openId === row.id ? 'up' : 'down'}`} severity="secondary" aria-expanded={openId === row.id} aria-label={t('The darts of this training')} title={openId === row.id ? t('Hide the darts') : t('Show the darts')} onClick={() => setOpenId(openId === row.id ? null : row.id)} />}
             {canManage && <JSONViewer data={row.raw} header={t('Training _RAW Data')} />}
             {mayDelete(row) && <DeletePopup data={row} header={t('Delete training')} message={t('this training and the badges earned in it')} handleDelete={onDelete} />}
         </div>
@@ -281,6 +303,8 @@ const TrainingsTable = ({ scope = 'club' }) => {
                         {...tableState(view, setView, { sortField: 'createdAt' })}
                         emptyMessage={rows === null ? <TableLoading /> : t('No trainings match these filters.')}
                         responsiveLayout="stack" breakpoint="640px"
+                        expandedRows={openId ? { [openId]: true } : null}
+                        rowExpansionTemplate={detailsTemplate}
                     >
                         <Column bodyClassName="no-label date-cell" field="createdAt" header={t('Date')} sortable body={(row) => <span className="text-subtle fs-7 text-nowrap">{formatDateTime(row.createdAt)}</span>} />
                         {acrossClubs && <Column bodyClassName="no-label" field="club.name" header={t('Club')} sortable body={(row) => <ClubCell club={row.club} />} />}
