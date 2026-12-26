@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2026.12.5',
         changes: [
             t('Statistics of a player: Last training says how long ago big (Today, Yesterday, 3 days ago …), the date with its year under it.'),
             t('Around the Clock with the fewest darts looks like the other trainings: the header of the games with your best, usual result and level, the target in green with the board, the darts, the hit rate and the targets on tiles, Hit and Miss big, and the panel of the training with Undo dart and Stop training; the last darts are in colour in every training (the target green, near amber, a miss red).'),
