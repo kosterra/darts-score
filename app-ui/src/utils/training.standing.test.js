@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { trainingOf } from '../rules/trainings';
-import { trainingStanding } from './training.standing';
+import { trainingStanding, usualMove } from './training.standing';
 
 const entry = (kind, player, score, daysAgo, settings = {}, playLevels = []) => ({
     kind, settings, score, player: { id: player }, createdAt: new Date(Date.UTC(2026, 11, 20 - daysAgo)).toISOString(), playLevels,
@@ -33,5 +33,25 @@ describe('where a player stands in a training, for the header', () => {
         const bobs = trainingOf('bobs27');
         const entries = [entry('bobs27', 'p1', 300, 1, {}, level('p1', 'worldClass')), entry('bobs27', 'p1', 200, 2, {}, level('p1', 'pro'))];
         expect(trainingStanding(bobs, entries, 'p1', {}).level).toBe('worldClass');
+    });
+});
+
+describe('how the usual result moved with an attempt, for the result', () => {
+    const finished = (kind, score, entries) => ({ player: { id: 'p1' }, settings: {}, result: { score }, darts: [], entries });
+
+    it('up and better when it rose, in the training\'s own direction', () => {
+        const bobs = trainingOf('bobs27');
+        expect(usualMove(bobs, finished('bobs27', 400, [entry('bobs27', 'p1', 300, 1), entry('bobs27', 'p1', 200, 2)]))).toEqual({ value: 300, move: '50', better: true });
+        expect(usualMove(bobs, finished('bobs27', 100, [entry('bobs27', 'p1', 300, 1)]))).toEqual({ value: 200, move: '100', better: false });
+        // fewer darts are better: the usual result going down is the arrow up
+        const around = trainingOf('doublesaround');
+        expect(usualMove(around, finished('doublesaround', 50, [entry('doublesaround', 'p1', 60, 1)]))).toEqual({ value: 55, move: '5', better: true });
+    });
+
+    it('no arrow when it stayed, nothing without an attempt before', () => {
+        const bobs = trainingOf('bobs27');
+        expect(usualMove(bobs, finished('bobs27', 300, [entry('bobs27', 'p1', 300, 1)])).move).toBeNull();
+        expect(usualMove(bobs, finished('bobs27', 300, []))).toBeNull();
+        expect(usualMove(bobs, finished('bobs27', 300, [entry('bobs27', 'p2', 300, 1)]))).toBeNull();
     });
 });

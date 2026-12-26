@@ -47,3 +47,17 @@ export const trainingStanding = (definition, entries, playerId, settings) => {
     const level = [...counts.entries()].reduce((most, entry) => (!most || entry[1] > most[1] ? entry : most), null)?.[0] ?? null;
     return { attempts: own.length, best, usual, level };
 };
+
+// how the usual result moved with this attempt: { value, move, better } (move null when it stayed),
+// null without an attempt before (the usual result of one attempt is that attempt)
+export const usualMove = (definition, finished) => {
+    const playerId = finished.saved?.player?.id ?? finished.player?.id;
+    const before = trainingStanding(definition, finished.entries, playerId, finished.settings);
+    if (!before?.attempts || before.usual == null) return null;
+    const thisOne = { player: { id: playerId }, score: finished.result.score, darts: finished.darts, settings: finished.settings, createdAt: new Date().toISOString() };
+    const after = trainingStanding(definition, [thisOne, ...finished.entries], playerId, finished.settings);
+    if (after?.usual == null) return null;
+    const change = Math.round((after.usual - before.usual) * 10) / 10;
+    const higher = definition.higherIsBetter !== false;
+    return { value: after.usual, move: change ? String(Math.abs(change)) : null, better: higher ? change > 0 : change < 0 };
+};

@@ -37,7 +37,7 @@ import { t } from '../../utils/i18n';
 import useGameRules from '../games/common/game.rules';
 import GameResultHeader from '../stats/common/game.result.header';
 import PlayLevelTag from '../elements/play.level.tag';
-import { trainingStanding } from '../../utils/training.standing';
+import { trainingStanding, usualMove } from '../../utils/training.standing';
 import { judgeLevel } from '../../rules/levels.play';
 import PlayerService from '../../services/player.service';
 import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/checkout.routes';
@@ -103,6 +103,9 @@ const TrainingResult = ({ definition, finished, actions }) => {
             : saved?.isRecord ? t('A new personal best!')
                 : saved?.previousBest != null ? t('Your best: {{best}}', { best: definition.format(saved.previousBest) })
                     : t('Your first {{title}}: this is your best now.', { title: definition.title });
+    // the usual result (the latest ten with these settings) with this attempt, and how it moved:
+    // the arrow up (green) when it got better, in the training's own direction
+    const usual = finished.saved && usualMove(definition, finished);
     const options = chosenLabels(definition, finished.settings);
     const id = player.id ?? 'player';
     const doubles = definition.doubles && finished.darts ? definition.doubles(replayTraining(definition, finished).state) : null;
@@ -117,7 +120,9 @@ const TrainingResult = ({ definition, finished, actions }) => {
                 game={{ playerModels: { [id]: { hasWonGame: Boolean(saved?.isRecord) } } }}
                 players={[{ ...player, id }]}
                 title={[definition.title, ...options].join(' · ')}
-                subtitle={best}
+                subtitle={usual
+                    ? <>{best}{' · '}<span title={t('Your usual result: the average of your latest 10 attempts with these settings, this one included. The arrow says how it moved with this attempt.')}>{t('Your usual: {{usual}}', { usual: definition.format(usual.value) })}{usual.move && <span className={`rules-usual-move ${usual.better ? 'is-better' : 'is-worse'}`}>{usual.better ? ' ▲ ' : ' ▼ '}{usual.move}</span>}</span></>
+                    : best}
                 // no number under the name: the result itself is the first tile, gold for a new best;
                 // the long figures beside the others, smaller
                 scoreOf={() => null}
@@ -323,7 +328,7 @@ const RulesTraining = () => {
     }, [replay, ended, hopeless, definition, preferences.waysOut, checkoutProfile]);
 
     const saveResult = useCallback(async (done, attempt) => {
-        setFinished({ saving: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
+        setFinished({ saving: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions, entries: hitEntries });
         try {
             const saved = await RulesService.createTraining({
                 kind,
@@ -335,7 +340,7 @@ const RulesTraining = () => {
                 ...(attempt.positions && { positions: attempt.positions }),
                 startedAt: attempt.startedAt,
             });
-            setFinished({ saved, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
+            setFinished({ saved, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions, entries: hitEntries });
             setBoardVersion(version => version + 1);
             const badgeGroups = saved.newBadges?.length ? [{ player: attempt.player, badges: saved.newBadges }] : [];
             if (saved.isRecord || badgeGroups.length) {
@@ -347,9 +352,9 @@ const RulesTraining = () => {
                 });
             }
         } catch {
-            setFinished({ error: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
+            setFinished({ error: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions, entries: hitEntries });
         }
-    }, [kind, definition]);
+    }, [kind, definition, hitEntries]);
 
     if (!definition) return <Navigate replace to="/training/more" />;
 
@@ -494,8 +499,9 @@ const RulesTraining = () => {
         // the figures of the training big in the header, each on a tile over its name
         const heroFigures = definition.heroFigures &&
             <span className="rules-hero-figures">
-                {definition.heroFigures(view.state, ctx).map(([label, value]) => (
-                    <span key={label} className="rules-hero-figure">
+                {definition.heroFigures(view.state, ctx).map(([label, value], index) => (
+                    // the figure the training is judged by stands out (Single rate, Average, …)
+                    <span key={label} className={`rules-hero-figure ${index === definition.heroMain ? 'is-main' : ''}`}>
                         <span className="tabular-nums"><FigureValue value={value} /></span>
                         <span className="rules-hero-figure-label">{label}</span>
                     </span>
