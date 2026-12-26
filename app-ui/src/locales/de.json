@@ -1673,6 +1673,7 @@
  "Fix": "Korrektur",
  "Fix: ": "Korrektur: ",
  "Fix: \"Where the darts land\" now counts hits on the 2 and on the bull; they were left out on the profile, in the comparison and on the X01 game statistics.": "Korrektur: «Wo die Darts landen» zählt jetzt Treffer auf der 2 und auf dem Bull; sie fehlten im Profil, im Vergleich und in der X01-Spielstatistik.",
+ "Fix: Around the Clock shows the same dartboard as the one you tap in the games, with the target lit in gold.": "Korrektur: Around the Clock zeigt dasselbe Dartboard wie das, auf das du in den Spielen tippst, mit dem Ziel in Gold.",
  "Fix: Bob's 27 attempts out at the same double no longer share a place: more doubles hit rank first, then the most points on the way.": "Korrektur: Versuche bei Bob's 27, die am selben Doppel ausgeschieden sind, teilen sich keinen Platz mehr: Mehr getroffene Doppel kommen zuerst, dann die meisten Punkte unterwegs.",
  "Fix: Bob's 27 no longer jumps down after the first dart: the curve of the points keeps its room from the start.": "Korrektur: Bob's 27 springt nach dem ersten Dart nicht mehr nach unten: Die Kurve der Punkte hat ihren Platz von Anfang an.",
  "Fix: Catch 40, Random checkouts and the Checkout ladder: a finish checked out shows 0 left and counts its points (or the checkout) at once, not only after Enter score.": "Korrektur: Catch 40, Zufällige Checkouts und Checkout-Leiter: Ein ausgecheckter Finish zeigt 0 Rest und zählt seine Punkte (oder den Checkout) sofort, nicht erst nach Punkte eintragen.",
