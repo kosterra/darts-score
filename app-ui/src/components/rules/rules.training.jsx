@@ -36,6 +36,8 @@ import { clearSetup, loadSetup, saveSetup } from '../../utils/setup.memory';
 import { t } from '../../utils/i18n';
 import useGameRules from '../games/common/game.rules';
 import GameResultHeader from '../stats/common/game.result.header';
+import PlayLevelTag from '../elements/play.level.tag';
+import { trainingStanding } from '../../utils/training.standing';
 import { judgeLevel } from '../../rules/levels.play';
 import PlayerService from '../../services/player.service';
 import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/checkout.routes';
@@ -292,17 +294,23 @@ const RulesTraining = () => {
     const [hitEntries, setHitEntries] = useState(null);
     const averageCurve = definition?.curve === 'average';
     const countsHits = Boolean(definition?.hit) || averageCurve;
+    // the saved attempts: the usual rate of the curve, and where the player stands in the header
     useEffect(() => {
         setHitEntries(null);
-        if (!countsHits || !playerId) return undefined;
+        if (!playerId) return undefined;
         let current = true;
         RulesService.loadTrainings(kind).then(loaded => { if (current) setHitEntries(loaded); }).catch(() => {});
         return () => { current = false; };
-    }, [countsHits, playerId, kind]);
+    }, [playerId, kind]);
     const usualRate = useMemo(() => (countsHits && replay ? usualHitRate(definition, hitEntries, playerId, replay.settings) : null),
         // the settings stay the same for an attempt
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [countsHits, hitEntries, playerId, definition, replay?.settings]);
+    // the best, the usual result and the level with these settings, under the name in the header
+    const standing = useMemo(() => (replay ? trainingStanding(definition, hitEntries, playerId, replay.settings) : null),
+        // the settings stay the same for an attempt
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [hitEntries, playerId, definition, replay?.settings]);
     const ways = useMemo(() => {
         if (!replay || replay.done || ended || hopeless || !definition?.checkout || preferences.waysOut === 'off') return null;
         // nothing to check out yet (a leg from 501)
@@ -523,6 +531,14 @@ const RulesTraining = () => {
                         isTurn: true,
                         // the big figures say it all already
                         line: definition.heroFigures ? null : status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>),
+                        // where the player stands with these settings: the best, the usual result, the level of the latest attempts
+                        note: standing && (standing.attempts
+                            ? <>
+                                {standing.best != null && <span className="x01-live-note-part">{t('Best')}{' '}<strong>{definition.format(standing.best)}</strong></span>}
+                                {standing.usual != null && <span className="x01-live-note-part">{t('Usual')}{' '}<strong>{definition.format(standing.usual)}</strong></span>}
+                                {standing.level && <PlayLevelTag estimate={{ level: standing.level }} compact title={t('The level you played at most often in your latest attempts with these settings: an estimate, not your level.')} />}
+                            </>
+                            : <span>{t('Your first attempt with these settings')}</span>),
                         // the big figure, with its unit smaller beside it (Bob's 27: "441 points"); without
                         // one the figures on their tiles are the big part (Scoring)
                         score: definition.hero
@@ -691,7 +707,8 @@ const RulesTraining = () => {
                                 board or the keypad Stop is a square beside Undo, on a phone here as the bar has no room */}
                             <div className={`d-flex flex-wrap gap-2 justify-content-center mt-3 ${staged && !over ? 'd-md-none' : ''}`}>
                                 {!over && !staged && <Button label={t('Undo dart')} icon="pi pi-undo" severity="secondary" outlined disabled={!canUndo} onClick={undoDart} />}
-                                <Button label={t('Stop training')} icon="pi pi-stop" severity="secondary" outlined onClick={askToStop} />
+                                {/* stopping drops the darts (after asking): the soft red of what cannot be undone, Undo dart beside it grey */}
+                                <Button label={t('Stop training')} icon="pi pi-stop" severity="danger" onClick={askToStop} />
                             </div>
                         </Panel>
                         {/* the ways out in a panel of their own, as in X01 */}

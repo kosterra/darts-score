@@ -238,6 +238,21 @@
   strong { color: var(--text-default); font-weight: $weight-semibold; }
 }
 
+// a training: the best, the usual result and the level with these settings, quiet under the name
+.x01-live-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--text-faint);
+  font-size: $text-sm;
+  font-variant-numeric: tabular-nums;
+
+  strong { color: var(--text-subtle); font-weight: $weight-semibold; }
+
+  .x01-live-note-part + .x01-live-note-part::before { content: '·'; margin-right: 0.5rem; }
+}
+
 .x01-live-won {
   display: flex;
   gap: 1.25rem;
@@ -538,6 +553,7 @@
   .x01-hero-name { order: 1; max-width: 100%; }
   .x01-hero-partner { order: 1; max-width: 100%; }
   .x01-live-leg { order: 2; }
+  .x01-live-note { order: 2; justify-content: center; }
   .x01-live-tags, .is-mirrored .x01-live-tags { order: 3; justify-content: center; }
   .x01-hero-score .result-hero-score { order: 4; }
   .x01-live-route { order: 5; }
