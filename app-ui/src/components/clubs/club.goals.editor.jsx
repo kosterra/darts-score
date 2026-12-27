@@ -16,7 +16,7 @@ import { useAuth } from '../../utils/auth.context';
 import { Lines } from '../elements/skeletons';
 import { t } from '../../utils/i18n';
 
-const MAX_GOALS = 3;
+const MAX_GOALS = 5;
 // what a goal can count, as the API knows it (club.badges.js GOAL_METRICS)
 const METRICS = [
     { value: 'games', label: t('Games') },
@@ -88,7 +88,7 @@ const ClubGoalsEditor = ({ club, onError }) => {
                 </div>
                 <div className="col-12 col-md-6 col-xl-12">
                     <p className="game-setup-section-title">{t('Club goals')}</p>
-                    <p className="text-faint fs-8 mt-0">{t('Up to three goals for the whole club, e.g. 100 × 180 until the end of the season. They show on the badges page and the dashboard; the members hear when one is reached.')}</p>
+                    <p className="text-faint fs-8 mt-0">{t('Up to five goals for the whole club, e.g. 100 × 180 until the end of the season. They show on the badges page and the dashboard; the members hear when one is reached.')}</p>
                     {overview?.goals?.length > 0 && <div className="mb-4"><ClubGoalList goals={overview.goals} /></div>}
                     <div className="d-flex flex-column gap-3">
                         {drafts.map((goal, index) => (
@@ -128,7 +128,7 @@ const ClubGoalsEditor = ({ club, onError }) => {
                         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             {drafts.length < MAX_GOALS
                                 ? <Button type="button" label={t('Add a goal')} icon="pi pi-plus" size="small" outlined onClick={add} />
-                                : <span className="text-faint fs-8">{t('A club has at most three goals.')}</span>}
+                                : <span className="text-faint fs-8">{t('A club has at most five goals.')}</span>}
                         </div>
                     </div>
                 </div>

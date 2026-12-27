@@ -171,3 +171,15 @@ describe('the past weeks', () => {
         expect((await as(state.ann).get('/api/goals/history?weeks=99')).status).toBe(422);
     });
 });
+
+describe('the goals of a club', () => {
+    it('takes up to five, set by a club admin, and refuses a sixth', async () => {
+        const goals = (count) => Array.from({ length: count }, (_, index) => ({ metric: 'games', target: index + 1 }));
+        const five = await as(state.ben, state.club).put(`/api/clubs/${state.club}/goals`, { goals: goals(5) });
+        expect(five.status).toBe(200);
+        expect(five.body).toHaveLength(5);
+        const six = await as(state.ben, state.club).put(`/api/clubs/${state.club}/goals`, { goals: goals(6) });
+        expect(six.status).toBe(422);
+        expect(six.body.errors).toEqual(['A club has at most five goals.']);
+    });
+});

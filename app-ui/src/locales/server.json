@@ -37,6 +37,7 @@
  "A club cannot set a goal on {{metric}}.",
  "A club description, a format of the club or the message of a request to join contains a web address, as advertising spam does.",
  "A club has at most 7 club nights a week.",
+ "A club has at most five goals.",
  "A club has {{count}} or more games or trainings within 30 days whose data cannot be real; its admins see them under Fair play.",
  "A club needs at least one admin.",
  "A club younger than {{youngDays}} days earned {{badges}} or more club badges within a day, usually from tiny games.",

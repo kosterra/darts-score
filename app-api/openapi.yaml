@@ -1544,7 +1544,7 @@ paths:
         - Clubs
       summary: Save the club's goals (club admins)
       description: >-
-        Up to three goals, each a metric (games, num180s, darts, tonPlus, highFinishes, trainings), a target and an optional end
+        Up to five goals, each a metric (games, num180s, darts, tonPlus, highFinishes, trainings), a target and an optional end
         date. A goal sent back with its id and the same metric and target keeps when it started and whether it was reached; a new or
         changed one starts now. What counts is what the club played between the start and the end. When a goal is reached its
         members get a notification.
@@ -1559,7 +1559,7 @@ paths:
               properties:
                 goals:
                   type: array
-                  maxItems: 3
+                  maxItems: 5
                   items:
                     type: object
                     required:
