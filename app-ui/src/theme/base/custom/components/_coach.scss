@@ -53,30 +53,20 @@
 }
 
 @container coach-advice (min-width: 46rem) {
+    // in the bubble: what stands out on the left, what to do and the exercise on the right,
+    // a thin line between them
     .coach-card-advice .coach-advice {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: $space-4;
+        gap: $space-5;
         align-items: stretch;
     }
 
-    // both columns on a raised box of the same height
-    .coach-card-advice .coach-advice-main,
     .coach-card-advice .coach-advice-plan {
-        padding: $space-4;
-        border-radius: $radius-lg;
-        background: var(--surface-raised);
+        padding-left: $space-5;
+        border-left: 1px solid $surfaceHighColor;
 
         > .coach-advice-label:first-child { margin-top: 0; }
-    }
-
-    // inside the raised box the exercise is set off by a line, not a second box
-    .coach-card-advice .coach-advice-drill {
-        margin-top: $space-3;
-        padding: $space-3 0 0;
-        border-top: 1px solid $surfaceHighColor;
-        border-radius: 0;
-        background: none;
     }
 }
 
