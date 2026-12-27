@@ -12,7 +12,7 @@ const CHANGELOG = [
         version: 'Next release',
         changes: [
             t('Weekly goals and the goals of a club: up to five instead of three, e.g. three trainings and the days you play.'),
-            t('Your coach: What to do and Also noticed are sections with a line, as elsewhere in the app; under each point of Also noticed a short line says what stands out.'),
+            t('Your coach on the dashboard talks to you: a coach with a cap and a whistle, his advice in a speech bubble with what to do and the exercise, and he smiles when it is working; under each point of Also noticed a short line says what stands out.'),
             t('Your training on the dashboard: Train is the green main button.'),
         ],
     },
