@@ -31,21 +31,30 @@ const sessionId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Ma
 
 const useAtcRound = () => {
     const [state, setState] = useState(load);
+    // a round not finished last time, back when the page opened: until a dart, a new round or its end
+    const [resumed, setResumed] = useState(() => Boolean(load()));
 
     useEffect(() => store(state), [state]);
 
-    const start = useCallback((players, mode) => setState({
-        round: newRound(players.map(player => player.id)),
-        players,
-        mode,
-        session: sessionId(),
-        past: [],
-        saved: {},
-    }), []);
+    const start = useCallback((players, mode) => {
+        setResumed(false);
+        setState({
+            round: newRound(players.map(player => player.id)),
+            players,
+            mode,
+            session: sessionId(),
+            startedAt: new Date().toISOString(),
+            past: [],
+            saved: {},
+        });
+    }, []);
 
-    const dart = useCallback((hit) => setState(current => current && !current.round.done
-        ? { ...current, past: [...current.past, current.round].slice(-UNDO_LIMIT), round: throwDart(current.round, hit) }
-        : current), []);
+    const dart = useCallback((hit) => {
+        setResumed(false);
+        setState(current => current && !current.round.done
+            ? { ...current, past: [...current.past, current.round].slice(-UNDO_LIMIT), round: throwDart(current.round, hit) }
+            : current);
+    }, []);
 
     const undo = useCallback(() => setState(current => current?.past.length
         ? { ...current, round: current.past.at(-1), past: current.past.slice(0, -1) }
@@ -54,9 +63,9 @@ const useAtcRound = () => {
     // e.g. to note what was saved, so a reload does not save it twice
     const update = useCallback((change) => setState(current => current && { ...current, ...change(current) }), []);
 
-    const end = useCallback(() => setState(null), []);
+    const end = useCallback(() => { setResumed(false); setState(null); }, []);
 
-    return { active: state, start, dart, undo, update, end };
+    return { active: state, resumed, start, dart, undo, update, end };
 };
 
 export default useAtcRound;

@@ -14,6 +14,8 @@ const CHANGELOG = [
             t('Weekly goals and the goals of a club: up to five instead of three, e.g. three trainings and the days you play.'),
             t('The coach talks to you, on the dashboard and after a training: a coach with a cap and a whistle, his advice in a speech bubble with what to do and the exercise, and he smiles when it is working; under each point of Also noticed a short line says what stands out.'),
             t('Your training on the dashboard: Train is the green main button.'),
+            t('Fix: a training you did not finish no longer comes back without a word: a note at the top says when you started it, with Start a new one.'),
+            t('Fix: in Bob\'s 27, Random checkouts and the Checkout ladder the tile Darts counts the darts thrown in the visit (2 / 3 after two), not the one to come.'),
         ],
     },
     {

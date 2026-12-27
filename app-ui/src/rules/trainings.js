@@ -251,8 +251,8 @@ export const BOBS_27 = {
     doubles: (state) => doubleCells(state, index => state.perDouble[index], hits => hits, state.failed),
     doublesLabel: t('Hits out of 3 per double'),
     // on tiles under the curve (instead of the status): how far it got and the dart of the visit
-    heroFigures: (state) => [[t('Double'), `${Math.min(state.index + 1, 21)} / 21`], [t('Dart'), `${state.inVisit + 1} / 3`]],
-    status: (state) => [[t('Points'), state.score], [t('Dart'), `${state.inVisit + 1} / 3`]],
+    heroFigures: (state, { visitDarts = 0 } = {}) => [[t('Double'), `${Math.min(state.index + 1, 21)} / 21`], [t('Darts'), `${visitDarts} / 3`]],
+    status: (state, { visitDarts = 0 } = {}) => [[t('Points'), state.score], [t('Darts'), `${visitDarts} / 3`]],
     result: (state) => ({ score: state.failed ? 0 : state.score, reached: state.index, hits: state.hits, peak: state.peak, darts: state.darts, failed: state.failed }),
     higherIsBetter: true,
     // the same points (above all 0, out before the bull): the one that got further first, then more
@@ -477,10 +477,10 @@ export const RANDOM_CHECKOUTS = {
     attemptDartsLeft: (state) => 3 - state.inAttempt,
     inVisit: (state) => state.inAttempt,
     // on tiles under what is left and the way out (instead of the status)
-    heroFigures: (state, { settings, after }) => [[t('Checked out'), (after ?? state).done], [t('Attempt'), `${state.index + 1} / ${settings.attempts}`], [t('Dart'), `${state.inAttempt + 1} / 3`]],
+    heroFigures: (state, { settings, after, visitDarts = 0 }) => [[t('Checked out'), (after ?? state).done], [t('Attempt'), `${state.index + 1} / ${settings.attempts}`], [t('Darts'), `${visitDarts} / 3`]],
     // the figure the training is judged by, the one that stands out in the header
     heroMain: 0,
-    status: (state, { settings }) => [[t('Checked out'), state.done], [t('Attempt'), `${state.index + 1} / ${settings.attempts}`], [t('Dart'), `${state.inAttempt + 1} / 3`]],
+    status: (state, { settings, visitDarts = 0 }) => [[t('Checked out'), state.done], [t('Attempt'), `${state.index + 1} / ${settings.attempts}`], [t('Darts'), `${visitDarts} / 3`]],
     result: (state, { settings }) => ({ score: Math.round(state.done / settings.attempts * 100), done: state.done, attempts: settings.attempts, best: state.best, darts: state.darts }),
     higherIsBetter: true,
     // the same share: fewer darts for the checkouts
@@ -995,10 +995,10 @@ export const LADDER = {
     attemptOf: (state) => state.attempt,
     attemptDartsLeft: (state) => 3 - state.inAttempt,
     // on tiles under what is left and the way out: the highest so far, the attempt and the dart
-    heroFigures: (state, { settings, after }) => [[t('Highest'), (after ?? state).best || '–'], [t('Attempt'), `${state.attempt + 1} / ${settings.attempts}`], [t('Dart'), `${state.inAttempt + 1} / 3`]],
+    heroFigures: (state, { settings, after, visitDarts = 0 }) => [[t('Highest'), (after ?? state).best || '–'], [t('Attempt'), `${state.attempt + 1} / ${settings.attempts}`], [t('Darts'), `${visitDarts} / 3`]],
     // the figure the training is judged by, the one that stands out in the header
     heroMain: 0,
-    status: (state, { settings }) => [[t('Highest'), state.best || '–'], [t('Attempt'), `${state.attempt + 1} / ${settings.attempts}`], [t('Dart'), `${state.inAttempt + 1} / 3`]],
+    status: (state, { settings, visitDarts = 0 }) => [[t('Highest'), state.best || '–'], [t('Attempt'), `${state.attempt + 1} / ${settings.attempts}`], [t('Darts'), `${visitDarts} / 3`]],
     result: (state) => ({ score: state.best, done: state.done, attempts: state.attempt, darts: state.darts, last: state.target }),
     higherIsBetter: true,
     // the same highest rung: more checkouts, then fewer darts

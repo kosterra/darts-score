@@ -43,6 +43,7 @@ import PlayerService from '../../services/player.service';
 import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/checkout.routes';
 import useGamePreferences from '../../utils/use.game.preferences';
 import FigureValue from '../elements/figure.value';
+import ResumedNote from './resumed.note';
 
 // a training under way survives a reload of the page (also once over, until its result is saved)
 const runningKey = (kind) => `oche.rulesTraining.${kind}`;
@@ -206,6 +207,9 @@ const RulesTraining = () => {
     // { player, settings, darts, pending } while training; pending: the darts of the visit
     // tapped on the board or the keypad, not entered yet (as in a game)
     const [running, setRunning] = useState(() => readRunning(kind));
+    // a training not finished last time, back when the page opens: said at the top, with the way
+    // to a new one, until a dart is thrown
+    const [resumed, setResumed] = useState(() => Boolean(readRunning(kind)));
     const [players, setPlayers] = useState([]);
     const [settings, setSettings] = useState(() => ({ ...(definition ? settingsOf(definition, {}) : {}), ...(remembered?.settings ?? {}) }));
     const [input, chooseInput] = useInputMode();
@@ -391,6 +395,7 @@ const RulesTraining = () => {
         if (!running || replay?.done || visitFull) return;
         const dart = definition.input === 'hitmiss' ? value : parseDart(String(value)).field;
         setUndone(null);
+        setResumed(false);
         if (coachBoard) {
             const position = point ? [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10] : null;
             setRunning({ ...running, pending: [...pending, dart], pendingPositions: [...pendingPositions, position] });
@@ -416,7 +421,7 @@ const RulesTraining = () => {
         : {});
     const undoDart = () => {
         if (!running?.darts.length && !pending.length) return;
-        setUndone(last => ({ count: (last?.count ?? 0) + 1, status: definition.status(view.state, { settings: view.settings }) }));
+        setUndone(last => ({ count: (last?.count ?? 0) + 1, status: definition.status(view.state, { settings: view.settings, visitDarts: staged ? pending.length : (definition.inVisit ? definition.inVisit(view.state, { settings: view.settings }) : running.darts.length % 3) }) }));
         if (pending.length) setRunning({ ...running, pending: pending.slice(0, -1), ...(running.pendingPositions && { pendingPositions: running.pendingPositions.slice(0, pending.length - 1) }) });
         else setRunning({ ...running, darts: running.darts.slice(0, -1), ...(running.positions && { positions: running.positions.slice(0, running.darts.length - 1) }) });
     };
@@ -428,6 +433,7 @@ const RulesTraining = () => {
     };
     const quit = () => {
         setUndone(null);
+        setResumed(false);
         setRunning(null);
         setFinished(null);
     };
@@ -457,6 +463,9 @@ const RulesTraining = () => {
         const ctx = { settings: replay.settings, ended, after: ended ? replay.state : null, entered: running.darts.length };
         // the darts of this visit: an attempt of a checkout training may end before its third
         const inVisit = definition.inVisit ? definition.inVisit(replay.state, ctx) : running.darts.length % 3;
+        // visitDarts: the darts of this visit as they stand in its fields (with the board or the keypad
+        // those tapped; an ended attempt keeps its last dart), for "Darts 2 / 3"
+        ctx.visitDarts = staged ? pending.length : inVisit;
         // an ended attempt checked out or not, and a finish out of reach, in place of the way out
         const verdict = ended
             ? (view.state.done ?? 0) < (replay.state.done ?? 0) ? { kind: 'is-out', text: t('Checked out!') } : { kind: 'is-missed', text: t('Not checked out') }
@@ -531,6 +540,7 @@ const RulesTraining = () => {
         return (
             // x01-live: the gutters of a game, so nothing is wider than a phone
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
+                {resumed && !over && <ResumedNote startedAt={running.startedAt} onNew={askToStop} />}
                 <LiveHero
                     rulesId={kind}
                     title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}

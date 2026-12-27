@@ -58,6 +58,30 @@ test('Treble practice: Treble, Single, Double and Miss count at once, the treble
     await expect(page.locator('.rules-visit-dart').first()).toContainText('Miss');
 });
 
+test('a training not finished last time says so when it comes back, and a new one starts from the setup', async ({ page }) => {
+    await start(page, 'trebles');
+    // a fresh training says nothing
+    await expect(page.locator('.rules-resumed')).toHaveCount(0);
+    await tap(page, 'Treble');
+    // the page opened again later: the training is back, and says when it was started
+    await page.goto('/training/more');
+    await page.goto('/training/trebles');
+    const note = page.locator('.rules-resumed');
+    await expect(note).toContainText('You are going on with the training you started');
+    await expect(page.locator('.rules-hero-figures')).toContainText('1 / 30Darts');
+    // a new one: asked first, as a dart was thrown, then the setup
+    await note.getByRole('button', { name: 'Start a new one' }).click();
+    await page.locator('.p-confirm-dialog').getByRole('button', { name: 'Stop' }).click();
+    await expect(page.getByRole('button', { name: 'Start training' })).toBeVisible();
+    // going on with it instead: the note goes with the next dart
+    await page.getByRole('button', { name: 'Start training' }).click();
+    await tap(page, 'Miss');
+    await page.reload();
+    await expect(note).toBeVisible();
+    await tap(page, 'Treble');
+    await expect(note).toHaveCount(0);
+});
+
 test('Singles practice: Single, Treble, Double and Miss count at once, the singles on the tiles', async ({ page }) => {
     await start(page, 'singles');
     await expect(page.locator('.rules-hero-target')).toHaveText('20');
