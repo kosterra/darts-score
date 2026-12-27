@@ -17,7 +17,8 @@ import { t } from '../../../utils/i18n';
  * about their play, the tags, and the score with what goes under it. With two
  * players the second is mirrored, so the scores face each other.
  *
- * rows: [{ player, isTurn, line, tags, score, scoreClass, scoreKey, below }];
+ * rows: [{ player, isTurn, line, note, tags, score, scoreClass, scoreKey, below }]; note: a quiet line
+ * under the name (a training: the best, the usual result and the level with these settings);
  * a new scoreKey plays the score's animation again (e.g. taking the lead).
  * rulesId: the game's rules (see about/rules), opened from the header;
  * houseRules: the club's house rules the game is played with, in words;
@@ -50,7 +51,7 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
             {stage && <div className="x01-live-stage" aria-live="polite">{stage}</div>}
 
             <div className={`x01-hero-players count-${rows.length}`}>
-                {rows.map(({ player, isTurn, line, tags, score, scoreClass = '', scoreKey, below }, index) => (
+                {rows.map(({ player, isTurn, line, note, tags, score, scoreClass = '', scoreKey, below }, index) => (
                     <div key={player.id} className={`x01-hero-player ${isTurn ? 'is-turn' : ''} ${rows.length === 2 && index === 1 ? 'is-mirrored' : ''}`} aria-current={isTurn ? 'true' : undefined}>
                         <span className="result-hero-portrait x01-hero-portrait">
                             {isTurn && <span className="x01-turn-halo" style={{ '--player-colour': PLAYER_COLORS[index] }} aria-hidden="true" />}
@@ -69,6 +70,7 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
                                 {rows.length === 2 && index === 1 && <><PlayerFlight player={player} seat={index} /><PlayerShirt player={player} /></>}
                             </span>
                             {line && <span className="x01-live-leg">{line}</span>}
+                            {note && <span className="x01-live-note">{note}</span>}
                             <span className="x01-live-tags">
                                 {/* who throws only says something with more than one (a training alone has none) */}
                                 {isTurn && rows.length > 1 && <span className="x01-live-turn">{t('Throwing')}</span>}

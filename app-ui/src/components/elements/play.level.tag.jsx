@@ -15,7 +15,7 @@ const WIDEST = 'worldClass';
  * never looks like the filled level of a player.
  * "placeholder": keeps the room of a label, so the players beside line up.
  */
-const PlayLevelTag = ({ estimate, compact = false, placeholder = false, className = '' }) => {
+const PlayLevelTag = ({ estimate, compact = false, placeholder = false, className = '', title = null }) => {
     const level = estimate ? averageLevelByKey(estimate.level) : null;
     const classes = `play-level-tag ${compact ? 'is-compact' : ''} ${className}`;
     const shown = level ?? (placeholder ? averageLevelByKey(WIDEST) : null);
@@ -28,9 +28,10 @@ const PlayLevelTag = ({ estimate, compact = false, placeholder = false, classNam
         </>
     );
     if (!level) return <span className={`${classes} is-placeholder`} aria-hidden="true"><span className="play-level-tag-words">{words}</span></span>;
-    const sentence = compact
+    // "title": a sentence of its own where the level is not that of one game (a training's header)
+    const sentence = title ?? (compact
         ? t('Played at about {{level}} level in this game: an estimate from this result alone, not the player\'s level.', { level: level.name })
-        : t('Played at about {{level}} level, judged by {{measure}} ({{value}}).', { level: level.name, measure: estimate.by, value: estimate.value });
+        : t('Played at about {{level}} level, judged by {{measure}} ({{value}}).', { level: level.name, measure: estimate.by, value: estimate.value }));
     return (
         <span className={classes} title={sentence} data-level={estimate.level} style={{ '--level-color': level.color }}>
             <span className="play-level-tag-words" aria-hidden="true">{words}</span>

@@ -51,6 +51,8 @@ test('Treble practice: Treble, Single, Double and Miss count at once, the treble
     const tiles = page.locator('.rules-hero-figures');
     await expect(tiles).toContainText('2Trebles');
     await expect(tiles).toContainText('50 %Treble rate');
+    // on the number: its share, with the count quiet in brackets
+    await expect(tiles).toContainText('75 % (3 / 4)On the number');
     await expect(tiles).toContainText('4 / 30Darts');
     // the darts of the visit by the names of the buttons
     await expect(page.locator('.rules-visit-dart').first()).toContainText('Miss');

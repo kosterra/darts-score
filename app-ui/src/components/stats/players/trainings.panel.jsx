@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Panel } from 'primereact/panel';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import { PiClockCountdownBold } from 'react-icons/pi';
 import { FaRobot } from 'react-icons/fa6';
 
@@ -12,9 +10,9 @@ import { rulesIcon } from '../../rules/rules.icons';
 import { formatTrainingTime } from '../../../utils/training.time';
 import { locale, t, tn } from '../../../utils/i18n';
 import { formatDate } from '../../../utils/dates';
+import { relativeDay } from '../../../utils/relative.time';
 import { GAME_COLORS } from '../../../utils/palette';
 
-dayjs.extend(relativeTime);
 
 const COLORS = GAME_COLORS;
 const formatNumber = (value) => new Intl.NumberFormat(locale()).format(value ?? 0);
@@ -84,7 +82,8 @@ const TrainingsPanel = ({ summary, playerId }) => {
             <div className="kpi-headline mb-4">
                 <KpiHero label={t('Trainings')} value={formatNumber(summary.total)} color={COLORS.bot} />
                 <KpiHero label={t('In the last 30 days')} value={formatNumber(summary.last30Days)} color={COLORS.bot} />
-                <KpiHero label={t('Last training')} value={summary.lastAt ? formatDate(summary.lastAt, { year: dayjs(summary.lastAt).year() === dayjs().year() ? 'none' : 'short' }) : '–'} detail={summary.lastAt ? dayjs(summary.lastAt).fromNow() : null} color={COLORS.bot} />
+                {/* how long ago big (Today, 3 days ago), the date with its year under it */}
+                <KpiHero label={t('Last training')} value={summary.lastAt ? relativeDay(summary.lastAt) : '–'} detail={summary.lastAt ? formatDate(summary.lastAt) : null} color={COLORS.bot} />
             </div>
             <div className="training-cards">
                 {atc.count > 0 &&

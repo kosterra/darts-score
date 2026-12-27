@@ -360,7 +360,8 @@ const CalendarPage = () => {
                                         </section>
                                     ))}
                                 </div>
-                                {weeks < 26 && <Button label={t('Show more weeks')} icon="pi pi-angle-down" size="small" text className="mt-3" onClick={() => setWeeks(Math.min(26, weeks + WEEKS))} />}
+                                {/* more weeks only for a list with something on: an empty one has the month view to look further */}
+                                {weeks < 26 && months.length > 0 && <Button label={t('Show more weeks')} icon="pi pi-angle-down" size="small" text className="mt-3" onClick={() => setWeeks(Math.min(26, weeks + WEEKS))} />}
                             </>
                         )}
                 </Panel>

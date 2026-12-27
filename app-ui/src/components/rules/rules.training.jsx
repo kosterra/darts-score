@@ -36,6 +36,8 @@ import { clearSetup, loadSetup, saveSetup } from '../../utils/setup.memory';
 import { t } from '../../utils/i18n';
 import useGameRules from '../games/common/game.rules';
 import GameResultHeader from '../stats/common/game.result.header';
+import PlayLevelTag from '../elements/play.level.tag';
+import { trainingStanding, usualMove } from '../../utils/training.standing';
 import { judgeLevel } from '../../rules/levels.play';
 import PlayerService from '../../services/player.service';
 import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/checkout.routes';
@@ -101,6 +103,9 @@ const TrainingResult = ({ definition, finished, actions }) => {
             : saved?.isRecord ? t('A new personal best!')
                 : saved?.previousBest != null ? t('Your best: {{best}}', { best: definition.format(saved.previousBest) })
                     : t('Your first {{title}}: this is your best now.', { title: definition.title });
+    // the usual result (the latest ten with these settings) with this attempt, and how it moved:
+    // the arrow up (green) when it got better, in the training's own direction
+    const usual = finished.saved && usualMove(definition, finished);
     const options = chosenLabels(definition, finished.settings);
     const id = player.id ?? 'player';
     const doubles = definition.doubles && finished.darts ? definition.doubles(replayTraining(definition, finished).state) : null;
@@ -115,7 +120,9 @@ const TrainingResult = ({ definition, finished, actions }) => {
                 game={{ playerModels: { [id]: { hasWonGame: Boolean(saved?.isRecord) } } }}
                 players={[{ ...player, id }]}
                 title={[definition.title, ...options].join(' · ')}
-                subtitle={best}
+                subtitle={usual
+                    ? <>{best}{' · '}<span title={t('Your usual result: the average of your latest 10 attempts with these settings, this one included. The arrow says how it moved with this attempt.')}>{t('Your usual: {{usual}}', { usual: definition.format(usual.value) })}{usual.move && <span className={`rules-usual-move ${usual.better ? 'is-better' : 'is-worse'}`}>{usual.better ? ' ▲ ' : ' ▼ '}{usual.move}</span>}</span></>
+                    : best}
                 // no number under the name: the result itself is the first tile, gold for a new best;
                 // the long figures beside the others, smaller
                 scoreOf={() => null}
@@ -292,17 +299,23 @@ const RulesTraining = () => {
     const [hitEntries, setHitEntries] = useState(null);
     const averageCurve = definition?.curve === 'average';
     const countsHits = Boolean(definition?.hit) || averageCurve;
+    // the saved attempts: the usual rate of the curve, and where the player stands in the header
     useEffect(() => {
         setHitEntries(null);
-        if (!countsHits || !playerId) return undefined;
+        if (!playerId) return undefined;
         let current = true;
         RulesService.loadTrainings(kind).then(loaded => { if (current) setHitEntries(loaded); }).catch(() => {});
         return () => { current = false; };
-    }, [countsHits, playerId, kind]);
+    }, [playerId, kind]);
     const usualRate = useMemo(() => (countsHits && replay ? usualHitRate(definition, hitEntries, playerId, replay.settings) : null),
         // the settings stay the same for an attempt
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [countsHits, hitEntries, playerId, definition, replay?.settings]);
+    // the best, the usual result and the level with these settings, under the name in the header
+    const standing = useMemo(() => (replay ? trainingStanding(definition, hitEntries, playerId, replay.settings) : null),
+        // the settings stay the same for an attempt
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [hitEntries, playerId, definition, replay?.settings]);
     const ways = useMemo(() => {
         if (!replay || replay.done || ended || hopeless || !definition?.checkout || preferences.waysOut === 'off') return null;
         // nothing to check out yet (a leg from 501)
@@ -315,7 +328,7 @@ const RulesTraining = () => {
     }, [replay, ended, hopeless, definition, preferences.waysOut, checkoutProfile]);
 
     const saveResult = useCallback(async (done, attempt) => {
-        setFinished({ saving: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
+        setFinished({ saving: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions, entries: hitEntries });
         try {
             const saved = await RulesService.createTraining({
                 kind,
@@ -327,7 +340,7 @@ const RulesTraining = () => {
                 ...(attempt.positions && { positions: attempt.positions }),
                 startedAt: attempt.startedAt,
             });
-            setFinished({ saved, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
+            setFinished({ saved, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions, entries: hitEntries });
             setBoardVersion(version => version + 1);
             const badgeGroups = saved.newBadges?.length ? [{ player: attempt.player, badges: saved.newBadges }] : [];
             if (saved.isRecord || badgeGroups.length) {
@@ -339,9 +352,9 @@ const RulesTraining = () => {
                 });
             }
         } catch {
-            setFinished({ error: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions });
+            setFinished({ error: true, result: done.result, player: attempt.player, settings: attempt.settings, darts: attempt.darts, positions: attempt.positions, entries: hitEntries });
         }
-    }, [kind, definition]);
+    }, [kind, definition, hitEntries]);
 
     if (!definition) return <Navigate replace to="/training/more" />;
 
@@ -452,6 +465,10 @@ const RulesTraining = () => {
         const visitDarts = staged ? pending : inVisit ? running.darts.slice(-inVisit) : [];
         // the last darts before this visit, to check a dart entered a moment ago (the tiles are empty again)
         const lastDarts = running.darts.slice(0, running.darts.length - (staged ? 0 : inVisit)).slice(-3);
+        // in the colours of the darts on the scoreboard: the target green, the next best amber, a miss red
+        const lastStart = running.darts.length - (staged ? 0 : inVisit) - lastDarts.length;
+        const lastTone = (dart, index) => (dart === 'H' ? 'is-hit' : dart === 'M' || String(dart) === '0' ? 'is-miss'
+            : definition.dartTone?.(dart, replay.settings, lastStart + index) ?? '');
         // on a phone, in the bar: the visit entered last, quiet above the darts of this one (with its
         // points where points count, as in Scoring)
         const lastVisit = staged && running.darts.length ? trainingVisits(definition, running).at(-1) ?? [] : [];
@@ -486,8 +503,9 @@ const RulesTraining = () => {
         // the figures of the training big in the header, each on a tile over its name
         const heroFigures = definition.heroFigures &&
             <span className="rules-hero-figures">
-                {definition.heroFigures(view.state, ctx).map(([label, value]) => (
-                    <span key={label} className="rules-hero-figure">
+                {definition.heroFigures(view.state, ctx).map(([label, value], index) => (
+                    // the figure the training is judged by stands out (Single rate, Average, …)
+                    <span key={label} className={`rules-hero-figure ${index === definition.heroMain ? 'is-main' : ''}`}>
                         <span className="tabular-nums"><FigureValue value={value} /></span>
                         <span className="rules-hero-figure-label">{label}</span>
                     </span>
@@ -523,6 +541,14 @@ const RulesTraining = () => {
                         isTurn: true,
                         // the big figures say it all already
                         line: definition.heroFigures ? null : status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>),
+                        // where the player stands with these settings: the best, the usual result, the level of the latest attempts
+                        note: standing && (standing.attempts
+                            ? <>
+                                {standing.best != null && <span className="x01-live-note-part">{t('Best')}{' '}<strong>{definition.format(standing.best)}</strong></span>}
+                                {standing.usual != null && <span className="x01-live-note-part">{t('Usual')}{' '}<strong>{definition.format(standing.usual)}</strong></span>}
+                                {standing.level && <PlayLevelTag estimate={{ level: standing.level }} compact title={t('The level you played at most often in your latest attempts with these settings: an estimate, not your level.')} />}
+                            </>
+                            : <span>{t('Your first attempt with these settings')}</span>),
                         // the big figure, with its unit smaller beside it (Bob's 27: "441 points"); without
                         // one the figures on their tiles are the big part (Scoring)
                         score: definition.hero
@@ -663,7 +689,7 @@ const RulesTraining = () => {
                                 <p className={`rules-last-darts ${staged ? 'is-staged' : ''}`} aria-label={t('Last darts')}>
                                     <span className="text-faint">{t('Last darts')}</span>
                                     {lastDarts.map((dart, index) => (
-                                        <span key={`${running.darts.length}-${index}`} className={`rules-last-dart ${dart === 'H' ? 'is-hit' : dart === 'M' ? 'is-miss' : ''}`}>
+                                        <span key={`${running.darts.length}-${index}`} className={`rules-last-dart ${lastTone(dart, index)}`}>
                                             {dart === 'H' ? t('Hit') : dart === 'M' ? t('Miss') : buttonLabel(dart)}
                                         </span>
                                     ))}
@@ -691,7 +717,8 @@ const RulesTraining = () => {
                                 board or the keypad Stop is a square beside Undo, on a phone here as the bar has no room */}
                             <div className={`d-flex flex-wrap gap-2 justify-content-center mt-3 ${staged && !over ? 'd-md-none' : ''}`}>
                                 {!over && !staged && <Button label={t('Undo dart')} icon="pi pi-undo" severity="secondary" outlined disabled={!canUndo} onClick={undoDart} />}
-                                <Button label={t('Stop training')} icon="pi pi-stop" severity="secondary" outlined onClick={askToStop} />
+                                {/* stopping drops the darts (after asking): the soft red of what cannot be undone, Undo dart beside it grey */}
+                                <Button label={t('Stop training')} icon="pi pi-stop" severity="danger" onClick={askToStop} />
                             </div>
                         </Panel>
                         {/* the ways out in a panel of their own, as in X01 */}

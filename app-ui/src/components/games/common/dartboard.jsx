@@ -11,8 +11,9 @@ const LOUPE_ZOOM = 2.6;
 // a field as players say it
 const labelOf = (field) => !field || field === '0' ? t('Miss') : field === 'D25' ? 'Bull' : field === 'S25' ? '25' : field;
 
-// the board itself: every field with its id ("T20", "D25", "0" outside)
-const BoardShapes = () => (
+// the board itself: every field with its id ("T20", "D25", "0" outside); also the board of
+// Around the Clock, with its target lit
+export const BoardShapes = () => (
     <>
     <g transform="translate(210, 210) scale(1, -1)">
         {/* beyond the black ring is off the board: it counts for nothing */}

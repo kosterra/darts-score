@@ -1424,3 +1424,9 @@ $fair-play-suspicious: $accentAmber;
   .player-option-name { font-weight: $weight-regular; }
   .player-option-fullname { display: none; }
 }
+
+// a training opened under its row: its darts and figures as on its scoreboard
+.trainings-details {
+    padding: $space-2 $space-3 $space-3;
+    max-width: 60rem;
+}

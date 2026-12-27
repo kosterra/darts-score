@@ -9,6 +9,23 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: '2026.12.5',
+        changes: [
+            t('Statistics of a player: Last training says how long ago big (Today, Yesterday, 3 days ago …), the date with its year under it.'),
+            t('Around the Clock with the fewest darts looks like the other trainings: the header of the games with your best, usual result and level, the target in green with the board, the darts, the hit rate and the targets on tiles, Hit and Miss big, and the panel of the training with Undo dart and Stop training; the last darts are in colour in every training (the target green, near amber, a miss red).'),
+            t('While you train, the figure the training is judged by stands out in the header, bigger and green (the single or treble rate, the average, the points, the best leg …); Bull practice shows its hit rate as a figure too.'),
+            t('After a training the line under the title shows your usual result with these settings (your latest 10 attempts) next to your best, with an arrow: green up when this attempt made it better, red down when worse.'),
+            t('Treble practice and Singles practice: the tile On the number shows its share too, with the darts on the number in brackets.'),
+            t('In a training the header shows under your name your best and your usual result with these settings and the level you played at most often lately; Stop training is soft red, Undo dart beside it grey.'),
+            t('Trainings in the administration: every training saved with its darts opens under its row to its figures and its darts visit by visit, as on its scoreboard (Around the Clock for the fewest darts to the darts per number), not only X01 against the bot.'),
+            t('Fix: Recent games on the dashboard: the level tags no longer run under the buttons; where there is little room they show their icon alone, the level\'s name on hover.'),
+            t('Fix: the calendar list without anything in the coming weeks no longer offers Show more weeks; the month view looks further ahead.'),
+            t('Fix: the grey buttons of Treble, Singles and Bull practice are solid, so the board behind them no longer shows through.'),
+            t('Fix: Around the Clock shows the same dartboard as the one you tap in the games, with the target lit in gold.'),
+            t('Training scoreboards: the level an attempt was played at comes right after its date, New (or New best) after it.'),
+        ],
+    },
+    {
         version: '2026.12.4',
         changes: [
             t('121 Checkout on the scoreboard: the course of your targets as a curve (checked out green, not checked out red, the highest checkout in gold), then every attempt on a line of its own: the number to check out, its darts visit by visit with what they left, and how it ended (in how many darts, a bust or not checked out).'),

@@ -414,20 +414,24 @@
   height: auto;
   flex-shrink: 0;
   filter: drop-shadow(0 0.3rem 0.6rem shadow(0.45));
+}
 
-  .is-dark { fill: #2a2826; }
-  .is-light { fill: #4a4640; }
-  .is-red { fill: #6e3a33; }
-  .is-green { fill: #34503f; }
-  .is-number { fill: #8a857c; }
-  .is-lit-number { fill: $accentGold; }
+// the board of the games, only to look at: no hover, the target gold and glowing, its number gold
+.dartboard-img.atc-target-board {
+  width: clamp(5.5rem, 22vw, 7.5rem);
+  max-width: none;
+  max-height: none;
+  margin: 0;
 
-  // the target: gold and glowing
-  .is-lit {
+  .item:hover { opacity: 1; }
+
+  .item.is-lit {
     fill: $accentGold;
-    filter: drop-shadow(0 0 1.5px rgba(255, 201, 77, 0.9));
+    filter: drop-shadow(0 0 4px rgba(255, 201, 77, 0.9));
     animation: target-glow 1.4s ease-in-out infinite alternate;
   }
+
+  .number.is-lit-number { fill: $accentGold; font-weight: $weight-bold; }
 }
 
 @keyframes target-glow {
@@ -549,7 +553,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .atc-round-target, .atc-bull-to-win, .atc-target-board .is-lit, .atc-round-player.is-taking-lead { animation: none; }
+  .atc-round-target, .atc-bull-to-win, .atc-target-board .item.is-lit, .atc-round-player.is-taking-lead { animation: none; }
 }
 
 // scrolled into view below the sticky top bar
@@ -794,4 +798,40 @@
     padding-inline: 0.7rem;
     font-size: $text-xs;
   }
+}
+
+// a round with the fewest darts in the header of the games: the target big in the accent, ticking
+// in like the hand of a clock, the board beside it; under the tiles the bar of the 21 targets as
+// wide as the tiles, whether the record is in reach under it
+.atc-hero-aim {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-4;
+
+  .dartboard-img.atc-target-board { width: clamp(4.5rem, 16vw, 6.5rem); }
+
+  // a small phone: a smaller board beside the target, so Hit and Miss stay above the bar
+  @media (max-width: 575.98px) and (max-height: 760px) {
+    gap: $space-3;
+
+    .dartboard-img.atc-target-board { width: 3.75rem; }
+  }
+}
+
+.atc-hero-target {
+  display: inline-block;
+  transform-origin: 50% 85%;
+  animation: atc-target 0.3s ease-out both;
+}
+
+.rules-hero-rate.atc-hero-progress {
+  flex-direction: column;
+  align-items: center;
+  gap: $space-2;
+
+  .atc-round-progress { max-width: 30rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atc-hero-target { animation: none; }
 }

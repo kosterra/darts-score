@@ -197,6 +197,15 @@
         flex: 0 0 auto;
     }
 
+    // the grey buttons stand on the page, not on a panel: their light tint laid over the colour of
+    // a panel, so the board behind does not show through (on a panel they look the same as before)
+    .p-button.p-button-secondary {
+        background: linear-gradient(soft(var(--c-ink-color), 0.1), soft(var(--c-ink-color), 0.1)), $surfaceColor;
+
+        &:enabled:hover { background: linear-gradient(soft(var(--c-ink-color), 0.2), soft(var(--c-ink-color), 0.2)), $surfaceColor; }
+        &:enabled:active { background: linear-gradient(soft(var(--c-ink-color), 0.28), soft(var(--c-ink-color), 0.28)), $surfaceColor; }
+    }
+
     .p-button-icon {
         margin: 0;
     }
@@ -409,6 +418,8 @@
         font-weight: $weight-regular;
 
         &.is-hit { color: var(--c-positive); }
+        &.is-near { color: $accentAmber; }
+        &.is-single { color: var(--text-default); }
         &.is-miss { color: $accentRed; }
     }
 }
@@ -1067,6 +1078,23 @@
         }
     }
 
+    // the figure the training is judged by (Single rate, Average, …): bigger and in the green of
+    // the big figures, on a soft green tile
+    &.is-main {
+        background: soft($accentGreen, 0.14);
+        box-shadow: inset 0 0 0 1px soft($accentGreen, 0.3);
+
+        > .tabular-nums {
+            color: $accentGreen;
+            font-size: 2.75rem;
+
+            // on a phone the tiles share the width: the size of the others, the green says it
+            @media (max-width: 575.98px) { font-size: 1.6rem; }
+        }
+
+        .rules-hero-figure-label { color: var(--text-subtle); font-weight: $weight-semibold; }
+    }
+
     // a share's count ("60 % (18 / 30)") under the share on a phone, where the tiles share the width
     @media (max-width: 575.98px) {
         .figure-count {
@@ -1351,4 +1379,13 @@
             svg, .level-ladder-name { color: color-mix(in srgb, var(--level-color) 75%, var(--text-default)); font-weight: $weight-semibold; }
         }
     }
+}
+
+// the result of a training: how the usual result moved with it, green up when better, red down when worse
+.rules-usual-move {
+    font-weight: $weight-semibold;
+    white-space: nowrap;
+
+    &.is-better { color: $accentGreen; }
+    &.is-worse { color: $accentRed; }
 }

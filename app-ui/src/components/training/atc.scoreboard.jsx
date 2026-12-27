@@ -77,11 +77,11 @@ const ScoreboardRow = ({ row, rowRef, latest, record = false, phase, podium, sho
                 <span className="atc-row-name">
                     {player.nickname || t('Unknown player')}
                 </span>
-                {/* the date ("New" for the training just saved, in gold only when it is a new best), and the level played at (fewest darts only) */}
+                {/* the date, the level played at (fewest darts only), and "New" at the end for the training just saved (in gold only when it is a new best) */}
                 <span className="atc-row-detail atc-row-detail-level">
                     <span>{showDate ? formatDate(entry.createdAt, { time: true }) : dayjs(entry.createdAt).format('HH:mm')}</span>
-                    {(latest || phase) && <span className={`atc-row-new ${record ? 'is-record' : ''}`}>{record ? t('New best') : t('New')}</span>}
                     {withLevels && <PlayLevelTag estimate={playLevelOf(entry, player.id)} compact />}
+                    {(latest || phase) && <span className={`atc-row-new ${record ? 'is-record' : ''}`}>{record ? t('New best') : t('New')}</span>}
                 </span>
             </span>
             <span className="atc-row-time">{formatScore(entry)}</span>

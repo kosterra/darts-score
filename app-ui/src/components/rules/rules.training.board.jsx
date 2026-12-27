@@ -11,15 +11,12 @@ import { formatDate } from '../../utils/dates';
 import { Lines } from '../elements/skeletons';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
 import { replayTraining } from '../../rules/engine';
-import TrainingVisits from './training.visits';
+import RulesAttemptDetails from './rules.attempt.details';
 import { boardKeyOf, boardOf, placesOf } from '../../rules/trainings';
 import { rulesIcon } from './rules.icons';
-import RulesDoubles from './rules.doubles';
 import PlayLevelTag from '../elements/play.level.tag';
-import LevelLadder from '../elements/level.ladder';
 import { playLevelOf } from '../../utils/play.levels';
 import { judgeLevel } from '../../rules/levels.play';
-import FigureValue from '../elements/figure.value';
 
 const MEDALS = ['gold', 'silver', 'bronze'];
 
@@ -180,7 +177,6 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
 
     // an attempt with its darts opens to them, visit by visit (and Bob's 27's hits per double)
     const canOpen = true;
-    const doublesOf = (entry) => (entry.darts?.length && definition.doubles ? definition.doubles(replayTraining(definition, entry).state) : null);
     // the level each attempt was played at, as the API keeps it; one saved before it did is judged
     // here from its darts, the same way
     const levelOf = (entry) => {
@@ -228,13 +224,6 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
                             const podium = ranked && rank <= 3;
                             const arriving = entry.id === highlight && phase;
                             const opens = canOpen && entry.darts?.length > 0;
-                            const doubles = open === entry.id ? doublesOf(entry) : null;
-                            // its figures (points, darts, checkouts …): what ranks it among the same score
-                            // from the darts where it has them (a training saved before a figure was added shows it too)
-                            const facts = open === entry.id ? definition.figures?.((entry.darts?.length ? replayTraining(definition, entry).result : null) ?? (entry.result?.score != null ? entry.result : {})) ?? [] : [];
-                            // the level of the attempt, what it was judged by and what the next one takes
-                            const replayed = open === entry.id && definition.level && entry.darts?.length ? replayTraining(definition, entry) : null;
-                            const estimate = replayed?.done ? judgeLevel(definition.level, replayed.result, replayed.settings) : null;
                             return (
                                 <Fragment key={entry.id}>
                                 <li
@@ -259,11 +248,11 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
                                         <span className="atc-row-name">
                                             {player.nickname ?? t('Unknown player')}
                                         </span>
-                                        {/* the date ("New" for the attempt just saved, in gold only when it is a new best), and the level played at */}
+                                        {/* the date, the level played at, and "New" at the end for the attempt just saved (in gold only when it is a new best) */}
                                         <span className="atc-row-detail atc-row-detail-level">
                                             <span>{formatDate(entry.createdAt, { year: 'short' })}</span>
-                                            {entry.id === highlight && <span className={`atc-row-new ${highlightRecord ? 'is-record' : ''}`}>{highlightRecord ? t('New best') : t('New')}</span>}
                                             <PlayLevelTag estimate={levelOf(entry)} compact />
+                                            {entry.id === highlight && <span className={`atc-row-new ${highlightRecord ? 'is-record' : ''}`}>{highlightRecord ? t('New best') : t('New')}</span>}
                                         </span>
                                     </span>
                                     <span className="atc-row-time rules-board-score">
@@ -275,16 +264,7 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
                                 </li>
                                 {open === entry.id &&
                                     <li className="rules-board-doubles">
-                                        {doubles && <RulesDoubles cells={doubles} label={definition.doublesLabel} />}
-                                        {facts.length > 0 &&
-                                            <dl className="rules-board-facts">
-                                                {facts.map(([label, value]) => (
-                                                    <div key={label}><dt>{label}</dt><dd className="tabular-nums"><FigureValue value={value} /></dd></div>
-                                                ))}
-                                            </dl>}
-                                        {estimate && <LevelLadder levelDefinition={definition.level} estimate={estimate} args={[replayed.result, replayed.settings]} />}
-                                        {/* the darts of the attempt, a numbered line per visit, the darts in columns */}
-                                        <TrainingVisits definition={definition} training={entry} />
+                                        <RulesAttemptDetails definition={definition} entry={entry} />
                                     </li>}
                                 </Fragment>
                             );
