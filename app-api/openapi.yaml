@@ -4084,7 +4084,7 @@ paths:
         - Goals
       summary: Save the user's weekly practice goals
       description: >-
-        The whole list, up to three. Each a kind (trainings, trainingScore, x01Average, games, num180s, playDays), a target from 1 to
+        The whole list, up to five. Each a kind (trainings, trainingScore, x01Average, games, num180s, playDays), a target from 1 to
         the kind's largest (trainings 50, trainingScore 10000, x01Average 180, games 100, num180s 100, playDays 7), the training for
         trainingScore (and optionally for trainings: atc, bot or a training of the rules engine) and for x01Average whether the
         trainings against the bot count. A trainingScore goal counts the trainings with its settings only (those of the training
@@ -4101,7 +4101,7 @@ paths:
               properties:
                 goals:
                   type: array
-                  maxItems: 3
+                  maxItems: 5
                   items:
                     type: object
                     required:

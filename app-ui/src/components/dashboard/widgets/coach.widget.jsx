@@ -63,9 +63,9 @@ const CoachWidget = ({ widget }) => {
                 <CoachAdvice finding={coach.focus} progress={coach.progress} compact />
                 {coach.others.length > 0 &&
                     <div className="coach-others">
-                        <p className="coach-advice-label">{t('Also noticed')}</p>
+                        <p className="coach-advice-label is-section">{t('Also noticed')}</p>
                         <ul>
-                            {coach.others.map(finding => <li key={`${finding.id}-${finding.params?.kind ?? ''}-${finding.params?.number ?? ''}`}>{tipOf(finding).title}</li>)}
+                            {coach.others.map(finding => <li key={`${finding.id}-${finding.params?.kind ?? ''}-${finding.params?.number ?? ''}`}><span className="coach-others-title">{tipOf(finding).title}</span><span className="coach-others-finding">{tipOf(finding).finding}</span></li>)}
                         </ul>
                     </div>}
             </>

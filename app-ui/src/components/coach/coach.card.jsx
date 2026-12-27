@@ -80,9 +80,9 @@ const CoachCard = ({ kind, training, playerId }) => {
                     <CoachAdvice finding={focus} progress={progress} />
                     {others.length > 0 &&
                         <div className="coach-others">
-                            <p className="coach-advice-label">{t('Also noticed')}</p>
+                            <p className="coach-advice-label is-section">{t('Also noticed')}</p>
                             <ul>
-                                {others.map(finding => <li key={finding.id}><strong>{tipOf(finding).title}</strong>{' · '}{tipOf(finding).finding}</li>)}
+                                {others.map(finding => <li key={finding.id}><span className="coach-others-title">{tipOf(finding).title}</span><span className="coach-others-finding">{tipOf(finding).finding}</span></li>)}
                             </ul>
                         </div>}
                 </div>

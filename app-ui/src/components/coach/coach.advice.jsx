@@ -35,7 +35,7 @@ const CoachAdvice = ({ finding, progress = null, compact = false }) => {
                     </p>}
             </div>
             <div className="coach-advice-plan">
-                <p className="coach-advice-label">{stuck ? tip.alternative.title : t('What to do')}</p>
+                <p className="coach-advice-label is-section">{stuck ? tip.alternative.title : t('What to do')}</p>
                 <ol className="coach-advice-steps">
                     {(compact ? steps.slice(0, 2) : steps).map(step => <li key={step}>{step}</li>)}
                 </ol>

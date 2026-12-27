@@ -19,7 +19,7 @@ import { boardKeyOf, boardLabels, boardOf, goalRange, trainingOf } from '../rule
  * Monday after with its final figures (the past weeks, the weeks in a row).
  */
 
-export const MAX_GOALS = 3;
+export const MAX_GOALS = 5;
 // how many past weeks the history shows at most
 export const HISTORY_WEEKS = 26;
 // the weeks the dashboard shows as dots, the current one included

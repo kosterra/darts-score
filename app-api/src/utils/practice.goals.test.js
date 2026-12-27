@@ -76,7 +76,7 @@ describe('a goal as it is set', () => {
         expect(same).toEqual({ id: 'g1', kind: 'trainings', target: 3, training: null, withBot: false });
         expect(changed.id).toBe('new-id');
         expect(fresh).toEqual({ id: 'new-id', kind: 'games', target: 5, training: null, withBot: false });
-        expect(normalizeGoals([{ kind: 'games', target: 1 }, { kind: 'games', target: 2 }, { kind: 'games', target: 3 }, { kind: 'games', target: 4 }])).toHaveLength(3);
+        expect(normalizeGoals(Array.from({ length: 6 }, (_, index) => ({ kind: 'games', target: index + 1 })))).toHaveLength(5);
     });
 
     it('a goal on a score counts with the settings that split the scoreboard', () => {

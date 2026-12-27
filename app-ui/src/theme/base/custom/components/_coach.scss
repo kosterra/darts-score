@@ -131,6 +131,21 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-subtle);
+
+    // a section of the advice (What to do, Also noticed): the thin line to the right of the
+    // section titles; Exercise in its own box stays a plain label
+    &.is-section {
+        display: flex;
+        align-items: center;
+        gap: $space-3;
+
+        &::after {
+            content: '';
+            flex-grow: 1;
+            height: 1px;
+            background: $surfaceHighColor;
+        }
+    }
 }
 
 .coach-advice-steps {
@@ -156,13 +171,19 @@
     background: var(--surface-raised);
 }
 
+// what else stands out: list rows, the tip's title over its finding in faint
 .coach-others {
     ul {
-        margin: $space-1 0 0;
-        padding-left: 1.25rem;
-        font-size: $text-md;
-        color: var(--text-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: $space-2;
+        margin: $space-2 0 0;
+        padding: 0;
+        list-style: none;
     }
 
-    strong { color: $textDefaultColor; font-weight: $weight-semibold; }
+    li { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+
+    .coach-others-title { color: $textDefaultColor; font-size: $text-md; font-weight: $weight-semibold; }
+    .coach-others-finding { color: var(--text-faint); font-size: $text-sm; }
 }
