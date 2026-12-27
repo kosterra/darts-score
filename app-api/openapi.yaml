@@ -5097,6 +5097,8 @@ paths:
         (5 rated games) and who played a rated game within a year, as [{ player, value (the rating), games }].
         recentGames and runningGames: each player as { player, score, sets and legs (X01), isWinner, level (beginner, hobby,
         amateur, semiPro, pro, worldClass or elite, the level played at; null without enough darts to judge) }.
+        A running game also has deletesAt: when it is deleted on its own, 30 days after its last change (at least 10 days
+        after the rule came in); null for a match of a tournament or a league, which is never deleted on its own.
       responses:
         '200':
           description: OK

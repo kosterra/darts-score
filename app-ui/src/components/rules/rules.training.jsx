@@ -44,22 +44,36 @@ import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/check
 import useGamePreferences from '../../utils/use.game.preferences';
 import FigureValue from '../elements/figure.value';
 import ResumedNote from './resumed.note';
+import { deletesAt, expired } from '../../utils/unfinished.trainings';
 
-// a training under way survives a reload of the page (also once over, until its result is saved)
+// a training under way survives a reload of the page (also once over, until its result is saved);
+// 30 days after its last dart it goes (see utils/unfinished.trainings.js)
 const runningKey = (kind) => `oche.rulesTraining.${kind}`;
 
 const readRunning = (kind) => {
     try {
         const saved = JSON.parse(localStorage.getItem(runningKey(kind)));
-        return saved && Array.isArray(saved.darts) && saved.player ? saved : null;
+        if (!(saved && Array.isArray(saved.darts) && saved.player)) return null;
+        if (expired(saved)) {
+            localStorage.removeItem(runningKey(kind));
+            return null;
+        }
+        return saved;
     } catch {
         return null;
     }
 };
+// touchedAt: the last dart thrown or taken back, not the page opened again
+const dartsOf = (running) => (running?.darts?.length ?? 0) + (running?.pending?.length ?? 0);
 const writeRunning = (kind, running) => {
     try {
-        if (running) localStorage.setItem(runningKey(kind), JSON.stringify(running));
-        else localStorage.removeItem(runningKey(kind));
+        if (!running) {
+            localStorage.removeItem(runningKey(kind));
+            return;
+        }
+        const before = readRunning(kind);
+        const touchedAt = before && dartsOf(before) === dartsOf(running) ? (before.touchedAt ?? running.touchedAt) : new Date().toISOString();
+        localStorage.setItem(runningKey(kind), JSON.stringify({ ...running, touchedAt }));
     } catch {
         // storage unavailable: a reload starts again
     }
@@ -540,7 +554,7 @@ const RulesTraining = () => {
         return (
             // x01-live: the gutters of a game, so nothing is wider than a phone
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
-                {resumed && !over && <ResumedNote startedAt={running.startedAt} onNew={askToStop} />}
+                {resumed && !over && <ResumedNote startedAt={running.startedAt} deletesAt={deletesAt(readRunning(kind) ?? running)} onNew={askToStop} />}
                 <LiveHero
                     rulesId={kind}
                     title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}

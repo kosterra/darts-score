@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getActiveClubId } from './service.utils';
 import { newRound, throwDart } from './atc.darts';
+import { expired } from './unfinished.trainings';
 
 // a round of Around the Clock with the fewest darts, kept in this browser so a
 // reload does not lose it: { round, players, mode, session, past, saved }
@@ -12,7 +13,13 @@ const UNDO_LIMIT = 300;
 const load = () => {
     try {
         const saved = JSON.parse(localStorage.getItem(keyOf()));
-        return saved?.round && Array.isArray(saved.players) ? saved : null;
+        if (!(saved?.round && Array.isArray(saved.players))) return null;
+        // 30 days after its last dart it goes (see unfinished.trainings.js)
+        if (expired(saved)) {
+            localStorage.removeItem(keyOf());
+            return null;
+        }
+        return saved;
     } catch {
         return null;
     }
@@ -20,8 +27,14 @@ const load = () => {
 
 const store = (state) => {
     try {
-        if (state) localStorage.setItem(keyOf(), JSON.stringify(state));
-        else localStorage.removeItem(keyOf());
+        if (!state) {
+            localStorage.removeItem(keyOf());
+            return;
+        }
+        // touchedAt: the last dart thrown or taken back, not the page opened again
+        const before = load();
+        const touchedAt = before && before.past?.length === state.past?.length ? (before.touchedAt ?? state.touchedAt) : new Date().toISOString();
+        localStorage.setItem(keyOf(), JSON.stringify({ ...state, touchedAt }));
     } catch {
         // storage unavailable (private mode): the round only lives on this page
     }

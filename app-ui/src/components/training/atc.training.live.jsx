@@ -9,6 +9,7 @@ import PlayLevelTag from '../elements/play.level.tag';
 import UpLink from '../elements/up.link';
 import ATCTargetBoard from './atc.target.board';
 import ResumedNote from '../rules/resumed.note';
+import { deletesAt } from '../../utils/unfinished.trainings';
 import { t, tn } from '../../utils/i18n';
 
 const percent = (part, whole) => (whole ? `${Math.round(part / whole * 100)} %` : '–');
@@ -71,7 +72,7 @@ const ATCTrainingLive = ({ active, onDart, onUndo, onStop, standing, title, resu
             <div className="row justify-content-center">
                 <div className="col-12"><UpLink to="/training/more" label={t('All trainings')} /></div>
             </div>
-            {resumed && <ResumedNote startedAt={active.startedAt} onNew={askToStop} />}
+            {resumed && <ResumedNote startedAt={active.startedAt} deletesAt={deletesAt(active)} onNew={askToStop} />}
             <LiveHero
                 rulesId="clock"
                 title={title}

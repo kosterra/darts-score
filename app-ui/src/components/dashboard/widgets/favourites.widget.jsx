@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
 import { Panel } from 'primereact/panel';
@@ -116,7 +116,8 @@ const FavouritesWidget = ({ widget, players }) => {
                         <span className="text-default fw-semibold">{t('X01 against the bot')}</span>
                         <span className="text-faint fs-8">{t('At your own level, whenever nobody else is at the board')}</span>
                     </span>
-                    <Link to="/training/x01" className="p-button p-button-sm p-button-secondary text-decoration-none flex-shrink-0"><i className="pi pi-play me-2" aria-hidden="true" /><span className="favourite-action-label">{t('Train')}</span></Link>
+                    {/* the same button as the favourites above, grey: a suggestion always there, not one of yours */}
+                    <Button type="button" icon="pi pi-play" label={t('Train')} size="small" severity="secondary" className="flex-shrink-0" onClick={() => navigate('/training/x01')} />
                 </li>
             </ul>
         </Panel>

@@ -11,11 +11,14 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Up next shows the trainings you started on this device and did not finish, with Go on and a bin to delete one. Unfinished trainings and games left running are deleted automatically 30 days after their last dart; Up next and the training say in how many days (older ones get 10 days).'),
             t('Weekly goals and the goals of a club: up to five instead of three, e.g. three trainings and the days you play.'),
             t('The coach talks to you, on the dashboard and after a training: a coach with a cap and a whistle, his advice in a speech bubble with what to do and the exercise, and he smiles when it is working; under each point of Also noticed a short line says what stands out.'),
             t('Your training on the dashboard: Train is the green main button.'),
             t('Fix: a training you did not finish no longer comes back without a word: a note at the top says when you started it, with Start a new one.'),
             t('Fix: in Bob\'s 27, Random checkouts and the Checkout ladder the tile Darts counts the darts thrown in the visit (2 / 3 after two), not the one to come.'),
+            t('Fix: Club records show the full name of who set a record, the date under it; in a small widget the icon makes room.'),
+            t('Fix: X01 against the bot in Your favourites has the same button as the favourites above it, grey as a suggestion that is always there.'),
         ],
     },
     {

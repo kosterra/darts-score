@@ -625,6 +625,22 @@
     border-radius: $radius-md;
     background: $surfaceRaisedColor;
     min-width: 0;
+    container: record-card / inline-size;
+}
+
+// who set it: the picture beside the name, the date under the name
+.record-holder {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-width: 0;
+    margin-top: $space-1;
+    line-height: 1.25;
+}
+
+// a narrow tile (a small widget, a phone): the icon makes room for the name
+@container record-card (max-width: 13rem) {
+    .record-icon { display: none; }
 }
 
 .record-icon {
@@ -1764,8 +1780,8 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
 @media (max-width: 575.98px) {
   .favourite {
     .p-button { padding: 0.55rem 0.65rem; }
-    .p-button .p-button-icon-left, .p-button .pi.me-2 { margin: 0; }
-    .p-button-label, .favourite-action-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .p-button .p-button-icon-left { margin: 0; }
+    .p-button-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   }
 }
 
@@ -1895,4 +1911,14 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
   tbody th { border-radius: $radius-md 0 0 $radius-md; text-align: left; font-weight: normal; }
   tbody td { text-align: right; font-size: $text-md; }
   tbody td:last-child { border-radius: 0 $radius-md $radius-md 0; }
+}
+
+// when an unfinished game or training goes on its own: soft orange, as a running game's status
+.up-next-deletes {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: $labelOrange;
+
+    .pi { font-size: 0.85em; }
 }

@@ -12,6 +12,7 @@ import { gamesOverview } from '../utils/games.overview.js';
 import { CLUB_BADGES, latestClubBadges } from '../utils/club.badges.js';
 import { clubRatingBoard } from '../utils/compare.js';
 import { zoneOf } from '../rules/zones.js';
+import { deletesAt, deletionSince } from '../utils/abandoned.games.js';
 
 const LEADERBOARD_SIZE = 5;
 const RECENT_GAMES = 20;
@@ -164,6 +165,8 @@ export const getClubStats = async (req, res) => {
     const newestFirst = allGames.sort((a, b) => b.game.updatedAt - a.game.updatedAt);
     const recent = newestFirst.slice(0, RECENT_GAMES);
     const running = newestFirst.filter(({ game }) => game.gameIsRunning && !game.hasWinner);
+    // when a game left running goes on its own (see utils/abandoned.games.js)
+    const since = running.length ? await deletionSince() : null;
 
     res.json({
         club: {
@@ -205,7 +208,7 @@ export const getClubStats = async (req, res) => {
             rating: ratingBoard.slice(0, LEADERBOARD_SIZE),
         },
         recentGames: recent.map(({ type, game }) => summarizeGame(type, game)),
-        runningGames: running.slice(0, RUNNING_GAMES).map(({ type, game }) => summarizeGame(type, game)),
+        runningGames: running.slice(0, RUNNING_GAMES).map(({ type, game }) => ({ ...summarizeGame(type, game), deletesAt: deletesAt(game, since) })),
         // key figures, who beats whom, records and when the club plays
         kpis: clubKpis({ finishedByType, allGames, members, zone: zoneOf(club) }),
         headToHead: headToHead(finishedByType, new Set(members.map(player => String(player._id)))),
