@@ -30,7 +30,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "@uiw/react-json-view": "^2.0.0-alpha.46",
     "bootstrap": "^5.3.9",
     "country-flag-icons": "1.6.20",
@@ -45,13 +45,13 @@
     "react-router-dom": "^7.18.7",
     "react-spinners": "^0.17.1",
     "recharts": "^3.11.3",
-    "sass": "^1.108.2"
+    "sass": "^1.109.0"
   },
   "devDependencies": {
-    "@babel/parser": "^7.29.17",
-    "@babel/traverse": "^7.29.17",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@babel/parser": "^7.29.19",
+    "@babel/traverse": "^7.29.18",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
@@ -61,7 +61,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "jsdom": "^27.4.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^3.2.7"
   }
 }
