@@ -34,13 +34,20 @@ export const KpiRing = ({ label, part, whole, color, detail }) => {
     );
 };
 
+const heroSize = (value) => {
+    const text = String(value ?? '');
+    if (/\p{L}{3,}/u.test(text)) return 'is-word';
+    return text.length > 6 ? 'is-long' : '';
+};
+
 /**
  * One headline number, like an average.
  */
 export const KpiHero = ({ label, value, detail, color }) => (
     <div className="kpi-hero" style={{ '--kpi-color': color }}>
-        {/* a long figure ("132 / 145") a size smaller on a phone, so it stays on one line */}
-        <span className={`kpi-hero-value ${String(value ?? '').length > 6 ? 'is-long' : ''}`}>{value == null ? '–' : <FigureValue value={value} />}</span>
+        {/* a long figure ("132 / 145") a size smaller on a phone, so it stays on one line;
+            words ("Yesterday", "3 days ago") smaller still, and they may wrap */}
+        <span className={`kpi-hero-value ${heroSize(value)}`}>{value == null ? '–' : <FigureValue value={value} />}</span>
         <span className="kpi-label">{label}</span>
         {detail && <span className="kpi-detail">{detail}</span>}
     </div>

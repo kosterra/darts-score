@@ -301,6 +301,9 @@
     .player-pick-name { grid-column: 2; align-self: end; }
     .player-pick-detail { grid-column: 2; align-self: start; }
 
+    // the guest's line says what a guest is: on two lines rather than cut off
+    &.is-guest .player-pick-detail { white-space: normal; }
+
     // the order on the picture's corner
     .player-pick-number {
       top: 0.2rem;

@@ -225,8 +225,9 @@ const UpNextWidget = ({ widget, runningGames = [], players }) => {
                         <span className="d-flex flex-column min-w-0 flex-grow-1">
                             <span className="text-default fw-semibold">{item.title}</span>
                             {item.detail && <span className="text-faint fs-8">{item.detail}</span>}
-                            {item.deletes && <span className="up-next-deletes fs-8"><i className="pi pi-clock" aria-hidden="true" />{item.deletes}</span>}
                         </span>
+                        {/* when it goes on its own: a line of its own under the entry, so it does not wrap beside the button */}
+                        {item.deletes && <span className="up-next-deletes fs-8"><i className="pi pi-clock" aria-hidden="true" />{item.deletes}</span>}
                         <span className="d-flex flex-wrap align-items-center gap-1 flex-shrink-0">{item.actions}</span>
                     </li>
                 ))}

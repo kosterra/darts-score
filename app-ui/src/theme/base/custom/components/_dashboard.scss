@@ -970,11 +970,6 @@
   &:hover .p-avatar, &:focus-visible .p-avatar { box-shadow: 0 0 0 2px $primaryColor; }
 }
 
-.dashboard-header-nickname {
-  font-weight: $weight-semibold;
-  color: var(--text-default);
-}
-
 // Your training: better than in games in green, the averages of the last trainings as bars
 .training-widget-gap.is-up { color: $accentGreen; }
 
@@ -1768,12 +1763,14 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
 // a favourite, or what waits with one action, on a phone: the button beside the text, not on a
 // line of its own (with two actions, as coming to a club night or not, they still go under it)
 @media (max-width: 575.98px) {
-  .favourite,
-  .up-next:not(:has(.p-button + .p-button)) {
+  .favourite {
     flex-wrap: nowrap;
 
     > .flex-grow-1 { flex: 1 1 0; }
   }
+
+  // what waits: still wrapping, for the line saying when it goes on its own
+  .up-next:not(:has(.p-button + .p-button)) > .flex-grow-1 { flex: 1 1 0; }
 }
 
 // a favourite on a phone: Play and Train as round icons, so the opponents' names keep their room
@@ -1913,12 +1910,23 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
   tbody td:last-child { border-radius: 0 $radius-md $radius-md 0; }
 }
 
-// when an unfinished game or training goes on its own: soft orange, as a running game's status
+// when an unfinished game or training goes on its own: soft orange, as a running game's status; a line
+// of its own under the title, lined up with it; after the buttons, so they stay beside the title (on a
+// phone two buttons go under the text anyway: there it comes before them)
 .up-next-deletes {
-    display: inline-flex;
-    align-items: center;
+    flex: 1 0 100%;
+    padding-left: calc(2.25rem + 0.85rem);
+    margin-top: -0.4rem;
+    display: flex;
+    align-items: baseline;
     gap: 0.3rem;
     color: $labelOrange;
 
-    .pi { font-size: 0.85em; }
+    order: 1;
+
+    @media (max-width: 575.98px) {
+        .up-next:has(.p-button + .p-button) > & { order: 0; }
+    }
+
+    .pi { font-size: 0.85em; flex-shrink: 0; }
 }

@@ -19,6 +19,9 @@ const CHANGELOG = [
             t('Fix: in Bob\'s 27, Random checkouts and the Checkout ladder the tile Darts counts the darts thrown in the visit (2 / 3 after two), not the one to come.'),
             t('Fix: Club records show the full name of who set a record, the date under it; in a small widget the icon makes room.'),
             t('Fix: X01 against the bot in Your favourites has the same button as the favourites above it, grey as a suggestion that is always there.'),
+            t('Fix: the dashboard greets you by your nickname in the club, the name everyone there knows you by.'),
+            t('Fix: Last training in the statistics of a player no longer runs out of its column on a phone: a word like Yesterday is a size smaller and may wrap.'),
+            t('Fix: the X01 setup shows 1 set under Sets for a game of legs only instead of an empty field, and on a phone the guest card shows its whole line.'),
         ],
     },
     {

@@ -34,7 +34,7 @@ const greeting = (name, hour = new Date().getHours()) => {
  */
 const Dashboard = () => {
     const { activeClub, user, setUser, isGlobalAdmin } = useAuth();
-    // who the user plays as in the club: their picture and nickname on top
+    // who the user plays as in the club: their picture on top, greeted by their nickname (the name everyone in the club knows)
     const myPlayers = useMyPlayers(!isGlobalAdmin);
     const me = playerInClub(myPlayers, activeClub?.id);
     const [preferences] = useGamePreferences();
@@ -97,9 +97,8 @@ const Dashboard = () => {
                             />
                         </Link>}
                     <div className="d-flex flex-column gap-1 min-w-0">
-                        <h1 className="fs-2 fw-semibold text-default m-0 text-break">{greeting(user?.firstname ?? '')}</h1>
+                        <h1 className="fs-2 fw-semibold text-default m-0 text-break">{greeting(me?.nickname || user?.firstname || '')}</h1>
                         <span className="text-subtle">
-                            {me?.nickname && <><span className="dashboard-header-nickname">{me.nickname}</span>{' · '}</>}
                             {t('Your dashboard in {{club}}', { club: activeClub?.name ?? '' })}{' · '}<Link to="/club">{t('My club')}</Link>
                         </span>
                     </div>

@@ -22,6 +22,9 @@ const SetsLegsConfig = (props) => {
         ftSetsNumberOptions,
         boSetsNumberOptions
     } = SetsLegsConfigOptions;
+    // Best of offers one set too: a game of legs only (Best of 3 legs) has one set, and the field
+    // shows it rather than standing empty
+    const bestOfSets = [ftSetsNumberOptions.values[0], ...boSetsNumberOptions.values];
 
     return (
         // no container of its own: the boxes line up with the other boxes of the setup; in each box the
@@ -47,7 +50,7 @@ const SetsLegsConfig = (props) => {
                                 value={numberOfSetsOption}
                                 onChange={(e) => onSetsLegsChange('numberOfSets', e.value)}
                                 disabled={locked.numberOfSets}
-                                options={setModeOption === 'First to' ? ftSetsNumberOptions.values : boSetsNumberOptions.values}
+                                options={setModeOption === 'First to' ? ftSetsNumberOptions.values : bestOfSets}
                                 optionLabel="name"
                                 placeholder={t('Number of sets')}
                                 className="w-100"
