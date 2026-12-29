@@ -76,7 +76,7 @@ const Dashboard = () => {
         layoutSave.change(layout, options);
     };
     const startArranging = () => {
-        setDraft(toLayout(arranged?.length ? arranged : stored, PERSONAL_DEFAULT_LAYOUT).map(({ id, size }) => ({ id, size })));
+        setDraft(toLayout(arranged?.length ? arranged : stored, PERSONAL_DEFAULT_LAYOUT).map(({ id, size, title }) => ({ id, size, ...(title && { title }) })));
         setEditing(true);
     };
     // done: what still waits is saved now

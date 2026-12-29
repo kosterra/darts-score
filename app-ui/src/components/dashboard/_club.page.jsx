@@ -91,7 +91,7 @@ const ClubPage = () => {
 
     const startEditing = () => {
         setEditing(true);
-        setDraft(toLayout(clubLayout).map(({ id, size }) => ({ id, size })));
+        setDraft(toLayout(clubLayout).map(({ id, size, title }) => ({ id, size, ...(title && { title }) })));
     };
 
     // each move, width, widget removed or added: shown at once and saved

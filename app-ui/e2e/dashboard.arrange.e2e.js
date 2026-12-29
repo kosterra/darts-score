@@ -56,6 +56,11 @@ test('a widget dragged in from the panel lands where it is let go; a section add
     await title.fill('Mein Training');
     await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.locator('.dashboard-section .fold-section-title > span').first()).toHaveText('Mein Training');
+    // arranging again keeps the title typed for it
+    await page.getByRole('button', { name: 'Arrange' }).click();
+    await expect(page.getByLabel('Name of the section')).toHaveValue('Mein Training');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('.dashboard-section .fold-section-title > span').first()).toHaveText('Mein Training');
 });
 
 test('the panel filters the widgets by whose they are; Add puts one on the dashboard', async ({ page }) => {
