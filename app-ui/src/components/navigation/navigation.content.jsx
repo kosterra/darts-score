@@ -3,15 +3,12 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar } from 'primereact/avatar';
 import { Menu } from 'primereact/menu';
 import { Ripple } from 'primereact/ripple';
-import { MdDashboard, MdSportsCricket } from "react-icons/md";
-import { FaScaleBalanced, FaBullseye, FaChartLine, FaMedal, FaTrophy, FaUserPen, FaShieldHalved, FaChevronDown, FaChartSimple, FaRobot, FaRightFromBracket, FaPeopleGroup, FaUserGroup, FaBell, FaBug, FaUserGear, FaBolt, FaUserClock, FaChartColumn, FaSitemap, FaStar, FaListOl, FaCalendarDays, FaGaugeHigh, FaDatabase, FaRankingStar } from "react-icons/fa6";
-import { BiTargetLock } from "react-icons/bi";
-import { PiClockCountdownBold, PiClockClockwiseBold } from "react-icons/pi";
-import { GiDart, GiDiceTarget, GiStairsGoal } from "react-icons/gi";
+import { MdDashboard } from "react-icons/md";
+import { FaScaleBalanced, FaChartLine, FaMedal, FaTrophy, FaUserPen, FaShieldHalved, FaChevronDown, FaChartSimple, FaRobot, FaRightFromBracket, FaPeopleGroup, FaUserGroup, FaBell, FaBug, FaUserGear, FaBolt, FaUserClock, FaChartColumn, FaStar, FaCalendarDays, FaGaugeHigh, FaDatabase, FaRankingStar } from "react-icons/fa6";
+import { GiDart } from "react-icons/gi";
 import { BsPersonFillCheck } from "react-icons/bs";
 
 import { useAuth } from '../../utils/auth.context';
-import { isEnabled, RULES_KINDS } from '../../rules/club.rules';
 import { ROLE_LABELS } from '../../services/user.service';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
 import { useMyPlayers, playerInClub } from '../../utils/use.my.players';
@@ -19,8 +16,8 @@ import ClubLogo from '../elements/club.logo';
 import AdminService from '../../services/admin.service';
 import { ALERTS_CHANGED } from '../admin/alert.events';
 import IntegrityService, { FAIR_PLAY_CHANGED } from '../../services/integrity.service';
-import NotificationService, { NOTIFICATIONS_CHANGED } from '../../services/notification.service';
 import { t } from '../../utils/i18n';
+import { playMenu, useUnreadNotifications } from './navigation.items';
 import { yearInDartsSeason } from '../../utils/year.in.darts';
 import { LOGO } from '../../utils/logo';
 
@@ -72,28 +69,6 @@ const useFairPlay = (enabled, all, clubId) => {
     return enabled ? summary : null;
 };
 
-/**
- * How many notifications the user has not read, for the bell. Follows page
- * changes, the notifications page and a minute's timer.
- */
-const useUnreadNotifications = () => {
-    const { pathname } = useLocation();
-    const [unread, setUnread] = useState(0);
-
-    useEffect(() => {
-        const load = () => NotificationService.loadUnread().then(result => setUnread(result.unread ?? 0)).catch(() => {});
-        load();
-        const timer = setInterval(load, 60 * 1000);
-        window.addEventListener(NOTIFICATIONS_CHANGED, load);
-        return () => {
-            clearInterval(timer);
-            window.removeEventListener(NOTIFICATIONS_CHANGED, load);
-        };
-    }, [pathname]);
-
-    return unread;
-};
-
 const countText = (count) => count > 99 ? '99+' : count;
 
 /**
@@ -114,12 +89,7 @@ const useSections = () => {
     // the user's own statistics in this club, one click away
     const myPlayer = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
 
-    const games = [
-        { game: 'x01', label: t('X01'), icon: FaBullseye, to: '/x01', end: true },
-        { game: 'cricket', label: t('Cricket'), icon: MdSportsCricket, to: '/cricket', end: true },
-        { game: 'elimination', label: t('Elimination'), icon: BiTargetLock, to: '/elimination', end: true },
-        { game: 'clock', label: t('Around the Clock'), icon: PiClockClockwiseBold, to: '/clock', end: true },
-    ].filter(item => isEnabled(item.game, activeClub?.gameRules));
+    const play = playMenu(activeClub);
     const sections = [
         // one's own: the dashboard and the statistics
         {
@@ -140,26 +110,16 @@ const useSections = () => {
             items: [
                 {
                     label: t('Play a game'), icon: GiDart, tour: 'play',
-                    children: [
-                        ...games,
-                        ...(RULES_KINDS.some(kind => isEnabled(kind, activeClub?.gameRules)) ? [{ label: t('More games'), icon: GiDiceTarget, to: '/play' }] : []),
-                    ],
+                    children: play.games,
                 },
                 {
                     label: t('Training'), icon: FaRobot,
-                    children: [
-                        { label: t('X01 against the bot'), icon: FaRobot, to: '/training/x01' },
-                        { label: t('Around the Clock'), icon: PiClockCountdownBold, to: '/training/atc' },
-                        { label: t('More trainings'), icon: GiStairsGoal, to: '/training/more' },
-                    ],
+                    children: play.training,
                 },
                 // what the club plays for: the tournaments and the leagues (their dates are in the club's calendar)
                 {
                     label: t('Competitions'), icon: FaRankingStar,
-                    children: [
-                        { label: t('Tournaments'), icon: FaSitemap, to: '/tournaments' },
-                        { label: t('Leagues'), icon: FaListOl, to: '/leagues' },
-                    ],
+                    children: play.competitions,
                 },
             ],
         },

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Sidebar } from 'primereact/sidebar';
-import { FaBars, FaAnglesLeft, FaAnglesRight } from "react-icons/fa6";
+import { FaAnglesLeft, FaAnglesRight } from "react-icons/fa6";
 
 import NavigationContent from './navigation.content';
+import TabBar from './tab.bar';
 import { t } from '../../utils/i18n';
 
 const COLLAPSED_KEY = 'darts-score.navigationCollapsed';
@@ -23,8 +24,8 @@ const readCollapsed = () => {
 
 /**
  * App navigation: a rail on the left from tablet size up, which expands from
- * icons to the full menu, and a PrimeReact drawer opened from the bottom bar
- * on phones.
+ * icons to the full menu, and on phones the tab bar at the bottom, whose More
+ * opens the full menu in a drawer.
  */
 const AppNavigation = () => {
     const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -55,12 +56,8 @@ const AppNavigation = () => {
                 </button>
             </aside>
 
-            <div className="app-navigation-bar d-md-none">
-                <button type="button" className="nav-bar-button" data-tour="menu" onClick={() => setDrawerOpen(true)} aria-label={t('Open the menu')}>
-                    <FaBars aria-hidden="true" />
-                    <span>{t('Menu')}</span>
-                </button>
-            </div>
+            {/* on a phone: the tab bar, More opens the whole menu */}
+            <TabBar onMore={() => setDrawerOpen(true)} />
             <Sidebar
                 visible={drawerOpen}
                 onHide={() => setDrawerOpen(false)}

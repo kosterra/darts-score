@@ -1,5 +1,7 @@
 import { Avatar } from 'primereact/avatar';
 
+import usePlaying from '../../../utils/use.playing';
+
 import { PLAYER_COLORS } from '../../stats/charts/chart.theme';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { heldBy, useClubShame } from '../../badges/hall.of.shame.data';
@@ -26,6 +28,8 @@ import { t } from '../../../utils/i18n';
  * (Golf's hole), shown clearly above the players.
  */
 const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [], actions = null }) => {
+    // while it is played the tab bar of a phone steps aside
+    usePlaying();
     // the shame badges each player holds in the club, shown small next to the tags:
     // only those this game or training is about (got or washed off in it)
     const shame = useClubShame();

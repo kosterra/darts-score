@@ -1271,8 +1271,8 @@
     .rules-danger-dock {
         position: fixed;
         right: 0.5rem;
-        // right on the menu bar (3.75rem and the safe area), as the start of a setup: nothing of the page shows between
-        bottom: calc(3.75rem + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)));
+        // right on the tab bar (--tab-bar: 3.75rem, 0 while it steps aside in a game) and the safe area
+        bottom: calc(var(--tab-bar, 3.75rem) + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)));
         left: 0.5rem;
         z-index: 899;
         border-radius: $radius-md;

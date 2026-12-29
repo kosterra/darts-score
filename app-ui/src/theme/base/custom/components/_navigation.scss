@@ -32,39 +32,122 @@ $navRailWidth: 4.75rem;
     padding: 0.5rem 1rem calc(0.5rem + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)));
     background: $sidebarContainerBg;
     box-shadow: 0 -0.5rem 1.5rem -1rem shadow(0.8);
+}
 
-    // the way to the menu on a phone: quiet like the other icon buttons, big enough for a thumb
-    .nav-bar-button {
-        display: inline-flex;
+// the tab bar of a phone: five equal tabs, the icon over its word; the active one green
+.tab-bar {
+    justify-content: space-around;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+
+    .tab-bar-item {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 2.75rem;
+        display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 0.6rem;
-        min-width: 8rem;
-        height: 2.75rem;
-        padding: 0 1.25rem;
+        gap: 0.1rem;
+        padding: 0;
         border: 0;
-        border-radius: $radius-pill;
+        border-radius: $radius-md;
         background: transparent;
         color: $textSubtleColor;
         font-family: $fontFamily;
-        font-size: $text-md;
-        font-weight: $weight-semibold;
+        text-decoration: none;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
         transition: background-color 0.15s, color 0.15s;
 
-        svg {
-            width: 1.1rem;
-            height: 1.1rem;
-        }
+        &:hover, &:focus-visible { outline: none; background: $surfaceHighColor; color: $textDefaultColor; }
+        &.is-active { color: $primaryColor; }
+    }
 
-        &:hover,
-        &:active,
-        &:focus-visible {
-            outline: none;
-            background: $surfaceHighColor;
-            color: $textDefaultColor;
-        }
+    .tab-bar-icon {
+        position: relative;
+        display: inline-flex;
+
+        svg { width: 1.2rem; height: 1.2rem; }
+    }
+
+    .tab-bar-badge {
+        position: absolute;
+        top: -0.45rem;
+        left: 0.85rem;
+        margin: 0;
+    }
+
+    .tab-bar-label {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: $text-xs;
+        font-weight: $weight-semibold;
+        line-height: 1.2;
+    }
+}
+
+// while a game or a training is played the tab bar steps aside: the board and the keypad get the
+// height, the bars floating at the bottom go down to the edge (--tab-bar)
+@media (max-width: 767.98px) {
+    html.is-playing {
+        --tab-bar: 0px;
+
+        .app-navigation-bar { display: none; }
+    }
+}
+
+// the choices behind Play and Train: a sheet from below, rows to tap
+.tab-sheet-drawer.p-sidebar {
+    height: auto;
+    max-height: 80vh;
+    border: 0;
+    border-radius: $radius-lg $radius-lg 0 0;
+    background: $sidebarContainerBg;
+}
+
+.tab-sheet {
+    padding: $space-4 $space-4 calc(#{$space-4} + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+
+    .tab-sheet-title {
+        margin: 0 0 $space-3;
+        color: $textDefaultColor;
+        font-size: $text-lg;
+        font-weight: $weight-semibold;
+        @include accent-title();
+    }
+
+    .tab-sheet-group + .tab-sheet-group { margin-top: $space-4; }
+    .tab-sheet-group-title { margin-bottom: $space-2; }
+
+    .tab-sheet-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: $space-2;
+
+        // the last one alone on its row takes the whole row (More trainings)
+        > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    }
+
+    .tab-sheet-item {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 3rem;
+        padding: 0.6rem 0.75rem;
+        border-radius: $radius-md;
+        background: ink(0.05);
+        color: $textDefaultColor;
+        font-size: $text-md;
+        font-weight: $weight-semibold;
+        text-decoration: none;
+
+        svg { flex-shrink: 0; width: 1.1rem; height: 1.1rem; color: $primaryColor; }
+        &:hover, &:focus-visible { outline: none; background: ink(0.1); }
+        &.active { box-shadow: inset 0 0 0 1px with-alpha($primaryColor, 0.6); }
     }
 }
 

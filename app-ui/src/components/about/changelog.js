@@ -15,6 +15,7 @@ const CHANGELOG = [
             t('Weekly goals and the goals of a club: up to five instead of three, e.g. three trainings and the days you play.'),
             t('The coach talks to you, on the dashboard and after a training: a coach with a cap and a whistle, his advice in a speech bubble with what to do and the exercise, and he smiles when it is working; under each point of Also noticed a short line says what stands out.'),
             t('Your training on the dashboard: Train is the green main button.'),
+            t('On a phone the menu button at the bottom is a tab bar: Home, Play and Train (their choices in a sheet, Train with the two trainings you train most), your club, and More for the whole menu, with the count of unread notifications. While you play or train it steps aside, so the board and the keypad get the room.'),
             t('A player\'s statistics on a phone: the picture small beside the name, the shirt and the darts smaller, so the figures start sooner.'),
             t('On a wide screen the menu shows its words from the start; the arrow on its edge still folds it to icons, and it stays as you leave it.'),
             t('Faint text (dates, hints, labels) is easier to read: a little lighter in the dark themes and a little darker in the light one, also on highlighted rows and in charts.'),
