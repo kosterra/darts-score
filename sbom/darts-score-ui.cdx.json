@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:8330e8b6-6e84-4b08-a8f7-c07b7cddfb35",
+  "serialNumber": "urn:uuid:fabe68d5-45b8-48ad-bf43-37e1eddd37f4",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-29T21:26:54.634Z",
+    "timestamp": "2026-12-29T21:57:29.918Z",
     "tools": [
       {
         "vendor": "Legmate security review",
