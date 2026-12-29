@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: '2026.12.6',
         changes: [
+            t('After a training the goals it counts for are named once, each as a tag with how far it is now ("Bob\'s 27: 3 times · 1/3").'),
             t('The link above a page goes back to where you came from and is named after it: a game opened from a player says "‹ Anna", the club\'s year opened from the dashboard "‹ Dashboard"; opened from a link it leads to the list as before. Now also above club nights, the years in darts, the tournament and league editors and the game setups; a league match leads up to its league, your own statistics to the dashboard. The link is easier to tap on a phone.'),
             t('Club in numbers and a player\'s figures show every figure at once on a desktop (All figures only on a phone or tablet); widgets side by side on a dashboard are always as tall as each other.'),
             t('Arranging a dashboard is easier: a panel at the bottom lists what can be added, filtered by yours or the club\'s and with a search; on a wide screen you drag a widget from it straight to its place, Add puts it at the top of what you see. Sections group the widgets: add one from the panel and type its name in its heading (any name, as many as you like); everyone can fold a section away, and it stays so on their device. My club has sections from the start until its admins arrange it.'),
