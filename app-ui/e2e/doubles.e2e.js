@@ -26,11 +26,12 @@ test('a doubles game: set up in teams, the team\'s score shared', async ({ page,
     await page.waitForLoadState('networkidle');
     while (await picker.locator('.player-pick-card.is-chosen').count()) await picker.locator('.player-pick-card.is-chosen').first().click();
 
-    // doubles are offered from the third player on, and say how many are missing
-    for (const name of ['Anna', 'Ben']) await picker.locator('.player-pick-card', { hasText: name }).click();
+    // doubles are offered once four players are chosen; with one fewer they say how many are missing
+    for (const name of ['Anna', 'Ben', 'Cleo']) await picker.locator('.player-pick-card', { hasText: name }).click();
     await expect(page.getByRole('button', { name: 'Doubles', exact: true })).toHaveCount(0);
-    await picker.locator('.player-pick-card', { hasText: 'Cleo' }).click();
+    await picker.locator('.player-pick-card', { hasText: 'Dario' }).click();
     await page.getByRole('button', { name: 'Doubles', exact: true }).click();
+    await picker.locator('.player-pick-card', { hasText: 'Dario' }).click();
     await expect(page.getByText('Doubles are played by four players: choose 1 more')).toBeVisible();
     await expect(page.getByText('Doubles need four players')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start game', exact: true })).toBeDisabled();
