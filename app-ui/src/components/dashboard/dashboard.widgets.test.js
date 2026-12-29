@@ -5,13 +5,13 @@ import { normalizeGamePreferences } from '../../rules/club.rules';
 describe('the dashboards', () => {
     it('keep the personal widgets to one\'s own Dashboard', () => {
         const personal = DASHBOARD_WIDGETS.filter(widget => widget.personal).map(widget => widget.id);
-        expect(personal).toEqual(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'practiceGoals']);
+        expect(personal).toEqual(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'practiceGoals']);
         expect(CLUB_WIDGETS.some(widget => widget.personal)).toBe(false);
         expect(DEFAULT_LAYOUT.some(item => personal.includes(item.id))).toBe(false);
     });
 
     it('say whether a widget shows only yours or the whole club', () => {
-        expect(DASHBOARD_WIDGETS.filter(widget => scopeOf(widget) === 'you').map(widget => widget.id)).toEqual(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'practiceGoals', 'me']);
+        expect(DASHBOARD_WIDGETS.filter(widget => scopeOf(widget) === 'you').map(widget => widget.id)).toEqual(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'practiceGoals', 'me']);
         expect(scopeOf({ id: 'records' })).toBe('club');
     });
 

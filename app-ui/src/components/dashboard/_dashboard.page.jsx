@@ -60,7 +60,7 @@ const Dashboard = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const stored = preferences.dashboard;
     // without a player in the club, You and Your training show nothing: no hole for them
-    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach', 'myGames', 'myTrainings'] };
+    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm'] };
     const layoutShown = arranged?.length ? arranged : stored;
     const allWidgets = resolveLayout(layoutShown, layoutOptions);
     // every widget is shown, with its own words while it has nothing to show yet
@@ -125,7 +125,7 @@ const Dashboard = () => {
                 <div className="dashboard-edit-bar" role="region" aria-label={t('Arranging your dashboard')}>
                     <div className="d-flex flex-column gap-1 min-w-0">
                         <span className="text-default fw-semibold">{t('Arranging your dashboard')}</span>
-                        <span className="text-faint fs-8">{t('Only you see it, on every device, and it is saved as you go. Drag the widgets by their bar, choose their width, remove them or add more below.')}</span>
+                        <span className="text-faint fs-8">{t('Only you see it, on every device, and it is saved as you go. Drag the widgets by their bar, choose their width or remove them; add widgets and sections from the panel at the bottom.')}</span>
                         {!draft.length && <span className="text-danger fs-8">{t('Add at least one widget.')}</span>}
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2">

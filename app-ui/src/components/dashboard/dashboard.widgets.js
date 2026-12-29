@@ -76,6 +76,9 @@ export const DASHBOARD_WIDGETS = [
     // the user's own weekly goals, in all their clubs (see components/goals)
     { id: 'myGames', title: t('My recent games'), description: t('Your latest finished games in the club, with the way to their statistics'), kind: 'myGames', size: 'L', personal: true },
     { id: 'myTrainings', title: t('My recent trainings'), description: t('Your latest trainings in the club with the result, your places on the club\'s podium and the darts'), kind: 'myTrainings', size: 'L', personal: true },
+    { id: 'myHeadToHead', title: t('Your head to head'), description: t('Whom you played most and least in the club, your best record and your toughest opponent'), kind: 'myHeadToHead', size: 'M', personal: true },
+    { id: 'myRating', title: t('Your club rating'), description: t('Your club rating over time, with whom you won and lost points lately'), kind: 'myRating', size: 'M', personal: true },
+    { id: 'myForm', title: t('Your form'), description: t('Your last X01 games against the ones before: average, checkouts and more, what got better'), kind: 'myForm', size: 'M', personal: true },
     { id: 'practiceGoals', title: t('Your goals this week'), description: t('Your goals for the week: trainings, scores and games, in all your clubs'), kind: 'practiceGoals', size: 'S', personal: true },
     { id: 'me', title: t('You'), description: t('Each player\'s own level, X01 average and form, with the way to their statistics'), kind: 'me', size: 'S' },
     { id: 'totals', title: t('Club in numbers'), description: t('Key figures: games, averages, checkouts and club bests'), kind: 'totals', size: 'F' },
@@ -107,9 +110,11 @@ export const DASHBOARD_WIDGETS = [
 
 /**
  * The sections of a dashboard: a heading stored in the layout as an item of
- * its own ({ id: 'sectionTraining', size: 'F' }), over the widgets that
- * follow it up to the next one. The names are fixed, so every member sees
- * them in their language; each at most once on a dashboard.
+ * its own ({ id: 'section…', size: 'F', title }), over the widgets that
+ * follow it up to the next one. The title is what whoever arranged it typed,
+ * shown as typed; these named ones (My club's default, and the sections made
+ * before titles could be typed) show their name in each language until it is
+ * changed, and are offered as names for a new one.
  */
 export const DASHBOARD_SECTIONS = [
     { id: 'sectionNow', title: t('Now') },
@@ -120,14 +125,27 @@ export const DASHBOARD_SECTIONS = [
     { id: 'sectionLeaderboards', title: t('Leaderboards') },
     { id: 'sectionCompetitions', title: t('Competitions') },
 ].map(section => ({ ...section, kind: 'section', section: true, size: 'F' }));
-export const isSection = (item) => Boolean(item?.id?.startsWith('section') && DASHBOARD_SECTIONS.some(section => section.id === item.id));
+const SECTION_ID = /^section[A-Za-z0-9]{1,33}$/;
+export const isSection = (item) => typeof item?.id === 'string' && SECTION_ID.test(item.id);
+export const SECTION_TITLE_MAX = 40;
+// a section's title as stored: one line, at most SECTION_TITLE_MAX characters ('' for none)
+// eslint-disable-next-line no-control-regex
+export const cleanSectionTitle = (value) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SECTION_TITLE_MAX) : '');
+// a new section: an id of its own (several on a dashboard), its title typed after
+export const newSection = (title = '') => ({ id: `section${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, size: 'F', title: cleanSectionTitle(title) });
+// a section as a widget: its typed title, else its name, else "Section"
+const sectionOf = (item) => {
+    const named = DASHBOARD_SECTIONS.find(section => section.id === item.id);
+    const typed = cleanSectionTitle(item.title);
+    return { id: item.id, kind: 'section', section: true, size: 'F', typed, title: typed || named?.title || t('Section') };
+};
 
 /**
  * What a widget shows, always of the club chosen at the top: 'you' only the
  * user's own games, trainings and requests there, 'club' the whole club.
  * No widget looks at several clubs at once.
  */
-const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'practiceGoals', 'me']);
+const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'practiceGoals', 'me']);
 export const scopeOf = (widget) => (OWN.has(widget.id) ? 'you' : 'club');
 export const SCOPES = {
     you: { label: t('Yours'), hint: t('Only your own games, trainings and requests in this club') },
@@ -137,7 +155,7 @@ export const SCOPES = {
 // the widgets a club can show on My club (the personal ones only on one's own Dashboard)
 export const CLUB_WIDGETS = DASHBOARD_WIDGETS.filter(widget => !widget.personal);
 
-const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id) ?? DASHBOARD_SECTIONS.find(section => section.id === id);
+const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id) ?? (isSection({ id }) ? sectionOf({ id }) : undefined);
 // My club until its admins arrange it: in sections, each in rows that fill on a desktop
 export const DEFAULT_LAYOUT = [
     { id: 'sectionClub', size: 'F' },
@@ -196,7 +214,7 @@ export const toLayout = (stored, fallback = DEFAULT_LAYOUT) => {
 export const resolveLayout = (stored, { shameBadges = true, fallback = DEFAULT_LAYOUT, without = [], fill = true } = {}) => {
     const widgets = toLayout(stored, fallback)
         .map(item => {
-            const widget = widgetOf(item.id);
+            const widget = isSection(item) ? sectionOf(item) : widgetOf(item.id);
             if (!widget) return null;
             const size = widget.section ? 'F' : WIDGET_SIZES.some(entry => entry.value === item.size) ? item.size : widget.size;
             return { ...widget, size, cols: colsOf(size) };

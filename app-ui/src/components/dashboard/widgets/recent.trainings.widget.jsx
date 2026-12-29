@@ -12,7 +12,7 @@ import { trainingIcon, trainingTitle } from '../../admin/kind.titles';
 import { chosenLabels, trainingOf } from '../../../rules/trainings';
 import { hardestTargets, targetLabel } from '../../../utils/atc.darts';
 import { formatTrainingTime } from '../../../utils/training.time';
-import { dayLabel } from './timeline.widget';
+import { dayLabel } from './day.label';
 import { t, tn } from '../../../utils/i18n';
 
 const MEDALS = ['gold', 'silver', 'bronze'];

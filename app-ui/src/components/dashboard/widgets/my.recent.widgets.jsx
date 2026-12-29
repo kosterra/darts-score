@@ -2,18 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Panel } from 'primereact/panel';
 
 import StatsService from '../../../services/stats.service';
-import { useAuth } from '../../../utils/auth.context';
-import { useMyPlayers, playerInClub } from '../../../utils/use.my.players';
+import { useMe } from './use.me';
 import { Lines } from '../../elements/skeletons';
 import TimelineWidget from './timeline.widget';
 import RecentTrainingsWidget from './recent.trainings.widget';
 import { t } from '../../../utils/i18n';
-
-// the user's player in the selected club (null: they do not play in it)
-const useMe = () => {
-    const { activeClub, isGlobalAdmin } = useAuth();
-    return playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
-};
 
 const Loading = ({ widget }) => <Panel header={widget.title} className="h-100 dashboard-widget"><Lines count={3} /></Panel>;
 

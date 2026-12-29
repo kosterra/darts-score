@@ -28,7 +28,7 @@ export default (mongoose) => {
       shameMinAge:          { type: Number, min: 6, max: 21, default: 16 },
       // The club's dashboard: the widgets in display order, each with its width
       // (S, M, L, F). Empty means the default set; the UI owns the list of widgets.
-      dashboardLayout: { type: [{ _id: false, id: String, size: String }], default: undefined },
+      dashboardLayout: { type: [{ _id: false, id: String, size: String, title: String }], default: undefined },
       // the widget ids clubs stored before widths could be chosen (moved to dashboardLayout)
       dashboardWidgets: { type: [String], default: undefined },
       // Who can become a member on their own: 'open' (anyone with an account joins at

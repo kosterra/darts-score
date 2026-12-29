@@ -21,7 +21,7 @@ const TILES = [
  * with the games together and the score of wins, and the way to the
  * comparison of the two, in the game they play most.
  */
-const HeadToHeadPanel = ({ player }) => {
+const HeadToHeadPanel = ({ player, title = t('Head to head') }) => {
     const [data, setData] = useState(null);
 
     useEffect(() => {
@@ -32,7 +32,7 @@ const HeadToHeadPanel = ({ player }) => {
     const tiles = TILES.filter(tile => data?.[tile.key]);
 
     return (
-        <Panel header={t('Head to head')} className="h-100">
+        <Panel header={title} className="h-100 dashboard-widget">
             {!data
                 ? <Lines count={4} />
                 : tiles.length === 0

@@ -20,6 +20,7 @@ import ErrorBoundary from '../elements/error.boundary';
 import { finishedGames } from './finished.games';
 import RecentTrainingsWidget from './widgets/recent.trainings.widget';
 import { MyGamesWidget, MyTrainingsWidget } from './widgets/my.recent.widgets';
+import { MyFormWidget, MyHeadToHeadWidget, MyRatingWidget } from './widgets/my.stats.widgets';
 import { t } from '../../utils/i18n';
 
 /**
@@ -51,6 +52,9 @@ const WidgetContent = ({ widget, stats, players, shownIds }) => {
         case 'recentTrainings': return <RecentTrainingsWidget widget={widget} trainings={stats.recentTrainings ?? []} players={players} />;
         case 'myGames': return <MyGamesWidget widget={widget} />;
         case 'myTrainings': return <MyTrainingsWidget widget={widget} />;
+        case 'myHeadToHead': return <MyHeadToHeadWidget widget={widget} />;
+        case 'myRating': return <MyRatingWidget widget={widget} />;
+        case 'myForm': return <MyFormWidget widget={widget} />;
         case 'leaderboard': return <LeaderboardWidget widget={widget} entries={stats.leaderboards[widget.board]} players={players} />;
         default: return null;
     }

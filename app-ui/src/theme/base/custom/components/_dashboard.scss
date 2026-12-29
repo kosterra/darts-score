@@ -556,26 +556,88 @@
     > * { height: 100%; }
 }
 
-// the widgets to add, as a list of cards
-.dashboard-available {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 0.6rem;
+// arranging: the dashboard across the whole width, the panel of what can be added at the bottom of the
+// window while the dashboard is in view (on a phone right above the tab bar)
+.dashboard-dock {
+    position: sticky;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    margin-top: $space-5;
+    padding: $space-3 $space-4;
+    border: 1px solid $borderDefaultColor;
+    border-radius: $radius-md;
+    background: $surfaceColor;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 767.98px) {
+    .dashboard-dock { bottom: calc(0.5rem + var(--tab-bar, 3.75rem) + env(safe-area-inset-bottom, 0px)); }
+}
+.dashboard-dock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2 $space-4;
+}
+.dashboard-dock-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+    padding: 0.25rem 0.4rem;
+    border: 0;
+    border-radius: $radius-sm;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    &:hover { background: ink(0.08); }
+    &:focus-visible { @include focus-ring; }
+}
+.dashboard-dock-search { flex: 0 1 14rem; min-width: 10rem; }
+.dashboard-dock-hint { flex: 1 1 14rem; }
+@media (max-width: 767.98px) {
+    .dashboard-dock-hint { display: none; }
+    .dashboard-dock-search { flex: 1 1 100%; }
 }
 
-.dashboard-available-item {
+// what can be added: a section, then the widgets, each dragged by its card or added with its button
+// the cards in one row that scrolls sideways, so the panel stays low
+.dashboard-add-list {
+    display: flex;
+    gap: $space-2;
+    margin-top: $space-3 !important;
+    padding-bottom: $space-2;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+
+    > .dashboard-add-item { flex: 0 0 16rem; scroll-snap-align: start; }
+}
+@media (max-width: 575.98px) {
+    .dashboard-add-list > .dashboard-add-item { flex-basis: 78%; }
+}
+.dashboard-add-item {
     display: flex;
     align-items: center;
     gap: $space-3;
-    padding: 0.65rem 0.75rem;
+    padding: 0.55rem 0.6rem 0.55rem 0.75rem;
     border-radius: $radius-md;
     background: var(--surface-raised);
 
-    // a long description wraps; the button keeps its whole label
-    > .p-button {
-        flex-shrink: 0;
-        white-space: nowrap;
+    &.is-draggable {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        &:hover { background: ink(0.08); }
     }
+    // the section: a heading, so it looks like one (the line of the section titles under it)
+    &.is-section { border-bottom: 2px solid ink(0.18); }
+
+    > .p-button { flex-shrink: 0; }
+}
+.dashboard-add-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 // Activity calendar: one square per day, greener the more games
@@ -1124,6 +1186,32 @@
 
 // while arranging, a section's tile: what the heading does, in place of a widget
 .dashboard-tile-section { padding: $space-3 $space-4; }
+
+// a section while arranging: its title typed in its bar, beside the handle
+.dashboard-tile.is-section .dashboard-tile-handle.is-icon { flex: 0 0 auto; }
+.dashboard-section-title-input.p-inputtext {
+    flex: 1 1 10rem;
+    min-width: 0;
+    font-weight: $weight-semibold;
+}
+
+// a widget just added stands out a moment
+.dashboard-tile.is-new { animation: dashboard-new 1.6s ease-out; }
+@keyframes dashboard-new {
+    0%, 40% { box-shadow: 0 0 0 3px ink(0.45); }
+    100% { box-shadow: 0 0 0 3px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-tile.is-new { animation: none; box-shadow: 0 0 0 3px ink(0.3); }
+}
+
+// nothing on the dashboard yet: a place to drop the first widget
+.dashboard-grid.is-empty {
+    min-height: 8rem;
+    margin: 0;
+    border: 2px dashed ink(0.18);
+    border-radius: $radius-md;
+}
 
 // while arranging: the widgets' places are measured from the grid
 .dashboard-grid {

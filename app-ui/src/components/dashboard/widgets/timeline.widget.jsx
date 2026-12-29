@@ -9,17 +9,9 @@ import GameTypeTag from '../../elements/game.type.tag';
 import { formatBesideType } from '../../../utils/game.format';
 import GameTypeIcon from '../../elements/game.type.icon';
 import { t } from '../../../utils/i18n';
+import { dayLabel } from './day.label';
 
 const INITIAL_GAMES = 8;
-
-// the heading of a day in a timeline: Today, Yesterday or its date
-export const dayLabel = (date) => {
-    const day = dayjs(date).startOf('day');
-    const today = dayjs().startOf('day');
-    if (day.isSame(today)) return t('Today');
-    if (day.isSame(today.subtract(1, 'day'))) return t('Yesterday');
-    return day.format('dddd, DD.MM.YYYY');
-};
 
 /**
  * The club's latest finished games as a timeline, grouped by day.

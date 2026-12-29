@@ -30,7 +30,7 @@ const signed = (value) => `${value > 0 ? '+' : ''}${new Intl.NumberFormat(locale
  * pause without games shows as a long stretch (not as one step); on a phone
  * it shows fewer dates.
  */
-const RatingTrendChart = ({ playerId }) => {
+const RatingTrendChart = ({ playerId, bare = false }) => {
     const [data, setData] = useState(null);
     const phone = useMediaQuery('(max-width: 575.98px)');
 
@@ -59,7 +59,7 @@ const RatingTrendChart = ({ playerId }) => {
     const red = readable(ACCENT.red);
 
     return (
-        <ChartCard title={t('Rating over time')} description={t('Everyone starts at 1000 (the dashed line). A win adds points, a defeat takes some away, more when the opponent is stronger. The first 5 games move it most.')} className="rating-trend-chart">
+        <ChartCard title={t('Rating over time')} description={t('Everyone starts at 1000 (the dashed line). A win adds points, a defeat takes some away, more when the opponent is stronger. The first 5 games move it most.')} className="rating-trend-chart" bare={bare}>
             {data === null
                 ? <Skeleton height="240px" />
                 : rows.length === 0

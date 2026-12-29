@@ -168,7 +168,7 @@ const ClubPage = () => {
                 <div className="dashboard-edit-bar" role="region" aria-label={t('Arranging My club')}>
                     <div className="d-flex flex-column gap-1 min-w-0">
                         <span className="text-default fw-semibold">{t('Arranging My club')}</span>
-                        <span className="text-faint fs-8">{t('Everyone in the club sees it, and it is saved as you go. Drag the widgets by their bar, choose their width, remove them or add more below.')}</span>
+                        <span className="text-faint fs-8">{t('Everyone in the club sees it, and it is saved as you go. Drag the widgets by their bar, choose their width or remove them; add widgets and sections from the panel at the bottom.')}</span>
                         {!draft.length && <span className="text-danger fs-8">{t('Add at least one widget.')}</span>}
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2">
