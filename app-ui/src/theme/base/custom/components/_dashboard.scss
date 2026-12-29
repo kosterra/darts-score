@@ -1769,15 +1769,18 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
     > .flex-grow-1 { flex: 1 1 0; }
   }
 
-  // what waits: still wrapping, for the line saying when it goes on its own
-  .up-next:not(:has(.p-button + .p-button)) > .flex-grow-1 { flex: 1 1 0; }
+  // what waits with one action: the button beside the text, in the middle of it
+  .up-next:not(:has(.p-button + .p-button)) {
+    flex-wrap: nowrap;
+
+    > .flex-grow-1 { flex: 1 1 0; }
+  }
 
   // what waits, compact: without the round icon the title and its line keep the width
   .up-next {
     padding: 0.6rem 0.75rem;
 
     > .up-next-icon { display: none; }
-    > .up-next-deletes { padding-left: 0; }
   }
 }
 
@@ -1918,23 +1921,14 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
   tbody td:last-child { border-radius: 0 $radius-md $radius-md 0; }
 }
 
-// when an unfinished game or training goes on its own: soft orange, as a running game's status; a line
-// of its own under the title, lined up with it; after the buttons, so they stay beside the title (on a
-// phone two buttons go under the text anyway: there it comes before them)
+// when an unfinished game or training goes on its own: soft orange, as a running game's status; the
+// last line of the text, so the buttons stand in the middle of the whole entry; a long text wraps
+// under itself, the clock beside its first line
 .up-next-deletes {
-    flex: 1 0 100%;
-    padding-left: calc(2.25rem + 0.85rem);
-    margin-top: -0.4rem;
     display: flex;
     align-items: baseline;
     gap: 0.3rem;
     color: $labelOrange;
-
-    order: 1;
-
-    @media (max-width: 575.98px) {
-        .up-next:has(.p-button + .p-button) > & { order: 0; }
-    }
 
     .pi { font-size: 0.85em; flex-shrink: 0; }
 }
