@@ -168,7 +168,7 @@ const UpNextWidget = ({ widget, runningGames = [], players }) => {
         items.push({
             key: `g-${game.id}`, icon: 'pi-play-circle',
             title: others.length ? t('{{game}} against {{names}}', { game: gameTitle(game.type), names: others.map(nameOf).join(', ') }) : gameTitle(game.type),
-            detail: t('Still running · started {{date}}', { date: formatDateTime(game.playedAt) }),
+            detail: t('Still running · started {{when}}', { when: relativeTime(game.playedAt) }),
             deletes: game.deletesAt ? deletedIn(game.deletesAt) : null,
             actions: <Button type="button" icon="pi pi-play" label={t('Go on')} size="small" onClick={() => navigate(playPath(game.type, game.id))} />,
         });

@@ -70,4 +70,12 @@
         color: $panelFooterTextColor;
         border-top: 0 none;
     }
+
+    // on a phone less padding inside: a panel's content gets 24px more of the narrow width
+    @media (max-width: 575.98px) {
+        .p-panel-header { padding: 0.9rem 0.9rem 0; }
+        .p-panel-content { padding: 0.9rem; }
+        &.p-panel-toggleable .p-panel-header { padding: 0.6rem 0.9rem; }
+        .p-panel-header + .p-toggleable-content > .p-panel-content { padding-top: 0.75rem; }
+    }
 }

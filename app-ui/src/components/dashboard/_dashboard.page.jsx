@@ -14,6 +14,8 @@ import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils
 import { DASHBOARD_WIDGETS, PERSONAL_DEFAULT_LAYOUT, resolveLayout, toLayout } from './dashboard.widgets';
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
+import { emptyWidgetIds } from './empty.widgets';
+import EmptyWidgetsNote from './empty.widgets.note';
 import { t } from '../../utils/i18n';
 import FirstSteps from '../onboarding/first.steps';
 import YearBanner from '../year/year.banner';
@@ -59,7 +61,13 @@ const Dashboard = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const stored = preferences.dashboard;
     // without a player in the club, You and Your training show nothing: no hole for them
-    const widgets = resolveLayout(arranged?.length ? arranged : stored, { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach'] });
+    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach'] };
+    const layoutShown = arranged?.length ? arranged : stored;
+    const allWidgets = resolveLayout(layoutShown, layoutOptions);
+    // widgets with nothing to show yet: named in one line under the others, the rest fill the rows
+    const emptyIds = emptyWidgetIds(allWidgets, stats);
+    const widgets = emptyIds.length ? resolveLayout(layoutShown, { ...layoutOptions, without: [...layoutOptions.without, ...emptyIds] }) : allWidgets;
+    const emptyWidgets = allWidgets.filter(widget => emptyIds.includes(widget.id));
 
     if (failed) return <div className="container-fluid p-4 text-subtle">{t('The dashboard could not be loaded. Please reload the page.')}</div>;
     if (!stats) return <DashboardSkeleton club={activeClub} widgets={widgets} />;
@@ -140,6 +148,7 @@ const Dashboard = () => {
                                 {renderWidget(widget)}
                             </div>
                         ))}
+                        {emptyWidgets.length > 0 && <div className="col-12"><EmptyWidgetsNote widgets={emptyWidgets} /></div>}
                     </div>
                 )}
         </div>

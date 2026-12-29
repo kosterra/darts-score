@@ -123,6 +123,13 @@ $utilities: map-merge(
 
 @import "bootstrap/scss/utilities/api";
 
+// a page on a phone: a 16px gutter (the style guide) instead of p-4's 24px, so the panels get the room;
+// here in Bootstrap's layer, where p-4's !important can be outdone
+@media (max-width: 575.98px) {
+  .container-fluid.p-4,
+  .hero-header.p-4 { padding: 1rem !important; }
+}
+
 
 // Semantic colour roles (see "Semantic roles" in the theme variables)
 .text-default { color: $textDefaultColor !important; }

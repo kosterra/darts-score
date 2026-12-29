@@ -12,6 +12,8 @@ import ClubService from '../../services/club.service';
 import { DEFAULT_LAYOUT, clubLayout as layoutOfClub, resolveLayout, toLayout } from './dashboard.widgets';
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
+import { emptyWidgetIds } from './empty.widgets';
+import EmptyWidgetsNote from './empty.widgets.note';
 import ClubLogo from '../elements/club.logo';
 import TournamentBanner from '../tournaments/tournament.banner';
 import YearBanner from '../year/year.banner';
@@ -68,7 +70,12 @@ const ClubPage = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const clubLayout = arranged?.length ? arranged : layoutOfClub(activeClub);
     // You shows nothing to someone who does not play in the club: no hole for it
-    const widgets = resolveLayout(clubLayout, { shameBadges, without: playsHere ? [] : ['me'] });
+    const layoutOptions = { shameBadges, without: playsHere ? [] : ['me'] };
+    const allWidgets = resolveLayout(clubLayout, layoutOptions);
+    // widgets with nothing to show yet (a new club): named in one line under the others, the rest fill the rows
+    const emptyIds = emptyWidgetIds(allWidgets, stats);
+    const widgets = emptyIds.length ? resolveLayout(clubLayout, { ...layoutOptions, without: [...layoutOptions.without, ...emptyIds] }) : allWidgets;
+    const emptyWidgets = allWidgets.filter(widget => emptyIds.includes(widget.id));
 
     if (failed) {
         return <div className="container-fluid p-4 text-subtle">{t('The dashboard could not be loaded. Please reload the page.')}</div>;
@@ -181,6 +188,7 @@ const ClubPage = () => {
                                 {renderWidget(widget)}
                             </div>
                         ))}
+                        {emptyWidgets.length > 0 && <div className="col-12"><EmptyWidgetsNote widgets={emptyWidgets} /></div>}
                     </div>
                 )
             }
