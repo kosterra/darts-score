@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import FoldSection from '../elements/fold.section';
+import { inSections } from './dashboard.widgets';
+
 // the grid's rows are this many pixels; a widget takes as many as its height and the gap under it
 const ROW = 2;
 const GAP = 24;
@@ -40,6 +43,25 @@ const DashboardGrid = ({ widgets, renderWidget, after = null }) => (
         {widgets.map(widget => <Cell key={widget.id} spans={widget.spans ?? FULL}>{renderWidget(widget)}</Cell>)}
         {after && <Cell key="after" spans={FULL}>{after}</Cell>}
     </div>
+);
+
+/**
+ * A dashboard in its sections: the widgets before the first heading as they
+ * are, then each section under its title, foldable (open at first, kept on
+ * this device per page: "page" names it), each packed on its own; while
+ * folded, a faint line names its widgets. after: as in DashboardGrid.
+ */
+export const DashboardSections = ({ page, widgets, renderWidget, after = null }) => (
+    <>
+        {inSections(widgets).map(({ section, widgets: inside }) => (section
+            ? (
+                <FoldSection key={section.id} id={`dashboard.${page}.${section.id}`} title={section.title} hint={inside.map(widget => widget.title).join(' · ')} defaultOpen className="dashboard-section">
+                    <DashboardGrid widgets={inside} renderWidget={renderWidget} />
+                </FoldSection>
+            )
+            : <DashboardGrid key="top" widgets={inside} renderWidget={renderWidget} />))}
+        {after && <DashboardGrid widgets={[]} renderWidget={renderWidget} after={after} />}
+    </>
 );
 
 export default DashboardGrid;

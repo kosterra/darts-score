@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLUB_WIDGETS, DASHBOARD_WIDGETS, DEFAULT_LAYOUT, PERSONAL_DEFAULT_LAYOUT, resolveLayout, scopeOf } from './dashboard.widgets';
+import { CLUB_WIDGETS, DASHBOARD_WIDGETS, DEFAULT_LAYOUT, PERSONAL_DEFAULT_LAYOUT, inSections, resolveLayout, scopeOf } from './dashboard.widgets';
 import { normalizeGamePreferences } from '../../rules/club.rules';
 
 describe('the dashboards', () => {
@@ -24,5 +24,16 @@ describe('the dashboards', () => {
     it('keep one\'s own arrangement with the account, only what is valid', () => {
         expect(normalizeGamePreferences({}).dashboard).toBeNull();
         expect(normalizeGamePreferences({ dashboard: [{ id: 'upNext', size: 'F' }, { id: 'me', size: 'XL' }, { id: '<b>', size: 'S' }, 'x'] }).dashboard).toEqual([{ id: 'upNext', size: 'F' }]);
+    });
+
+    it('group the widgets under their sections, always full width, and leave out a section without widgets', () => {
+        const widgets = resolveLayout([
+            { id: 'upNext', size: 'L' }, { id: 'sectionTraining', size: 'S' }, { id: 'coach', size: 'S' }, { id: 'practiceGoals', size: 'S' },
+            { id: 'sectionGames', size: 'F' }, { id: 'sectionClub', size: 'F' }, { id: 'clubGoals', size: 'S' },
+        ]);
+        expect(widgets.find(widget => widget.id === 'sectionTraining').size).toBe('F');
+        expect(inSections(widgets).map(group => [group.section?.id ?? null, group.widgets.map(widget => widget.id)])).toEqual([
+            [null, ['upNext']], ['sectionTraining', ['coach', 'practiceGoals']], ['sectionClub', ['clubGoals']],
+        ]);
     });
 });

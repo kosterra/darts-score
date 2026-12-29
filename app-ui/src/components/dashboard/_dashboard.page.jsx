@@ -15,7 +15,7 @@ import { DASHBOARD_WIDGETS, PERSONAL_DEFAULT_LAYOUT, resolveLayout, toLayout } f
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
 import { emptyWidgetIds } from './empty.widgets';
-import DashboardGrid from './dashboard.grid';
+import { DashboardSections } from './dashboard.grid';
 import EmptyWidgetsNote from './empty.widgets.note';
 import { t } from '../../utils/i18n';
 import FirstSteps from '../onboarding/first.steps';
@@ -143,7 +143,7 @@ const Dashboard = () => {
             {editing
                 ? <DashboardEditor layout={draft} onChange={arrange} renderWidget={renderWidget} shameBadges={shameBadges} pool={DASHBOARD_WIDGETS} fallback={PERSONAL_DEFAULT_LAYOUT} />
                 : (
-                    <DashboardGrid widgets={widgets} renderWidget={renderWidget} after={emptyWidgets.length > 0 ? <EmptyWidgetsNote widgets={emptyWidgets} /> : null} />
+                    <DashboardSections page="me" widgets={widgets} renderWidget={renderWidget} after={emptyWidgets.length > 0 ? <EmptyWidgetsNote widgets={emptyWidgets} /> : null} />
                 )}
         </div>
     );

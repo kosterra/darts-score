@@ -3,8 +3,8 @@ import { DASHBOARD_WIDGETS, DEFAULT_LAYOUT, DEFAULT_WIDGET_IDS, WIDGET_SIZES, cl
 
 describe('resolveLayout', () => {
     it('gives a dashboard without a choice of its own the default set', () => {
-        expect(resolveLayout(undefined).map(w => w.id)).toEqual(DEFAULT_WIDGET_IDS);
-        expect(resolveLayout([]).map(w => w.id)).toEqual(DEFAULT_WIDGET_IDS);
+        expect(resolveLayout(undefined).filter(w => !w.section).map(w => w.id)).toEqual(DEFAULT_WIDGET_IDS);
+        expect(resolveLayout([]).filter(w => !w.section).map(w => w.id)).toEqual(DEFAULT_WIDGET_IDS);
     });
     it('keeps the order and the widths chosen, with their columns', () => {
         const widgets = resolveLayout([{ id: 'timeline', size: 'F' }, { id: 'totals', size: 'S' }, { id: 'records', size: 'S' }], { fill: false });

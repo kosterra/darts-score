@@ -1100,6 +1100,12 @@
     @media (min-width: 1200px) { > .dashboard-cell { grid-column: span var(--span-xl, 12); } }
 }
 
+// a section of a dashboard: its foldable title over its widgets
+.dashboard-section { margin-bottom: $space-2; }
+
+// while arranging, a section's tile: what the heading does, in place of a widget
+.dashboard-tile-section { padding: $space-3 $space-4; }
+
 // while arranging: the widgets' places are measured from the grid
 .dashboard-grid {
     position: relative;

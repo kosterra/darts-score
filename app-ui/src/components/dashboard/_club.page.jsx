@@ -13,7 +13,7 @@ import { DEFAULT_LAYOUT, clubLayout as layoutOfClub, resolveLayout, toLayout } f
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
 import { emptyWidgetIds } from './empty.widgets';
-import DashboardGrid from './dashboard.grid';
+import { DashboardSections } from './dashboard.grid';
 import EmptyWidgetsNote from './empty.widgets.note';
 import ClubLogo from '../elements/club.logo';
 import TournamentBanner from '../tournaments/tournament.banner';
@@ -186,7 +186,7 @@ const ClubPage = () => {
             {editing
                 ? <DashboardEditor layout={draft} onChange={arrange} renderWidget={renderWidget} shameBadges={shameBadges} />
                 : (
-                    <DashboardGrid widgets={widgets} renderWidget={renderWidget} after={emptyWidgets.length > 0 ? <EmptyWidgetsNote widgets={emptyWidgets} /> : null} />
+                    <DashboardSections page="club" widgets={widgets} renderWidget={renderWidget} after={emptyWidgets.length > 0 ? <EmptyWidgetsNote widgets={emptyWidgets} /> : null} />
                 )
             }
         </div>

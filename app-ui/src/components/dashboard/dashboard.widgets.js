@@ -104,6 +104,23 @@ export const DASHBOARD_WIDGETS = [
 ];
 
 /**
+ * The sections of a dashboard: a heading stored in the layout as an item of
+ * its own ({ id: 'sectionTraining', size: 'F' }), over the widgets that
+ * follow it up to the next one. The names are fixed, so every member sees
+ * them in their language; each at most once on a dashboard.
+ */
+export const DASHBOARD_SECTIONS = [
+    { id: 'sectionNow', title: t('Now') },
+    { id: 'sectionClub', title: t('Club') },
+    { id: 'sectionGames', title: t('Games') },
+    { id: 'sectionTraining', title: t('Training') },
+    { id: 'sectionStatistics', title: t('Statistics') },
+    { id: 'sectionLeaderboards', title: t('Leaderboards') },
+    { id: 'sectionCompetitions', title: t('Competitions') },
+].map(section => ({ ...section, kind: 'section', section: true, size: 'F' }));
+export const isSection = (item) => Boolean(item?.id?.startsWith('section') && DASHBOARD_SECTIONS.some(section => section.id === item.id));
+
+/**
  * What a widget shows, always of the club chosen at the top: 'you' only the
  * user's own games, trainings and requests there, 'club' the whole club.
  * No widget looks at several clubs at once.
@@ -118,14 +135,31 @@ export const SCOPES = {
 // the widgets a club can show on My club (the personal ones only on one's own Dashboard)
 export const CLUB_WIDGETS = DASHBOARD_WIDGETS.filter(widget => !widget.personal);
 
-// in rows that fill on a desktop and pair widgets of about the same height: the numbers, oneself
-// beside the recent games, the calendar beside its days, records beside the shame, the trainings beside
-// head to head, three small ones, the leaders
-export const DEFAULT_WIDGET_IDS = ['totals', 'me', 'timeline', 'activityCalendar', 'whenWePlay', 'records', 'hallOfShame', 'recentTrainings', 'headToHead', 'runningGames', 'clubGoals', 'leaderMostWins', 'leaderX01Average', 'leader180s', 'leaderHighestCheckout'];
-
-const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id);
-// the widgets with their own widths
-export const DEFAULT_LAYOUT = DEFAULT_WIDGET_IDS.map(id => ({ id, size: widgetOf(id).size }));
+const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id) ?? DASHBOARD_SECTIONS.find(section => section.id === id);
+// My club until its admins arrange it: in sections, each in rows that fill on a desktop
+export const DEFAULT_LAYOUT = [
+    { id: 'sectionClub', size: 'F' },
+    { id: 'totals', size: 'F' },
+    { id: 'me', size: 'S' },
+    { id: 'clubGoals', size: 'S' },
+    { id: 'whenWePlay', size: 'S' },
+    { id: 'sectionGames', size: 'F' },
+    { id: 'timeline', size: 'L' },
+    { id: 'runningGames', size: 'S' },
+    { id: 'hallOfShame', size: 'F' },
+    { id: 'sectionTraining', size: 'F' },
+    { id: 'recentTrainings', size: 'F' },
+    { id: 'sectionStatistics', size: 'F' },
+    { id: 'activityCalendar', size: 'F' },
+    { id: 'records', size: 'M' },
+    { id: 'headToHead', size: 'M' },
+    { id: 'sectionLeaderboards', size: 'F' },
+    { id: 'leaderMostWins', size: 'S' },
+    { id: 'leaderX01Average', size: 'S' },
+    { id: 'leader180s', size: 'S' },
+];
+// the widgets of the default, without its sections
+export const DEFAULT_WIDGET_IDS = DEFAULT_LAYOUT.map(item => item.id).filter(id => !isSection({ id }));
 // one's own Dashboard until arranged: on a desktop a wide column of what to do (what waits, the favourites,
 // the recent games), each beside a third of what to read (oneself, the goals of the week, the coach);
 // the club's goals at the end. On a phone in this order, one under the other.
@@ -161,7 +195,7 @@ export const resolveLayout = (stored, { shameBadges = true, fallback = DEFAULT_L
         .map(item => {
             const widget = widgetOf(item.id);
             if (!widget) return null;
-            const size = WIDGET_SIZES.some(entry => entry.value === item.size) ? item.size : widget.size;
+            const size = widget.section ? 'F' : WIDGET_SIZES.some(entry => entry.value === item.size) ? item.size : widget.size;
             return { ...widget, size, cols: colsOf(size) };
         })
         .filter(Boolean)
@@ -172,6 +206,23 @@ export const resolveLayout = (stored, { shameBadges = true, fallback = DEFAULT_L
     const cols = fillRows(sizes);
     const spans = fillSpans(sizes);
     return widgets.map((widget, index) => ({ ...widget, cols: cols[index], spans: spans[index] }));
+};
+
+/**
+ * The widgets of a resolved layout in their sections, for the page:
+ * [{ section (null before the first heading), widgets }]; a section without
+ * widgets (all left out or empty) is not shown.
+ */
+export const inSections = (widgets) => {
+    const groups = [];
+    for (const widget of widgets) {
+        if (widget.section) groups.push({ section: widget, widgets: [] });
+        else {
+            if (!groups.length) groups.push({ section: null, widgets: [] });
+            groups.at(-1).widgets.push(widget);
+        }
+    }
+    return groups.filter(group => group.widgets.length);
 };
 
 // the arrangement of the club's page as its admins made it (undefined: the default set)

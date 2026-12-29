@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
 import { SelectButton } from 'primereact/selectbutton';
 
-import { CLUB_WIDGETS, DEFAULT_LAYOUT, SCOPES, WIDGET_SIZES, resolveLayout, scopeOf } from './dashboard.widgets';
+import { CLUB_WIDGETS, DASHBOARD_SECTIONS, DEFAULT_LAYOUT, SCOPES, WIDGET_SIZES, resolveLayout, scopeOf } from './dashboard.widgets';
 import { t } from '../../utils/i18n';
 
 // a widget lies across (nearly) the whole row: it is moved before or after it by height, not by side
@@ -19,6 +19,7 @@ const GHOST_MAX_WIDTH = 360;
 // (the charts and lists would make the dragging slow), only when its width changes
 // whether a widget shows only the user's own figures or the whole club
 const ScopeTag = ({ widget }) => {
+    if (widget.section) return null;
     const scope = scopeOf(widget);
     return <span className={`dashboard-scope is-${scope}`} title={SCOPES[scope].hint}>{SCOPES[scope].label}</span>;
 };
@@ -54,7 +55,7 @@ const EditorTile = memo(
                             <span className="text-truncate">{widget.title}</span>
                             <ScopeTag widget={widget} />
                         </button>
-                        <SelectButton
+                        {!widget.section && <SelectButton
                             value={widget.size}
                             options={WIDGET_SIZES}
                             optionLabel="label"
@@ -63,11 +64,13 @@ const EditorTile = memo(
                             onChange={(event) => event.value && actions.current.resize(widget.id, event.value)}
                             className="p-selectbutton-pills dashboard-tile-sizes"
                             aria-label={t('Width of {{title}}', { title: widget.title })}
-                        />
+                        />}
                         <Button type="button" icon="pi pi-times" text size="small" className="dashboard-tile-remove" aria-label={t('Remove {{title}}', { title: widget.title })} title={t('Remove')} onClick={() => actions.current.remove(widget.id)} />
                     </div>
-                    {/* shown as it is, but it does not react while the dashboard is arranged */}
-                    <TileContent widget={widget} renderWidget={renderWidget} />
+                    {/* shown as it is, but it does not react while the dashboard is arranged; a section as its heading */}
+                    {widget.section
+                        ? <p className="dashboard-tile-section text-faint fs-8 m-0">{t('The widgets below it, up to the next section, are under this heading.')}</p>
+                        : <TileContent widget={widget} renderWidget={renderWidget} />}
                 </div>
             </div>
         );
@@ -110,6 +113,7 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
     const ids = widgets.map(widget => widget.id);
     const shown = new Set(ids);
     const available = pool.filter(widget => !shown.has(widget.id) && (shameBadges || widget.kind !== 'hallOfShame'));
+    const sectionsLeft = DASHBOARD_SECTIONS.filter(section => !shown.has(section.id));
 
     // the place of each widget in the grid, without the gliding (offsets ignore transforms)
     const positions = () => new Map([...tileRefs.current].map(([id, element]) => [id, { left: element.offsetLeft, top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight }]));
@@ -267,6 +271,19 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
                     <i className="pi pi-arrows-alt" />
                     <span className="text-truncate">{dragged.title}</span>
                 </div>}
+
+            {/* the headings that group the widgets; each name once */}
+            {sectionsLeft.length > 0 && (
+                <section className="mt-5">
+                    <p className="game-setup-section-title">{t('Add a section')}</p>
+                    <p className="text-faint fs-8 mt-0">{t('A heading over the widgets that follow it, up to the next one. Everyone can fold a section away.')}</p>
+                    <div className="d-flex flex-wrap gap-2">
+                        {sectionsLeft.map(section => (
+                            <Button key={section.id} type="button" label={section.title} icon="pi pi-plus" size="small" severity="secondary" onClick={() => add(section)} aria-label={t('Add the section {{title}}', { title: section.title })} />
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {available.length > 0 && (
                 <section className="mt-5">
