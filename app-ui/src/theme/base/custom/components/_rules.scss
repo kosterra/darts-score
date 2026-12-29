@@ -12,6 +12,9 @@
         flex-wrap: wrap;
 
         > * { flex: 1 1 16rem; }
+
+        // an even number (the groups of All trainings): two by two, not three and one
+        &.is-pairs > * { flex-basis: calc(50% - #{$space-4}); }
     }
 }
 
@@ -68,6 +71,40 @@
         margin-top: auto;
         color: $textFaintColor;
         font-size: $text-sm;
+    }
+
+    // on All trainings: your last and best above how often and when
+    .rules-card-result {
+        color: $textSubtleColor;
+        font-weight: $weight-semibold;
+    }
+}
+
+// on top of All trainings: the coach's exercise, with Train
+.training-recommended {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3 $space-4;
+    padding: $space-4;
+    border-radius: $radius-lg;
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px ink(0.06);
+
+    .training-recommended-face {
+        width: 3.5rem;
+        height: 3.5rem;
+        flex-shrink: 0;
+        border-radius: $radius-round;
+        box-shadow: 0 0 0 2px soft($accentGreen, 0.45);
+    }
+
+    .training-recommended-label {
+        color: $primaryColor;
+        font-size: $text-xs;
+        font-weight: $weight-bold;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
     }
 }
 

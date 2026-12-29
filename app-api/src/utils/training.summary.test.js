@@ -25,6 +25,11 @@ describe('trainingSummary', () => {
         expect(summary).toMatchObject({ total: 6, last30Days: 4, lastAt: daysAgo(1), streak: 3 });
         expect(summary.atc.fastest).toEqual({ timeMs: 7500, mode: 'Double' });
         expect(summary.atc.fewestDarts).toEqual({ darts: 30, mode: 'All' });
+        // the latest attempt and when; the bot's last finished game
+        expect(summary.atc.last).toEqual({ darts: 30, mode: 'All' });
+        expect(summary.atc.lastAt).toEqual(daysAgo(2));
+        expect(summary.bot.lastAt).toEqual(daysAgo(1));
+        expect(summary.rules.bobs27.lastAt).toEqual(daysAgo(60));
         expect(summary.bot).toMatchObject({ count: 3, finished: 2, wins: 1, average: 46.2, bestAverage: 52.3 });
         expect(summary.rules.bobs27).toMatchObject({ count: 1, best: 300 });
     });
