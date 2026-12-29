@@ -23,6 +23,7 @@ import { gameTitle } from '../admin/kind.titles';
 import { Lines } from '../elements/skeletons';
 import { ACCENT, GAME_COLORS } from '../../utils/palette';
 import usePageTitle from '../../utils/use.page.title';
+import UpLink from '../elements/up.link';
 import { defaultYear } from '../../utils/year.in.darts';
 
 const monthName = (month) => new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1, 15)));
@@ -101,6 +102,8 @@ const YearPage = () => {
         <div className="container-fluid p-4">
             <Toast ref={toast} position="bottom-right" />
             <div className="d-flex flex-column gap-4">
+                {/* up to the player's statistics; one's own year (from the dashboard's note) up to the dashboard */}
+                {id ? <UpLink to={`/players/${id}`} label={review.player.nickname} /> : <UpLink to="/" label={t('Dashboard')} />}
                 {/* as the header of a player's statistics: the title, then a line of facts */}
                 <header className="dashboard-header hero-header rounded-2 p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div className="d-flex flex-column gap-3 min-w-0">

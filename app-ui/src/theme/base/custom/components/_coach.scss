@@ -180,7 +180,7 @@
 
 // the coach on the dashboard talking: his portrait at the left, the advice in a speech bubble
 // pointing at him, what else he saw under the bubble; on a narrow card the portrait above
-// the bubble, the bubble pointing up at him
+// the bubble, the bubble pointing up at him (every phone, and the third of a desktop row)
 .coach-talk {
     display: grid;
     grid-template-columns: 4.5rem minmax(0, 1fr);
@@ -219,7 +219,9 @@
         border-radius: 0 0 0 0.2rem;
     }
 
+    // the title 18px, what he found 14px as the steps: the title clearly first
     .coach-advice-title { font-size: $text-lg; }
+    .coach-advice-finding { font-size: $text-md; }
 
     // inside the bubble the exercise is set off by a line, not a box of its own
     .coach-advice-drill {
@@ -234,7 +236,7 @@
 // what else he saw: under the bubble, in line with it
 .coach-talk-others { grid-column: 2; }
 
-@container coach-talk (max-width: 26rem) {
+@container coach-talk (max-width: 34rem) {
     .coach-talk { grid-template-columns: minmax(0, 1fr); }
 
     .coach-talk-face { width: 3.5rem; height: 3.5rem; margin-bottom: -$space-2; }

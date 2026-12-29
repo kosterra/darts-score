@@ -23,14 +23,20 @@ const start = async (page, kind) => {
 };
 const tap = (page, name) => page.locator('.rules-hitmiss').getByRole('button', { name, exact: true }).click();
 
-test('all trainings to choose from: X01 against the bot and Around the Clock first, then the others', async ({ page }) => {
+test('all trainings by what they train, each with your last and best, how often and when', async ({ page }) => {
     await page.goto('/training/more');
-    const cards = page.locator('.rules-card');
     await expect(page.getByText('All trainings', { exact: true })).toBeVisible();
-    await expect(cards.nth(0)).toContainText('X01 against the bot');
-    await expect(cards.nth(1)).toContainText('Around the Clock');
-    await expect(cards.filter({ hasText: 'Singles practice' })).toHaveCount(1);
-    await cards.nth(1).click();
+    await expect(page.locator('section > h2.stats-section-title')).toHaveText(['Doubles', 'Checkout', 'Scoring', 'Accuracy', 'Match practice']);
+    const card = (title) => page.locator('.rules-card').filter({ hasText: title });
+    // the last differs from the best: both; the same: the best alone; never: Not trained yet
+    await expect(card('121 Checkout')).toContainText('last 4 · best 7');
+    await expect(card('121 Checkout')).toContainText('trained 9 times · 2 days ago');
+    await expect(card('Bob\'s 27')).toContainText(/best 1,?437 points/);
+    await expect(card('Catch 40')).toContainText('Not trained yet');
+    await expect(card('X01 against the bot')).toContainText('best 58.2 avg');
+    await expect(card('X01 against the bot')).toContainText('trained 5 times · yesterday');
+    await page.screenshot({ path: `test-results/all-trainings-${test.info().project.name}.png`, fullPage: true });
+    await card('Around the Clock').click();
     await expect(page).toHaveURL(/\/training\/atc$/);
 });
 

@@ -15,6 +15,7 @@ import TournamentService from '../../services/tournament.service';
 import ClubService from '../../services/club.service';
 import { useAuth } from '../../utils/auth.context';
 import { t, tn } from '../../utils/i18n';
+import UpLink from '../elements/up.link';
 import { MAX_BOARDS } from '../../rules/boards';
 import { GROUP_ROUND, INVITE_CHANNELS, MAX_PLAYERS_CHOICES, PRESETS, STARTING_SCORES, cleanRules, isDecided, maxLegs, presetById, presetRules, roundSizes, rulesError } from '../../rules/tournaments';
 import { INVITE_WORDS, PRESET_WORDS, roundName, rulesText } from './tournament.words';
@@ -219,6 +220,9 @@ const TournamentEditor = () => {
 
     return (
         <div className="container-fluid p-4">
+            <div className="page-narrow">
+                {stored ? <UpLink to={`/tournaments/${stored.id}`} label={stored.name} /> : <UpLink to="/tournaments" label={t('Tournaments')} />}
+            </div>
             <Panel header={stored ? t('Change the tournament') : t('New tournament')} className="page-narrow">
                 <div className="d-flex flex-column gap-3">
                     <div className="row g-3">

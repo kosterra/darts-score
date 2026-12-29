@@ -14,6 +14,7 @@ import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils
 import { DASHBOARD_WIDGETS, PERSONAL_DEFAULT_LAYOUT, resolveLayout, toLayout } from './dashboard.widgets';
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
+import { DashboardSections } from './dashboard.grid';
 import { t } from '../../utils/i18n';
 import FirstSteps from '../onboarding/first.steps';
 import YearBanner from '../year/year.banner';
@@ -34,7 +35,7 @@ const greeting = (name, hour = new Date().getHours()) => {
  */
 const Dashboard = () => {
     const { activeClub, user, setUser, isGlobalAdmin } = useAuth();
-    // who the user plays as in the club: their picture and nickname on top
+    // who the user plays as in the club: their picture on top, greeted by their nickname (the name everyone in the club knows)
     const myPlayers = useMyPlayers(!isGlobalAdmin);
     const me = playerInClub(myPlayers, activeClub?.id);
     const [preferences] = useGamePreferences();
@@ -59,7 +60,11 @@ const Dashboard = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const stored = preferences.dashboard;
     // without a player in the club, You and Your training show nothing: no hole for them
-    const widgets = resolveLayout(arranged?.length ? arranged : stored, { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach'] });
+    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'myX01', 'myBadges', 'myAverage', 'myDoubles'] };
+    const layoutShown = arranged?.length ? arranged : stored;
+    const allWidgets = resolveLayout(layoutShown, layoutOptions);
+    // every widget is shown, with its own words while it has nothing to show yet
+    const widgets = allWidgets;
 
     if (failed) return <div className="container-fluid p-4 text-subtle">{t('The dashboard could not be loaded. Please reload the page.')}</div>;
     if (!stats) return <DashboardSkeleton club={activeClub} widgets={widgets} />;
@@ -71,7 +76,7 @@ const Dashboard = () => {
         layoutSave.change(layout, options);
     };
     const startArranging = () => {
-        setDraft(toLayout(arranged?.length ? arranged : stored, PERSONAL_DEFAULT_LAYOUT).map(({ id, size }) => ({ id, size })));
+        setDraft(toLayout(arranged?.length ? arranged : stored, PERSONAL_DEFAULT_LAYOUT).map(({ id, size, title }) => ({ id, size, ...(title && { title }) })));
         setEditing(true);
     };
     // done: what still waits is saved now
@@ -97,9 +102,8 @@ const Dashboard = () => {
                             />
                         </Link>}
                     <div className="d-flex flex-column gap-1 min-w-0">
-                        <h1 className="fs-2 fw-semibold text-default m-0 text-break">{greeting(user?.firstname ?? '')}</h1>
+                        <h1 className="fs-2 fw-semibold text-default m-0 text-break">{greeting(me?.nickname || user?.firstname || '')}</h1>
                         <span className="text-subtle">
-                            {me?.nickname && <><span className="dashboard-header-nickname">{me.nickname}</span>{' · '}</>}
                             {t('Your dashboard in {{club}}', { club: activeClub?.name ?? '' })}{' · '}<Link to="/club">{t('My club')}</Link>
                         </span>
                     </div>
@@ -121,7 +125,7 @@ const Dashboard = () => {
                 <div className="dashboard-edit-bar" role="region" aria-label={t('Arranging your dashboard')}>
                     <div className="d-flex flex-column gap-1 min-w-0">
                         <span className="text-default fw-semibold">{t('Arranging your dashboard')}</span>
-                        <span className="text-faint fs-8">{t('Only you see it, on every device, and it is saved as you go. Drag the widgets by their bar, choose their width, remove them or add more below.')}</span>
+                        <span className="text-faint fs-8">{t('Only you see it, on every device, and it is saved as you go. Drag the widgets by their bar, choose their width or remove them; add widgets and sections from the panel at the bottom.')}</span>
                         {!draft.length && <span className="text-danger fs-8">{t('Add at least one widget.')}</span>}
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2">
@@ -135,13 +139,7 @@ const Dashboard = () => {
             {editing
                 ? <DashboardEditor layout={draft} onChange={arrange} renderWidget={renderWidget} shameBadges={shameBadges} pool={DASHBOARD_WIDGETS} fallback={PERSONAL_DEFAULT_LAYOUT} />
                 : (
-                    <div className="row g-4">
-                        {widgets.map(widget => (
-                            <div className={widget.cols} key={widget.id}>
-                                {renderWidget(widget)}
-                            </div>
-                        ))}
-                    </div>
+                    <DashboardSections page="me" widgets={widgets} renderWidget={renderWidget} />
                 )}
         </div>
     );

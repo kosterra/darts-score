@@ -14,7 +14,7 @@ export const BAR_OPACITY = 0.55;
 // axes, grid, cursor and legend in the theme's greys (read when a chart draws)
 export const AXIS = {
     get stroke() { return themed('--c-shade-600', '#5c5c5c'); },
-    get tick() { return { fill: themed('--c-text-faint', '#9a9a9a'), fontSize: 12 }; },
+    get tick() { return { fill: themed('--c-text-faint', '#a8a8a8'), fontSize: 12 }; },
     tickLine: false,
 };
 

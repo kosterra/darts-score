@@ -26,6 +26,7 @@ import { LEAGUE_STATUS_WORDS, asTournament, leagueName } from './league.words';
 import { Lines } from '../elements/skeletons';
 import DateTimeField from '../elements/date.time.field';
 import UpLink from '../elements/up.link';
+import usePageTitle from '../../utils/use.page.title';
 
 // the table of the league: points (2 a win), then leg difference, legs won, the match between them
 const LeagueTable = ({ league }) => {
@@ -168,6 +169,7 @@ const LeaguePage = () => {
     const toast = useRef(null);
     const { isClubAdmin, activeClub } = useAuth();
     const [league, setLeague] = useState(null);
+    usePageTitle(league?.name);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState('');
     const [selected, setSelected] = useState(null);

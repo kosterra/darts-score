@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { ConfirmDialog } from 'primereact/confirmdialog';
 import { Dropdown } from 'primereact/dropdown';
@@ -27,6 +27,8 @@ import GameStatusTag from '../elements/game.status.tag';
 import GamePlayers from '../dashboard/widgets/game.players';
 import { Lines } from '../elements/skeletons';
 import usePageTitle from '../../utils/use.page.title';
+import UpLink from '../elements/up.link';
+import { formatDate } from '../../utils/dates';
 import PlayerOption from '../elements/player.option';
 import usePlayerLevels from '../../utils/use.player.levels';
 import useAutoSave from '../../utils/use.auto.save';
@@ -114,7 +116,8 @@ const ClubNightPage = () => {
         setBoardChoice(current => ({ ...current, ...changes }));
         boardSave.change({ ...boardPatch.current }, options);
     };
-    usePageTitle(t('Club evening'));
+    // the evening by its date for the up links of the games opened from it
+    usePageTitle(t('Club evening'), { name: day ? `${t('Club evening')} · ${formatDate(day, { year: 'short' })}` : null });
 
     // the night, and who plays: as chosen on this device, else those who said they come
     useEffect(() => {
@@ -277,13 +280,13 @@ const ClubNightPage = () => {
             <Toast ref={toast} position="bottom-right" />
             <ConfirmDialog />
             <div className="evening-page d-flex flex-column gap-4">
+                <UpLink to="/calendar" label={t('Calendar')} />
                 <header className="dashboard-header hero-header rounded-2 p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div className="d-flex flex-column gap-1 min-w-0">
                         <h1 className="fs-2 fw-semibold text-default m-0 text-break">{t('Club evening')}</h1>
                         <span className="text-subtle text-capitalize-first">{title}{' · '}{night.end ? `${night.start}–${night.end}` : night.start}{night.note ? ` · ${night.note}` : ''}</span>
                         <span className="evening-header-players">{evening.players.map(player => player.name).join(' · ') || t('Nobody chosen yet')}</span>
                     </div>
-                    <Link to="/calendar" className="p-button p-button-sm p-button-secondary text-decoration-none"><i className="pi pi-calendar me-2" aria-hidden="true" />{t('Calendar')}</Link>
                 </header>
                 {night.cancelled && <Message severity="warn" className="w-100 justify-content-start" text={t('This club night is cancelled.')} />}
 

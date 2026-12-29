@@ -28,6 +28,7 @@ import useGameRules from '../games/common/game.rules';
 import { formatDate } from '../../utils/dates';
 import PlayLevelTag from '../elements/play.level.tag';
 import { playLevelOf } from '../../utils/play.levels';
+import UpLink from '../elements/up.link';
 
 // the starting scores of a training (a choice of the club may follow)
 const TRAINING_SCORES = [101, 170, 301, 501, 701].map(value => ({ value }));
@@ -162,6 +163,8 @@ const X01BotPage = () => {
 
     return (
         <div className="container-fluid p-4 border-0">
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/training/more" label={t('All trainings')} /></div>
             <Panel header={t('X01 against the bot')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 <div className="container">

@@ -20,6 +20,15 @@ describe('rules statistics', () => {
         expect(bests.doublesaround.best).toBe(45);
     });
 
+    it('says when each kind was last trained, whatever the settings', () => {
+        const bests = rulesTrainingBests([
+            { kind: 'scoring', score: 60, settings: { darts: 30 }, createdAt: '2026-12-01T10:00:00Z' },
+            { kind: 'scoring', score: 62, settings: { darts: 30 }, createdAt: '2026-12-02T10:00:00Z' },
+            { kind: 'scoring', score: 50, settings: { darts: 99 }, createdAt: '2026-12-20T10:00:00Z' },
+        ]);
+        expect(bests.scoring).toMatchObject({ count: 3, latest: [60, 62], lastAt: '2026-12-20T10:00:00Z' });
+    });
+
     it('keeps the best and the latest of the board played most, the count of all', () => {
         const bests = rulesTrainingBests([
             { kind: 'checkout121', score: 140, settings: { attempts: 20, darts: 9 } },
@@ -29,9 +38,9 @@ describe('rules statistics', () => {
             { kind: 'scoring', score: 50, settings: { darts: 99 } },
         ]);
         // two attempts of 10 (one older without settings), one of 20: the 140 of 20 attempts is not a best of 10
-        expect(bests.checkout121).toEqual({ count: 3, best: 127, latest: [125, 127], board: { attempts: 10, darts: 9 } });
+        expect(bests.checkout121).toEqual({ count: 3, best: 127, latest: [125, 127], board: { attempts: 10, darts: 9 }, lastAt: null });
         // one each: the board played last
-        expect(bests.scoring).toEqual({ count: 2, best: 50, latest: [50], board: { darts: 99 } });
+        expect(bests.scoring).toEqual({ count: 2, best: 50, latest: [50], board: { darts: 99 }, lastAt: null });
         expect(rulesTrainingBests([{ kind: 'bobs27', score: 1 }]).bobs27.board).toEqual({});
     });
 

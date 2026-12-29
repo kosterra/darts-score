@@ -16,6 +16,28 @@
     }
 }
 
+// a widget fills its place in the row, so widgets side by side are as tall as each other
+// (whether or not the widget asks for it itself)
+.dashboard-cell {
+    display: flex;
+    flex-direction: column;
+
+    > :only-child { flex: 1 1 auto; }
+
+    > .p-panel:only-child {
+        display: flex;
+        flex-direction: column;
+
+        .p-toggleable-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .p-panel-content { flex-grow: 1; }
+    }
+}
+
 .leaderboard {
     display: flex;
     flex-direction: column;
@@ -138,7 +160,43 @@
         gap: $space-2;
         align-self: stretch;
         flex-shrink: 0;
+
+        // the button alone (Recent games): in the middle of the card's height
+        > .row-actions:only-child { margin-block: auto; }
     }
+}
+
+// a training in Recent trainings: its player, the result and the club's medal in columns that line up
+// down the list, the name shortened first; its darts open under the card, across its whole width
+.timeline .recent-training {
+    flex-wrap: wrap;
+
+    .recent-training-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.75rem;
+        row-gap: 0.15rem;
+    }
+    .recent-training-name {
+        flex: 0 0 8.5rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .timeline-details {
+        flex-basis: 100%;
+        grid-column: 1 / -1;
+        min-width: 0;
+        margin-top: $space-2;
+        padding: $space-2 0 0;
+        border-top: 1px solid $borderDefaultColor;
+    }
+
+    // opened: the dot stays beside the training, not the middle of its darts
+    &.is-open::before { top: 2.6rem; }
 }
 
 // the players of a game in columns: the names, then the sets or the legs (or the score), then the
@@ -520,26 +578,88 @@
     > * { height: 100%; }
 }
 
-// the widgets to add, as a list of cards
-.dashboard-available {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 0.6rem;
+// arranging: the dashboard across the whole width, the panel of what can be added at the bottom of the
+// window while the dashboard is in view (on a phone right above the tab bar)
+.dashboard-dock {
+    position: sticky;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    margin-top: $space-5;
+    padding: $space-3 $space-4;
+    border: 1px solid $borderDefaultColor;
+    border-radius: $radius-md;
+    background: $surfaceColor;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 767.98px) {
+    .dashboard-dock { bottom: calc(0.5rem + var(--tab-bar, 3.75rem) + env(safe-area-inset-bottom, 0px)); }
+}
+.dashboard-dock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2 $space-4;
+}
+.dashboard-dock-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+    padding: 0.25rem 0.4rem;
+    border: 0;
+    border-radius: $radius-sm;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    &:hover { background: ink(0.08); }
+    &:focus-visible { @include focus-ring; }
+}
+.dashboard-dock-search { flex: 0 1 14rem; min-width: 10rem; }
+.dashboard-dock-hint { flex: 1 1 14rem; }
+@media (max-width: 767.98px) {
+    .dashboard-dock-hint { display: none; }
+    .dashboard-dock-search { flex: 1 1 100%; }
 }
 
-.dashboard-available-item {
+// what can be added: a section, then the widgets, each dragged by its card or added with its button
+// the cards in one row that scrolls sideways, so the panel stays low
+.dashboard-add-list {
+    display: flex;
+    gap: $space-2;
+    margin-top: $space-4;
+    padding-bottom: $space-2;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+
+    > .dashboard-add-item { flex: 0 0 16rem; scroll-snap-align: start; }
+}
+@media (max-width: 575.98px) {
+    .dashboard-add-list > .dashboard-add-item { flex-basis: 78%; }
+}
+.dashboard-add-item {
     display: flex;
     align-items: center;
     gap: $space-3;
-    padding: 0.65rem 0.75rem;
+    padding: 0.55rem 0.6rem 0.55rem 0.75rem;
     border-radius: $radius-md;
     background: var(--surface-raised);
 
-    // a long description wraps; the button keeps its whole label
-    > .p-button {
-        flex-shrink: 0;
-        white-space: nowrap;
+    &.is-draggable {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        &:hover { background: ink(0.08); }
     }
+    // the section: a heading, so it looks like one (the line of the section titles under it)
+    &.is-section { border-bottom: 2px solid ink(0.18); }
+
+    > .p-button { flex-shrink: 0; }
+}
+.dashboard-add-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 // Activity calendar: one square per day, greener the more games
@@ -970,11 +1090,6 @@
   &:hover .p-avatar, &:focus-visible .p-avatar { box-shadow: 0 0 0 2px $primaryColor; }
 }
 
-.dashboard-header-nickname {
-  font-weight: $weight-semibold;
-  color: var(--text-default);
-}
-
 // Your training: better than in games in green, the averages of the last trainings as bars
 .training-widget-gap.is-up { color: $accentGreen; }
 
@@ -1086,6 +1201,41 @@
     &.is-better { color: $accentGreen; }
     &.is-worse { color: #e07a5f; }
     &.is-steady { color: var(--text-faint); }
+}
+
+// a section of a dashboard: its foldable title over its widgets
+// a section of a dashboard: room above its heading, so it stands apart from the widgets before it
+.dashboard-section { margin-bottom: $space-2; }
+.dashboard-section + .dashboard-section,
+.row + .dashboard-section { margin-top: $space-6; }
+
+// while arranging, a section's tile: what the heading does, in place of a widget
+.dashboard-tile-section { padding: $space-3 $space-4; }
+
+// a section while arranging: its title typed in its bar, beside the handle
+.dashboard-tile.is-section .dashboard-tile-handle.is-icon { flex: 0 0 auto; }
+.dashboard-section-title-input.p-inputtext {
+    flex: 1 1 10rem;
+    min-width: 0;
+    font-weight: $weight-semibold;
+}
+
+// a widget just added stands out a moment
+.dashboard-tile.is-new { animation: dashboard-new 1.6s ease-out; }
+@keyframes dashboard-new {
+    0%, 40% { box-shadow: 0 0 0 3px ink(0.45); }
+    100% { box-shadow: 0 0 0 3px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-tile.is-new { animation: none; box-shadow: 0 0 0 3px ink(0.3); }
+}
+
+// nothing on the dashboard yet: a place to drop the first widget
+.dashboard-grid.is-empty {
+    min-height: 8rem;
+    margin: 0;
+    border: 2px dashed ink(0.18);
+    border-radius: $radius-md;
 }
 
 // while arranging: the widgets' places are measured from the grid
@@ -1768,11 +1918,24 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
 // a favourite, or what waits with one action, on a phone: the button beside the text, not on a
 // line of its own (with two actions, as coming to a club night or not, they still go under it)
 @media (max-width: 575.98px) {
-  .favourite,
+  .favourite {
+    flex-wrap: nowrap;
+
+    > .flex-grow-1 { flex: 1 1 0; }
+  }
+
+  // what waits with one action: the button beside the text, in the middle of it
   .up-next:not(:has(.p-button + .p-button)) {
     flex-wrap: nowrap;
 
     > .flex-grow-1 { flex: 1 1 0; }
+  }
+
+  // what waits, compact: without the round icon the title and its line keep the width
+  .up-next {
+    padding: 0.6rem 0.75rem;
+
+    > .up-next-icon { display: none; }
   }
 }
 
@@ -1797,25 +1960,6 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
     .duel-score-name:nth-child(3) { grid-area: second; justify-self: end; }
     .duel-score-figure { grid-area: figure; justify-self: center; }
     .duel-score-sub { grid-area: sub; }
-  }
-}
-
-// the facts of a header (a player, the club, a year, a tournament): on a phone in two columns,
-// so a label starts where the one above it does, whatever the length of the values
-@media (max-width: 575.98px) {
-  .hero-facts.d-flex {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: $space-4 !important;
-  }
-}
-
-// the club's header on a phone: public or private in the top right corner, beside the logo
-@media (max-width: 575.98px) {
-  .club-header {
-    position: relative;
-
-    .club-header-visibility { position: absolute; top: 1rem; right: 1rem; }
   }
 }
 
@@ -1913,12 +2057,29 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
   tbody td:last-child { border-radius: 0 $radius-md $radius-md 0; }
 }
 
-// when an unfinished game or training goes on its own: soft orange, as a running game's status
+// when an unfinished game or training goes on its own: soft orange, as a running game's status; the
+// last line of the text, so the buttons stand in the middle of the whole entry; a long text wraps
+// under itself, the clock beside its first line
 .up-next-deletes {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-items: baseline;
     gap: 0.3rem;
     color: $labelOrange;
 
-    .pi { font-size: 0.85em; }
+    .pi { font-size: 0.85em; flex-shrink: 0; }
+}
+
+// the widgets with nothing to show yet, in one quiet line under the others
+.dashboard-empty-note {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: $radius-md;
+    box-shadow: inset 0 0 0 1px ink(0.08);
+    color: var(--text-faint);
+    font-size: $text-sm;
+
+    .pi { flex-shrink: 0; }
 }

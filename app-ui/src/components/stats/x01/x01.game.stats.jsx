@@ -233,9 +233,12 @@ const X01GameStats = ({ training = false, quick = false }) => {
     return (
         <div className="container-fluid p-4 border-0">
             <div className="game-stats-page">
+                {/* up to the competition the match belongs to, else the list (or the page it was opened from) */}
                 {!quick && (tournamentId
                     ? <UpLink to={`/tournaments/${tournamentId}`} label={t('Tournament')} />
-                    : <UpLink to={training ? '/trainings' : '/games'} label={training ? t('Trainings') : t('Games')} />)}
+                    : game.league?.id
+                        ? <UpLink to={`/leagues/${game.league.id}`} label={t('League')} />
+                        : <UpLink to={training ? '/trainings' : '/games'} label={training ? t('Trainings') : t('Games')} />)}
                 <GameResultHeader
                     celebrate={justFinished && game.hasWinner}
                     game={game}

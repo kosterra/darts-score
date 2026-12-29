@@ -63,11 +63,12 @@ const startTraining = async (page, path) => {
 };
 
 for (const input of ['board', 'keypad']) {
-    test(`X01 with the ${input}: in view under a compact header, also after a visit`, async ({ page }) => {
+    test(`X01 with the ${input}: in view (the board under a compact header), also after a visit`, async ({ page }) => {
         await loggedIn(page, input);
         await startGame(page, '/x01');
         await fits(page);
-        await expect(page.locator('html')).toHaveClass(/input-tight/);
+        // the board needs the compact header; the keypad fits without it, the tab bar out of the way in a game
+        if (input === 'board') await expect(page.locator('html')).toHaveClass(/input-tight/);
         // the scores stay big
         const score = await page.locator('.x01-hero-player.is-turn .result-hero-score').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
         expect(score).toBeGreaterThanOrEqual(32);

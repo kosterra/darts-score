@@ -12,6 +12,7 @@ import ClubService from '../../services/club.service';
 import { DEFAULT_LAYOUT, clubLayout as layoutOfClub, resolveLayout, toLayout } from './dashboard.widgets';
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
+import { DashboardSections } from './dashboard.grid';
 import ClubLogo from '../elements/club.logo';
 import TournamentBanner from '../tournaments/tournament.banner';
 import YearBanner from '../year/year.banner';
@@ -68,7 +69,10 @@ const ClubPage = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const clubLayout = arranged?.length ? arranged : layoutOfClub(activeClub);
     // You shows nothing to someone who does not play in the club: no hole for it
-    const widgets = resolveLayout(clubLayout, { shameBadges, without: playsHere ? [] : ['me'] });
+    const layoutOptions = { shameBadges, without: playsHere ? [] : ['me'] };
+    const allWidgets = resolveLayout(clubLayout, layoutOptions);
+    // every widget is shown, with its own words while it has nothing to show yet
+    const widgets = allWidgets;
 
     if (failed) {
         return <div className="container-fluid p-4 text-subtle">{t('The dashboard could not be loaded. Please reload the page.')}</div>;
@@ -87,7 +91,7 @@ const ClubPage = () => {
 
     const startEditing = () => {
         setEditing(true);
-        setDraft(toLayout(clubLayout).map(({ id, size }) => ({ id, size })));
+        setDraft(toLayout(clubLayout).map(({ id, size, title }) => ({ id, size, ...(title && { title }) })));
     };
 
     // each move, width, widget removed or added: shown at once and saved
@@ -109,14 +113,17 @@ const ClubPage = () => {
     return (
         <div className="container-fluid p-4 border-0">
             <header className="dashboard-header hero-header club-header rounded-2 p-4 mb-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
-                <div className="d-flex flex-wrap align-items-start gap-4 min-w-0">
+                {/* on a phone the name and the description beside the logo, the facts and the year under both */}
+                <div className="club-header-main d-flex flex-wrap align-items-start gap-4 min-w-0">
                 <ClubLogo club={club} size="lg" />
-                <div className="d-flex flex-column gap-3" style={{ minWidth: 0, flex: '1 1 18rem' }}>
-                    <div className="d-flex flex-wrap align-items-center gap-3">
-                        <h1 className="fs-2 fw-semibold text-default m-0 text-break">{club.name}</h1>
-                        <Tag value={club.isPublic ? t('Public') : t('Private')} severity="secondary" className="club-header-visibility" />
+                <div className="club-header-info d-flex flex-column gap-3" style={{ minWidth: 0, flex: '1 1 18rem' }}>
+                    <div className="club-header-name d-flex flex-column gap-3">
+                        <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+                            <h1 className="fs-2 fw-semibold text-default m-0 text-break">{club.name}</h1>
+                            <Tag value={club.isPublic ? t('Public') : t('Private')} severity="secondary" />
+                        </div>
+                        {club.description && <p className="text-subtle m-0" style={{ maxWidth: '60ch' }}>{club.description}</p>}
                     </div>
-                    {club.description && <p className="text-subtle m-0" style={{ maxWidth: '60ch' }}>{club.description}</p>}
                     <dl className="hero-facts d-flex flex-wrap column-gap-5 row-gap-2 m-0">
                         {facts.map(([label, value]) => (
                             <div key={label}>
@@ -161,7 +168,7 @@ const ClubPage = () => {
                 <div className="dashboard-edit-bar" role="region" aria-label={t('Arranging My club')}>
                     <div className="d-flex flex-column gap-1 min-w-0">
                         <span className="text-default fw-semibold">{t('Arranging My club')}</span>
-                        <span className="text-faint fs-8">{t('Everyone in the club sees it, and it is saved as you go. Drag the widgets by their bar, choose their width, remove them or add more below.')}</span>
+                        <span className="text-faint fs-8">{t('Everyone in the club sees it, and it is saved as you go. Drag the widgets by their bar, choose their width or remove them; add widgets and sections from the panel at the bottom.')}</span>
                         {!draft.length && <span className="text-danger fs-8">{t('Add at least one widget.')}</span>}
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2">
@@ -175,13 +182,7 @@ const ClubPage = () => {
             {editing
                 ? <DashboardEditor layout={draft} onChange={arrange} renderWidget={renderWidget} shameBadges={shameBadges} />
                 : (
-                    <div className="row g-4">
-                        {widgets.map(widget => (
-                            <div className={widget.cols} key={widget.id}>
-                                {renderWidget(widget)}
-                            </div>
-                        ))}
-                    </div>
+                    <DashboardSections page="club" widgets={widgets} renderWidget={renderWidget} />
                 )
             }
         </div>

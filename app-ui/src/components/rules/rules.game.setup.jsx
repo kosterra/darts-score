@@ -20,6 +20,7 @@ import { HALVE_IT_CLASSIC, HALVE_IT_SHORT } from '../../rules/club.rules';
 import { t, tn } from '../../utils/i18n';
 import useLinkedPlayers from '../../utils/use.linked.players';
 import useGameRules from '../games/common/game.rules';
+import UpLink from '../elements/up.link';
 
 const defaultsOf = (definition) => settingsOf(definition, {});
 
@@ -104,6 +105,8 @@ const RulesGameSetup = () => {
 
     return (
         <div className="container-fluid p-4 border-0">
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/play" label={t('More games')} /></div>
             <Panel header={definition.title} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={definition.title} /> :

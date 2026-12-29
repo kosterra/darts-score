@@ -401,15 +401,6 @@ $badgeMetals: (
     svg { color: $softGreenText; flex-shrink: 0; align-self: center; }
 }
 
-.shame-others-title {
-    margin: $space-5 0 $space-3;
-    color: $textSubtleColor;
-    font-size: $text-xs;
-    font-weight: $weight-bold;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
 // the rest, washed off or never had: quiet tiles, those never had quieter still
 .shame-others {
     display: grid;

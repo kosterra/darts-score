@@ -13,6 +13,8 @@ import FlyingDartsConfig from '../config_components/flying.darts.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import GameSetupMemory from '../config_components/game.setup.memory';
 import QuickFormats from '../config_components/quick.formats';
+import SetupSettings from '../config_components/setup.settings';
+import useSetupSettings from '../config_components/use.setup.settings';
 import X01Models from '../../../models/x01.models';
 import X01Service from '../../../services/x01.service';
 import { MIN_PLAYERS } from '../../../utils/player.picker';
@@ -25,6 +27,7 @@ import { missingPlayers, playersSummary, setsLegsSummary } from '../config_compo
 import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
+import UpLink from '../../elements/up.link';
 
 const SETTINGS = ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull', 'flyingDarts'];
 // the settings that are words; the others are numbers
@@ -77,7 +80,6 @@ const X01Config = () => {
         else if (handicap) setHandicap(Object.fromEntries(chosen.filter(player => handicap[player.id]).map(player => [player.id, handicap[player.id]])));
     };
 
-    const formats = club.quickFormats(X01_QUICK_FORMATS);
     // who play against each other: the two teams in doubles, otherwise the players
     const sides = doubles && players.length === 4 ? 2 : players.length;
     const changeDoubles = (next) => {
@@ -92,6 +94,24 @@ const X01Config = () => {
     // the club format the game is set up as, and whether it is friendly
     const clubFormat = club.formats.find(format => isFormat(game, format, sides)) ?? null;
     const friendly = club.friendlyChoice ? friendlyChosen : Boolean(clubFormat?.friendly);
+    // as the quick formats say it: Straight In and a single set go without saying
+    const scoreAndOut = `${game.startingScore} · ${game.legInMode === 'Straight In' ? game.legOutMode : `${game.legInMode} / ${game.legOutMode}`}`;
+    const setsAndLegs = Number(game.numberOfSets) > 1 ? setsLegsSummary(game) : setsLegsSummary(game).split(' · ').at(-1);
+    const settingsSummary = [
+        scoreAndOut,
+        setsAndLegs,
+        // a handicap and a friendly game are said too, so nothing is hidden behind the closed settings
+        handicap && !doubles ? t('Handicap') : null,
+        friendly ? t('Friendly') : null,
+    ].filter(Boolean).join(' · ');
+    // the club's defaults as a quick format, where the settings come from, and whether they are open
+    const settingsPart = useSetupSettings({ game: 'x01', club, settings: game, remembered, builtIn: X01_QUICK_FORMATS, playerCount: sides, summary: settingsSummary });
+    const formats = settingsPart.formats;
+    // a setting changed in the open settings keeps them open, also when the game now is a format
+    const changeSetting = (key, value) => {
+        settingsPart.keepOpen();
+        handleConfigChange(key, value);
+    };
     const isDoubles = doubles && players.length === 4;
     // doubles are played from the game's own rules: a handicap would split a team's score
     const handicapOff = club.handicap.mode === 'off' || doubles;
@@ -115,9 +135,9 @@ const X01Config = () => {
         || missingPlayers(players)
         || (tooFarApart ? t('The starting scores may differ by {{points}} points at most.', { points: club.handicap.maxDifference }) : null);
     const summary = [
-        ownRules ? 'Handicap' : `${game.startingScore} · ${game.legInMode} / ${game.legOutMode}`,
+        ownRules ? t('Handicap') : scoreAndOut,
         isDoubles ? t('Doubles') : null,
-        setsLegsSummary(game),
+        setsAndLegs,
         friendly ? t('Friendly') : null,
         playersSummary(players),
     ].filter(Boolean).join(' · ');
@@ -159,6 +179,8 @@ const X01Config = () => {
 
     return (
         <>
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/" label={t('Dashboard')} /></div>
             <Panel header={t('X01')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={t('X01')} /> :
@@ -169,18 +191,20 @@ const X01Config = () => {
 
                     <X01DoublesConfig players={players} doubles={doubles} onChange={changeDoubles} onOrder={onPlayersChange} />
 
-                    <p className="game-setup-section-title mt-4">{t('Game')}</p>
+                    {/* without quick formats the settings are the section of the game */}
+                    {formats.length > 0 && <p className="game-setup-section-title mt-4">{t('Game')}</p>}
                     {formats.length > 0 && <QuickFormats game="x01" formats={formats} settings={game} playerCount={sides} onApply={applyFormat} />}
+                    <SetupSettings line={settingsPart.line} open={settingsPart.open} onToggle={settingsPart.toggle}>
                     <X01ScoreConfig
                         scoreOption={game.startingScore}
-                        onScoreChange={handleConfigChange}
+                        onScoreChange={changeSetting}
                         options={club.options('startingScore', ScoreConfigOptions.gameScoreOptions.values)}
                         locked={club.locked('startingScore')}
                     />
                     <X01InOutConfig
                         legInOption={game.legInMode}
                         legOutOption={game.legOutMode}
-                        onInOutChange={handleConfigChange}
+                        onInOutChange={changeSetting}
                         inOptions={club.options('legInMode', SetsLegsConfigOptions.legInOptions.values)}
                         outOptions={club.options('legOutMode', SetsLegsConfigOptions.legOutOptions.values)}
                         inLocked={club.locked('legInMode')}
@@ -191,11 +215,12 @@ const X01Config = () => {
                         legModeOption={game.legMode}
                         numberOfSetsOption={game.numberOfSets}
                         numberOfLegsOption={game.numberOfLegs}
-                        onSetsLegsChange={handleConfigChange}
+                        onSetsLegsChange={changeSetting}
                         modeOptions={club.options('setMode', SetsLegsConfigOptions.setLegModeOptions.values)}
                         locked={Object.fromEntries(['setMode', 'numberOfSets', 'legMode', 'numberOfLegs'].map(key => [key, club.locked(key)]))}
                     />
-                    <HouseRules game="x01" club={club} settings={game} onChange={handleConfigChange} />
+                    <HouseRules game="x01" club={club} settings={game} onChange={changeSetting} />
+                    <FlyingDartsConfig value={game.flyingDarts} onChange={(value) => changeSetting('flyingDarts', value)} />
                     {!handicapOff &&
                         <X01HandicapConfig
                             game={game}
@@ -206,8 +231,8 @@ const X01Config = () => {
                             maxDifference={club.handicap.maxDifference}
                             declined={players.filter(player => player.preferences?.handicap === 'decline').map(player => player.nickname)}
                         />}
-                    <FlyingDartsConfig value={game.flyingDarts} onChange={(value) => handleConfigChange('flyingDarts', value)} />
-                    <FriendlyGame club={club} value={friendly} onChange={setFriendlyChosen} />
+                    <FriendlyGame club={club} value={friendly} onChange={(value) => { settingsPart.keepOpen(); setFriendlyChosen(value); }} />
+                    </SetupSettings>
 
                     <GameSetupStart summary={summary} missing={missing} loading={starting} onStart={handleSubmit} />
                 </div>}

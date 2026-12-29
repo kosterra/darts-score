@@ -879,3 +879,8 @@
         }
     }
 }
+
+// the blocks of a player's statistics (Games, Training, Latest games, Charts): each foldable, with room
+// above its heading so it stands apart from the block before
+.stats-block { margin: 0; }
+.stats-block + .stats-block { margin-top: $space-4; }

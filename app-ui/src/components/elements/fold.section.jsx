@@ -4,22 +4,23 @@ import { Button } from 'primereact/button';
 import { t } from '../../utils/i18n';
 
 const storageKey = (id) => `darts-score.fold.${id}`;
-const wasOpen = (id) => {
+const wasOpen = (id, defaultOpen) => {
     try {
-        return localStorage.getItem(storageKey(id)) === 'open';
+        const stored = localStorage.getItem(storageKey(id));
+        return stored ? stored === 'open' : defaultOpen;
     } catch {
-        return false;
+        return defaultOpen;
     }
 };
 
 /**
  * A section of details under a page's main figures (the charts of a game):
  * its title with Show or Hide at the end of the line, and while closed a faint
- * line of what is in it. Closed at first; open or closed, it stays so on this
- * device (by "id") the next time.
+ * line of what is in it. Closed at first (defaultOpen: open); open or closed,
+ * it stays so on this device (by "id") the next time.
  */
-const FoldSection = ({ id, title, hint, children, className = 'mb-4' }) => {
-    const [open, setOpen] = useState(() => wasOpen(id));
+const FoldSection = ({ id, title, hint, children, className = 'mb-4', defaultOpen = false }) => {
+    const [open, setOpen] = useState(() => wasOpen(id, defaultOpen));
     const contentId = useId();
     const toggle = () => {
         const next = !open;

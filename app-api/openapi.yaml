@@ -5099,6 +5099,12 @@ paths:
         amateur, semiPro, pro, worldClass or elite, the level played at; null without enough darts to judge) }.
         A running game also has deletesAt: when it is deleted on its own, 30 days after its last change (at least 10 days
         after the rule came in); null for a match of a tournament or a league, which is never deleted on its own.
+        recentTrainings: the club's latest 10 trainings, newest first, without those of players who keep their trainings to
+        themselves (unless the user is theirs or an admin): { id, kind (atc, x01 for against the bot, or the training's kind),
+        player, playedAt } with Around the Clock { mode, timeMs or darts with dartsPerTarget }, against the bot { average,
+        won } (finished ones only) and the others { score, settings, darts, result }; place (1 to 3) when the training is
+        among the club's best three of the same kind and board (mode and scoring, or settings), once more than three are
+        on it, counting the trainings the user may see.
       responses:
         '200':
           description: OK
@@ -5252,7 +5258,8 @@ paths:
         Key figures, levels, charts and badges of a player, in the club or all clubs, filtered like the profile. trainingSummary puts all
         their trainings in one: how many, in the last 30 days and when last (a game against the bot only once finished), and the bests
         of each kind (Around the Clock, X01 against the bot, Bob's 27 and the other trainings of the rules engine: rules[kind] is
-        { count, best, latest, board }, the best and the latest those of the settings played most, board those settings). Trainings a player keeps to themselves are left out for the other players.
+        { count, best, latest, board, lastAt }, the best and the latest those of the settings played most, board those settings, lastAt
+        when the kind was last trained; atc.last the latest attempt, atc.lastAt and bot.lastAt when last). Trainings a player keeps to themselves are left out for the other players.
       parameters:
         - $ref: '#/components/parameters/ClubId'
         - $ref: '#/components/parameters/Id'
@@ -5433,6 +5440,30 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
       operationId: getStatsPlayerByidGames
+  /api/stats/player/{id}/trainings:
+    get:
+      tags:
+        - Statistics
+      summary: The latest trainings of a player
+      description: >-
+        { trainings }: the player's latest 10 trainings in the club, newest first, as recentTrainings of the club statistics
+        (with place 1 to 3 on the club's podium); empty for another member while the player keeps their trainings to
+        themselves.
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The trainings
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getStatsPlayerByidTrainings
   /api/stats/player/{id}/year:
     get:
       tags:

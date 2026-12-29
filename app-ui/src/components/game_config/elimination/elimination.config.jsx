@@ -16,11 +16,14 @@ import { clearSetup, isFormat, loadSetup, saveSetup } from '../../../utils/setup
 import ScoreConfigOptions from '../config_options/score.config.options';
 import SetsLegsConfigOptions from '../config_options/sets.legs.config.options';
 import QuickFormats from '../config_components/quick.formats';
+import SetupSettings from '../config_components/setup.settings';
+import useSetupSettings from '../config_components/use.setup.settings';
 import useClubGameRules from '../club_rules/use.club.game.rules';
 import { FriendlyGame, NotPlayedHere } from '../club_rules/club.rules.setup';
 import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
+import UpLink from '../../elements/up.link';
 
 const EliminationConfig = () => {
     // the rules of the game, opened from the title of the setup
@@ -33,7 +36,6 @@ const EliminationConfig = () => {
     const [game, setGame] = useState(() => ({ ...EliminationModels.EliminationModel, ...club.start(remembered?.settings) }));
     const [players, setPlayers] = useState([]);
     const [friendlyChosen, setFriendlyChosen] = useState(Boolean(remembered?.friendly) && club.friendlyChoice);
-    const formats = club.quickFormats();
     const clubFormat = club.formats.find(format => isFormat(game, format, players.length)) ?? null;
     const friendly = club.friendlyChoice ? friendlyChosen : Boolean(clubFormat?.friendly);
     const applyFormat = (settings, format) => {
@@ -41,9 +43,17 @@ const EliminationConfig = () => {
         if (format?.club && club.friendlyChoice) setFriendlyChosen(format.friendly);
     };
     const [starting, setStarting] = useState(false);
+    // as X01 says it: Straight In goes without saying
+    const settingsPart = useSetupSettings({ game: 'elimination', club, settings: game, remembered, playerCount: players.length, summary: [game.targetScore, game.gameInMode === 'Straight In' ? game.gameOutMode : `${game.gameInMode} / ${game.gameOutMode}`, friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
+    const formats = settingsPart.formats;
     const toast = useRef(null);
     const navigate = useNavigate();
 
+    // a setting changed in the open settings keeps them open
+    const changeSetting = (name, value) => {
+        settingsPart.keepOpen();
+        handleConfigChange(name, value);
+    };
     const handleConfigChange = (name, value) => {
         const next = ['gameInMode', 'gameOutMode', 'flyingDarts'].includes(name) ? value : Number(value);
         setGame(prev => club.withLocks({ ...prev, [name]: next }));
@@ -96,6 +106,8 @@ const EliminationConfig = () => {
 
     return (
         <>
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/" label={t('Dashboard')} /></div>
             <Panel header={t('Elimination')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={t('Elimination')} /> :
@@ -104,25 +116,28 @@ const EliminationConfig = () => {
                     <p className="game-setup-section-title">{t('Players')}</p>
                     <PlayerPicker selected={players} onChange={setPlayers} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
 
-                    <p className="game-setup-section-title mt-4">{t('Game')}</p>
+                    {/* without quick formats the settings are the section of the game */}
+                    {formats.length > 0 && <p className="game-setup-section-title mt-4">{t('Game')}</p>}
                     {formats.length > 0 && <QuickFormats game="elimination" formats={formats} settings={game} playerCount={players.length} onApply={applyFormat} />}
+                    <SetupSettings line={settingsPart.line} open={settingsPart.open} onToggle={settingsPart.toggle}>
                     <EliminationScoreConfig
                         scoreOption={game.targetScore}
-                        onScoreChange={handleConfigChange}
+                        onScoreChange={changeSetting}
                         options={club.options('targetScore', ScoreConfigOptions.gameScoreOptions.values)}
                         locked={club.locked('targetScore')}
                     />
                     <EliminationInOutConfig
                         gameInOption={game.gameInMode}
                         gameOutOption={game.gameOutMode}
-                        onInOutChange={handleConfigChange}
+                        onInOutChange={changeSetting}
                         inOptions={club.options('gameInMode', SetsLegsConfigOptions.legInOptions.values)}
                         outOptions={club.options('gameOutMode', SetsLegsConfigOptions.legOutOptions.values)}
                         inLocked={club.locked('gameInMode')}
                         outLocked={club.locked('gameOutMode')}
                     />
-                    <FlyingDartsConfig value={game.flyingDarts} onChange={(value) => handleConfigChange('flyingDarts', value)} />
-                    <FriendlyGame club={club} value={friendly} onChange={setFriendlyChosen} />
+                    <FlyingDartsConfig value={game.flyingDarts} onChange={(value) => changeSetting('flyingDarts', value)} />
+                    <FriendlyGame club={club} value={friendly} onChange={(value) => { settingsPart.keepOpen(); setFriendlyChosen(value); }} />
+                    </SetupSettings>
                     <GameSetupStart summary={summary} missing={missing} loading={starting} onStart={handleSubmit} />
                 </div>}
             </Panel>

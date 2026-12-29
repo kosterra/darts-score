@@ -606,6 +606,17 @@ http.createServer((req, res) => {
             return send(res, 200, { message: 'Player was updated successfully.' });
         }
         // a player's latest games, for the profile
+        // a player's latest trainings, as the club's recentTrainings
+        const trainingsPath = path.match(/^\/api\/stats\/player\/(p\d+)\/trainings$/);
+        if (trainingsPath) {
+            const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+            const id = trainingsPath[1];
+            return send(res, 200, { trainings: [
+                { id: 'mt1', kind: 'singles', player: id, playedAt: ago(0.2), score: 43, settings: {}, darts: [], place: 2 },
+                { id: 'mt2', kind: 'x01', player: id, playedAt: ago(1.1), average: 48.7, won: false },
+                { id: 'mt3', kind: 'atc', player: id, playedAt: ago(3), mode: 'All', timeMs: 98100 },
+            ] });
+        }
         if (/^\/api\/stats\/player\/p\d+\/games$/.test(path)) {
             const me = path.split('/')[4];
             return send(res, 200, { total: 3, players: players.map(p => ({ id: p.id, nickname: p.nickname })), games: [
@@ -658,9 +669,9 @@ http.createServer((req, res) => {
             const list = many ? Array.from({ length: 30 }, (_, i) => dayjsLike(i)) : months;
             return { sectionHits, form: list.map((month, i) => ({ month, games: games[i % 8], wins: Math.round(games[i % 8] * rates[i % 8] / 100), winRate: rates[i % 8], average: avgs[i % 8] })) };
         })() : {}), playedGames: { total: 48 }, wonGames: { total: 27 }, avg: { overallX01: 52.4 }, kpis: {}, checkouts: {}, level: { level: { id: 'countyPlayer', name: 'County Player', index: 5 }, xp: 1520, progress: 31, next: { id: 'pro', name: 'Pro', xp: 2000, missing: [{ id: 'xp', label: '480 more XP' }, { id: 'average', label: 'an X01 average of 60' }] }, breakdown: [], ladder: [], rules: {} }, trainingSummary: { total: 23, last30Days: 9, lastAt: ago(1), streak: 4,
-            atc: { count: 11, fastest: { timeMs: 9842, mode: 'Double' }, fewestDarts: { darts: 34, mode: 'All' } },
-            bot: { count: 6, finished: 5, wins: 3, average: 47.8, bestAverage: 58.2, recent: [41.2, 44.8, 47.1, 52.3, 58.2], checkout: { hit: 14, total: 52, rate: 26.9 }, bestDouble: { section: 16, hit: 6, total: 15, rate: 40 }, oneEighties: 2, tonPlus: 31, highestCheckout: 104, scoring: 55.1, finishing: 31.4 },
-            rules: { bobs27: { count: 4, best: 1437, latest: [310, 420, 655, 1437] }, doublesaround: { count: 2, best: 21, latest: [33, 21] } } } });
+            atc: { count: 11, fastest: { timeMs: 9842, mode: 'Double' }, fewestDarts: { darts: 34, mode: 'All' }, last: { timeMs: 10511, mode: 'Double' }, lastAt: ago(3) },
+            bot: { count: 6, finished: 5, wins: 3, average: 47.8, bestAverage: 58.2, recent: [41.2, 44.8, 47.1, 52.3, 58.2], checkout: { hit: 14, total: 52, rate: 26.9 }, bestDouble: { section: 16, hit: 6, total: 15, rate: 40 }, oneEighties: 2, tonPlus: 31, highestCheckout: 104, scoring: 55.1, finishing: 31.4, lastAt: ago(1) },
+            rules: { bobs27: { count: 4, best: 1437, latest: [310, 420, 655, 1437], lastAt: ago(1) }, doublesaround: { count: 2, best: 21, latest: [33, 21], lastAt: ago(20) }, checkout121: { count: 9, best: 7, latest: [5, 7, 4], lastAt: ago(2) } } } });
         // the player comparison, made up from fixed duels but worked out by the API's own record and rating
         if (path === '/api/stats/compare/rivals/p1') {
             const who = (id) => { const p = players.find(x => x.id === id); return { id, nickname: p.nickname, firstname: p.firstname, lastname: p.lastname, profileImg: '' }; };
@@ -813,6 +824,13 @@ http.createServer((req, res) => {
                 totals: { gamesPlayed: 48, running: 4, x01: 30, cricket: 10, elimination: 5, clock: 3, lastGameAt: ago(1) },
                 players: players.map(p => ({ id: p.id, firstname: p.firstname, lastname: p.lastname, nickname: p.nickname, profileImg: '', guest: false })),
                 leaderboards: { mostWins: board(i => 20 - i * 3), winRate: board(i => 60 - i * 5), x01Average: board(i => 55 - i * 4), most180s: board(i => 9 - i), highestCheckout: board(i => 140 - i * 10), mostGames: board(i => 40 - i * 4), winsX01: board(i => 12 - i), winsCricket: board(i => 5 - i), winsElimination: board(i => 3), winsClock: board(i => 2), mostDarts: board(i => 4000 - i * 300), rating: mockRatings(players.filter(p => !p.guest).map(p => p.id)).board.slice(0, 5) },
+                recentTrainings: [
+                    { id: 't1', kind: 'bobs27', player: 'p2', playedAt: ago(0.1), score: 1200, settings: {}, darts: Array(63).fill('D1'), place: 1 },
+                    { id: 't2', kind: 'x01', player: 'p1', playedAt: ago(0.5), average: 52.3, won: true },
+                    { id: 't3', kind: 'atc', player: 'p3', playedAt: ago(1.2), mode: 'Double', timeMs: 10511, place: 3 },
+                    { id: 't5', kind: 'atc', player: 'p2', playedAt: ago(1.3), mode: 'All', darts: 40, dartsPerTarget: [1, 2, 1, 3, 1, 2, 1, 1, 4, 2, 1, 2, 3, 1, 1, 2, 1, 2, 1, 3, 5] },
+                    { id: 't4', kind: 'checkout121', player: 'p1', playedAt: ago(2), score: 7, settings: {}, darts: [] },
+                ],
                 recentGames: [
                     { id: 'r1', type: 'x01', playedAt: ago(0.02), running: true, format: '501 · Best of 3 sets · Best of 3 legs', inSets: true, players: [{ player: 'p1', sets: 1, legs: 2 }, { player: 'p2', sets: 0, legs: 1 }] },
                     { id: 'r2', type: 'cricket', playedAt: ago(1), running: false, format: 'Cricket', players: [{ player: 'p2', score: 120, isWinner: true, level: 'pro' }, { player: 'p3', score: 65, level: 'amateur' }] },

@@ -15,10 +15,14 @@ import { CRICKET_VARIANTS, DEFAULT_VARIANT } from '../../../utils/cricket.varian
 import { clearSetup, isFormat, loadSetup, saveSetup } from '../../../utils/setup.memory';
 import useClubGameRules from '../club_rules/use.club.game.rules';
 import QuickFormats from '../config_components/quick.formats';
+import SetupSettings from '../config_components/setup.settings';
+import useSetupSettings from '../config_components/use.setup.settings';
+import { houseRuleLines } from '../../../utils/club.rules.labels';
 import { FriendlyGame, HouseRules, NotPlayedHere, SettingTitle } from '../club_rules/club.rules.setup';
 import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
+import UpLink from '../../elements/up.link';
 
 const CricketConfig = () => {
     // the rules of the game, opened from the title of the setup
@@ -35,7 +39,6 @@ const CricketConfig = () => {
     const change = (key, value) => setSettings(current => club.withLocks({ ...current, [key]: value }));
     const [flyingDarts, setFlyingDarts] = useState(remembered?.settings?.flyingDarts ?? 'players');
     const [friendlyChosen, setFriendlyChosen] = useState(Boolean(remembered?.friendly) && club.friendlyChoice);
-    const formats = club.quickFormats();
     const clubFormat = club.formats.find(format => isFormat(settings, format, players.length)) ?? null;
     const friendly = club.friendlyChoice ? friendlyChosen : Boolean(clubFormat?.friendly);
     const applyFormat = (formatSettings, format) => {
@@ -43,6 +46,15 @@ const CricketConfig = () => {
         if (format?.club && club.friendlyChoice) setFriendlyChosen(format.friendly);
     };
     const [starting, setStarting] = useState(false);
+    // the variant and the house rules that differ from the usual ones
+    const variantLabel = CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant;
+    const settingsPart = useSetupSettings({ game: 'cricket', club, settings, remembered, playerCount: players.length, summary: [variantLabel, ...houseRuleLines('cricket', settings), friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
+    const formats = settingsPart.formats;
+    // a setting changed in the open settings keeps them open
+    const changeSetting = (key, value) => {
+        settingsPart.keepOpen();
+        change(key, value);
+    };
 
     const toast = useRef(null);
     const navigate = useNavigate();
@@ -86,6 +98,8 @@ const CricketConfig = () => {
 
     return (
         <>
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/" label={t('Dashboard')} /></div>
             <Panel header={t('Cricket')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={t('Cricket')} /> :
@@ -94,15 +108,17 @@ const CricketConfig = () => {
                     <p className="game-setup-section-title">{t('Players')}</p>
                     <PlayerPicker selected={players} onChange={setPlayers} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
 
-                    <p className="game-setup-section-title mt-4">{t('Game')}</p>
+                    {/* without quick formats the settings are the section of the game */}
+                    {formats.length > 0 && <p className="game-setup-section-title mt-4">{t('Game')}</p>}
                     {formats.length > 0 && <QuickFormats game="cricket" formats={formats} settings={settings} playerCount={players.length} onApply={applyFormat} />}
+                    <SetupSettings line={settingsPart.line} open={settingsPart.open} onToggle={settingsPart.toggle}>
                     <div>
                         <SettingTitle locked={club.locked('variant')}>{t('Variant')}</SettingTitle>
                         <div className="row mx-0 mt-0 setting-body">
                             <div className="col d-flex flex-column align-items-center gap-2">
                                 <SelectButton
                                     value={variant}
-                                    onChange={(e) => e.value && change('variant', e.value)}
+                                    onChange={(e) => e.value && changeSetting('variant', e.value)}
                                     optionLabel="label"
                                     options={club.locked('variant') ? CRICKET_VARIANTS.filter(option => option.value === variant) : club.options('variant', CRICKET_VARIANTS)}
                                     disabled={club.locked('variant')}
@@ -112,9 +128,10 @@ const CricketConfig = () => {
                             </div>
                         </div>
                     </div>
-                    <HouseRules game="cricket" club={club} settings={settings} onChange={change} />
-                    <FlyingDartsConfig value={flyingDarts} onChange={setFlyingDarts} />
-                    <FriendlyGame club={club} value={friendly} onChange={setFriendlyChosen} />
+                    <HouseRules game="cricket" club={club} settings={settings} onChange={changeSetting} />
+                    <FlyingDartsConfig value={flyingDarts} onChange={(value) => { settingsPart.keepOpen(); setFlyingDarts(value); }} />
+                    <FriendlyGame club={club} value={friendly} onChange={(value) => { settingsPart.keepOpen(); setFriendlyChosen(value); }} />
+                    </SetupSettings>
                     <GameSetupStart summary={[t('Cricket{{value}} · {{playersSummary}}', { value: variant === DEFAULT_VARIANT ? '' : ` ${CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant}`, playersSummary: playersSummary(players) }), friendly ? t('Friendly') : null].filter(Boolean).join(' · ')} missing={missing} loading={starting} onStart={handleSubmit} />
                 </div>}
             </Panel>

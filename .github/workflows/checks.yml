@@ -65,8 +65,9 @@ jobs:
     # goes with @playwright/test in app-ui/package-lock.json (src/playwright.image.test.js checks it)
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
-    # two or three minutes when it works: whatever hangs fails here instead of after six hours
-    timeout-minutes: 15
+    # about 12 minutes for the whole suite by the end of 2026 (it grows with the app): whatever hangs
+    # fails here instead of after six hours
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the stand-in uses the API's own logic (badges, levels, flights, fair play)

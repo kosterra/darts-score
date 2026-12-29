@@ -18,8 +18,9 @@ const doubleName = (section) => String(section) === '25' ? 'Bull' : `D${section}
  *
  * ratesByPlayer: one entry per player, each [{ section, hit, total, rate }]
  */
-const DoublesChart = ({ ratesByPlayer = [], players = [] }) => (
+const DoublesChart = ({ ratesByPlayer = [], players = [], bare = false }) => (
     <ChartCard
+        bare={bare}
         title={t('Favourite doubles')}
         description={t('The doubles shaded by how often they were tried, with the checkout rate of the most tried ones below. The best double needs at least {{MIN_ATTEMPTS}} attempts.', { MIN_ATTEMPTS: MIN_ATTEMPTS })}
     >
