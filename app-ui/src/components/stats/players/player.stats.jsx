@@ -30,6 +30,7 @@ import CountryFlag from '../../elements/country.flag';
 import { gameOf } from '../../../rules/games';
 import { rulesIcon } from '../../rules/rules.icons';
 import TrainingsPanel from './trainings.panel';
+import FoldSection from '../../elements/fold.section';
 import { formatDate } from '../../../utils/dates';
 import CompareLink from '../compare/compare.link';
 import { GAME_COLORS } from '../../../utils/palette';
@@ -127,7 +128,7 @@ const ratingFact = (rating, allClubs) => {
  * and X01 starting score and format. Level, badges and streak always count
  * everything. "afterFigures" is shown between the key figures and the charts.
  */
-const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
+const PlayerStats = ({ player, isOwn = false, afterFigures = null, afterFiguresTitle = t('Latest games') }) => {
     // the club shirt is the one of the club the profile is seen in
     const { activeClub } = useAuth();
     const [stats, setStats] = useState(null);
@@ -209,6 +210,11 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
     // three in a row or two by two, so none is left alone
     const otherGames = [playedGames.cricket > 0, elimination.games > 0, clock.games > 0, rulesGames.length > 0].filter(Boolean).length;
     const gameColumn = { 1: 'col-12', 2: 'col-12 col-xl-6', 3: 'col-12 col-xl-4' }[otherGames] ?? 'col-12 col-xl-6';
+    // what the block of the games holds, named while it is folded
+    const gameTitles = [
+        form?.figures?.recent?.games > 0 && t('Current form'), playedGames.x01 > 0 && t('X01'), playedGames.cricket > 0 && t('Cricket'),
+        elimination.games > 0 && t('Elimination'), clock.games > 0 && t('Around the Clock'), rulesGames.length > 0 && t('More games'),
+    ].filter(Boolean);
 
     return (
         <>
@@ -311,6 +317,9 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
                 )
                 : (
                     <div className={`d-flex flex-column gap-4 ${refreshing ? 'is-refreshing' : ''}`}>
+                        {/* the blocks fold, the same on every player's page (kept on this device), so it gets as short as wanted */}
+                        <FoldSection id="stats.games" title={t('Games')} hint={gameTitles.join(' · ')} defaultOpen className="stats-block">
+                        <div className="d-flex flex-column gap-4">
                         {form?.figures?.recent?.games > 0 &&
                             <Panel header={t('Current form')}>
                                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -409,14 +418,22 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
                                     </Panel>
                                 </div>
                             }
-                            {stats.trainingSummary?.total > 0 &&
-                                <div className="col-12">
-                                    <TrainingsPanel summary={stats.trainingSummary} playerId={player.id} />
-                                </div>
-                            }
                         </div>
-                        {afterFigures}
-                        <PlayerStatsCharts playerStats={stats} players={[player]} />
+                        </div>
+                        </FoldSection>
+                        {stats.trainingSummary?.total > 0 &&
+                            <FoldSection id="stats.training" title={t('Training')} hint={t('The trainings: results, bests and how often')} defaultOpen className="stats-block">
+                                <TrainingsPanel summary={stats.trainingSummary} playerId={player.id} />
+                            </FoldSection>
+                        }
+                        {afterFigures &&
+                            <FoldSection id="stats.latest" title={afterFiguresTitle} hint={afterFiguresTitle} defaultOpen className="stats-block">
+                                {afterFigures}
+                            </FoldSection>
+                        }
+                        <FoldSection id="stats.charts" title={t('Charts')} hint={t('Average over time, form, rating, scoring and finishing, where the darts land, doubles and more')} defaultOpen className="stats-block">
+                            <PlayerStatsCharts playerStats={stats} players={[player]} />
+                        </FoldSection>
                     </div>
                 )
             }

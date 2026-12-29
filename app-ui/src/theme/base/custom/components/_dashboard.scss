@@ -1182,7 +1182,10 @@
 }
 
 // a section of a dashboard: its foldable title over its widgets
+// a section of a dashboard: room above its heading, so it stands apart from the widgets before it
 .dashboard-section { margin-bottom: $space-2; }
+.dashboard-section + .dashboard-section,
+.row + .dashboard-section { margin-top: $space-6; }
 
 // while arranging, a section's tile: what the heading does, in place of a widget
 .dashboard-tile-section { padding: $space-3 $space-4; }

@@ -65,6 +65,7 @@ const PlayerProfilePage = () => {
             <PlayerStats
                 player={player}
                 isOwn={player.user === user.id}
+                afterFiguresTitle={player.user === user.id ? t('Latest games and head to head') : t('Latest games')}
                 afterFigures={player.user === user.id
                     // your own: the latest games and your head to head with the others side by side
                     ? <div className="row g-4">
