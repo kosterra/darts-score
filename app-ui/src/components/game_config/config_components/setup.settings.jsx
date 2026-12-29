@@ -19,7 +19,8 @@ const SetupSettings = ({ line, open, onToggle, children }) => {
                 </button>
             </h2>
             <p className="setup-settings-line text-faint fs-8">{line}</p>
-            <div id={contentId} hidden={!open}>{open && children}</div>
+            {/* kept while closed: a part such as the handicap goes on working (its suggestion follows the players) */}
+            <div id={contentId} hidden={!open}>{children}</div>
         </section>
     );
 };

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
     });
 });
 test.afterEach(async () => { await post('/api/clubs/c1/game-rules', {}, 'PUT'); });
-// The X01 setup says where its settings come from, the club's defaults are a quick format of their own,
+// The setups say where its settings come from, the club's defaults are a quick format of their own,
 // and the settings fold under their section title
 test('the settings of an X01 setup: from the last game, the club default, or your own', async ({ page }) => {
     await page.goto('/x01');
@@ -25,3 +25,27 @@ test('the settings of an X01 setup: from the last game, the club default, or you
     await expect(page.locator('.setup-settings-line')).toContainText('Your own settings: 301');
     await expect(page.getByText('Starting score', { exact: true })).toBeVisible();
 });
+
+// Cricket and Elimination fold their settings the same way: closed while they are the defaults
+for (const [kind, defaults, line] of [
+    ['cricket', { variant: 'Cut-throat', roundLimit: 20 }, 'Club default: Cut-throat · Round limit: 20 rounds'],
+    ['elimination', { targetScore: 501, gameOutMode: 'Straight Out' }, 'Club default: 501 · Straight Out'],
+]) {
+    test(`the settings of a ${kind} setup fold the same way, with the club default as a quick format`, async ({ page }) => {
+        await page.addInitScript((type) => localStorage.removeItem(`oche.lastSetup.c1.${type}`), kind);
+        await post('/api/clubs/c1/game-rules', {}, 'PUT');
+        await page.goto(`/${kind}`);
+        await expect(page.locator('.player-pick-card').first()).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('.setup-settings-line')).toContainText('Default: ');
+        await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveAttribute('aria-expanded', 'false');
+        await post('/api/clubs/c1/game-rules', { games: { [kind]: { defaults } } }, 'PUT');
+        await page.reload();
+        await expect(page.locator('.player-pick-card').first()).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await expect(page.getByRole('button', { name: 'Club default', exact: true })).toBeVisible();
+        await expect(page.locator('.setup-settings-line')).toContainText(line);
+        await page.getByRole('button', { name: 'Settings', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    });
+}
