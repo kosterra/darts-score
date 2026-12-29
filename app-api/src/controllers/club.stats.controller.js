@@ -13,10 +13,13 @@ import { CLUB_BADGES, latestClubBadges } from '../utils/club.badges.js';
 import { clubRatingBoard } from '../utils/compare.js';
 import { zoneOf } from '../rules/zones.js';
 import { deletesAt, deletionSince } from '../utils/abandoned.games.js';
+import { recentTrainings } from '../utils/recent.trainings.js';
+import { hiddenTrainingPlayers } from '../utils/training.privacy.js';
 
 const LEADERBOARD_SIZE = 5;
 const RECENT_GAMES = 20;
 const RUNNING_GAMES = 10;
+const RECENT_TRAININGS = 10;
 // A win rate only means something after a few games
 const MIN_GAMES_FOR_WIN_RATE = 5;
 
@@ -148,11 +151,17 @@ export const getClubStats = async (req, res) => {
     const club = req.club;
     const filter = { club: club._id };
 
-    const [players, gamesByType, { board: ratingBoard }] = await Promise.all([
+    const newest = (model, fields, extra = {}) => model.find({ ...filter, ...extra }, fields).sort({ createdAt: -1 }).limit(RECENT_TRAININGS * 2).lean();
+    const [players, gamesByType, { board: ratingBoard }, atc, bots, rules, hidden] = await Promise.all([
         // former members too: their games still count in the club's leaderboards
         db.player.find(knownInClub(club._id), 'firstname lastname nickname profileImg guest activity').lean(),
         Promise.all(GAME_TYPES.map(async ({ type, model }) => ({ type, games: await model().find(filter).lean() }))),
         clubRatingBoard(club._id),
+        // the latest trainings, without those of players who keep theirs to themselves
+        newest(db.atc, 'player timeMs darts scoring mode createdAt'),
+        newest(db.x01Training, 'players playerModels hasWinner createdAt', { hasWinner: true }),
+        newest(db.rulesTraining, 'kind player score settings createdAt'),
+        hiddenTrainingPlayers(req),
     ]);
 
     const finishedByType = gamesByType.map(({ type, games }) => ({ type, games: games.filter(game => game.hasWinner) }));
@@ -208,6 +217,7 @@ export const getClubStats = async (req, res) => {
             rating: ratingBoard.slice(0, LEADERBOARD_SIZE),
         },
         recentGames: recent.map(({ type, game }) => summarizeGame(type, game)),
+        recentTrainings: recentTrainings({ atc, bots, rules, hidden, limit: RECENT_TRAININGS }),
         runningGames: running.slice(0, RUNNING_GAMES).map(({ type, game }) => ({ ...summarizeGame(type, game), deletesAt: deletesAt(game, since) })),
         // key figures, who beats whom, records and when the club plays
         kpis: clubKpis({ finishedByType, allGames, members, zone: zoneOf(club) }),

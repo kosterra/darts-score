@@ -18,6 +18,7 @@ import FavouritesWidget from './widgets/favourites.widget';
 import PracticeGoalsWidget from './widgets/practice.goals.widget';
 import ErrorBoundary from '../elements/error.boundary';
 import { finishedGames } from './empty.widgets';
+import RecentTrainingsWidget from './widgets/recent.trainings.widget';
 import { t } from '../../utils/i18n';
 
 /**
@@ -46,6 +47,7 @@ const WidgetContent = ({ widget, stats, players, shownIds }) => {
         case 'coach': return <CoachWidget widget={widget} />;
         case 'practiceGoals': return <PracticeGoalsWidget widget={widget} />;
         case 'timeline': return <TimelineWidget widget={widget} games={finishedGames(stats)} players={players} />;
+        case 'recentTrainings': return <RecentTrainingsWidget widget={widget} trainings={stats.recentTrainings ?? []} players={players} />;
         case 'leaderboard': return <LeaderboardWidget widget={widget} entries={stats.leaderboards[widget.board]} players={players} />;
         default: return null;
     }

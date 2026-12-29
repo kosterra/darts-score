@@ -86,6 +86,7 @@ export const DASHBOARD_WIDGETS = [
     { id: 'gamesPerMonth', title: t('Games per month'), description: t('Finished games of the last year by game type'), kind: 'gamesPerMonth', size: 'M' },
     { id: 'clubForm', title: t('Club form'), description: t('The club\'s X01 average per month'), kind: 'clubForm', size: 'M' },
     { id: 'runningGames', title: t('Running games'), description: t('Games in progress, ready to continue'), kind: 'runningGames', size: 'S' },
+    { id: 'recentTrainings', title: t('Recent trainings'), description: t('The latest trainings in the club: who trained what, with the result'), kind: 'recentTrainings', size: 'M' },
     { id: 'timeline', title: t('Recent games'), description: t('Timeline of the latest finished games'), kind: 'timeline', size: 'L' },
     { id: 'leaderMostWins', title: t('Most wins'), description: t('Wins over all game types'), kind: 'leaderboard', board: 'mostWins', unit: 'wins', format: integer, size: 'S' },
     { id: 'leaderWinRate', title: t('Best win rate'), description: t('Share of games won, from 5 games on'), kind: 'leaderboard', board: 'winRate', unit: '%', format: (value) => value.toFixed(1), size: 'S' },
@@ -118,12 +119,13 @@ export const SCOPES = {
 export const CLUB_WIDGETS = DASHBOARD_WIDGETS.filter(widget => !widget.personal);
 
 // in rows that fill on a desktop and pair widgets of about the same height: the numbers, oneself
-// beside the recent games, the calendar beside its days, records beside the shame, three small ones, the leaders
-export const DEFAULT_WIDGET_IDS = ['totals', 'me', 'timeline', 'activityCalendar', 'whenWePlay', 'records', 'hallOfShame', 'runningGames', 'clubGoals', 'headToHead', 'leaderMostWins', 'leaderX01Average', 'leader180s'];
+// beside the recent games, the calendar beside its days, records beside the shame, the trainings beside
+// head to head, three small ones, the leaders
+export const DEFAULT_WIDGET_IDS = ['totals', 'me', 'timeline', 'activityCalendar', 'whenWePlay', 'records', 'hallOfShame', 'recentTrainings', 'headToHead', 'runningGames', 'clubGoals', 'leaderMostWins', 'leaderX01Average', 'leader180s', 'leaderHighestCheckout'];
 
 const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id);
-// the widgets with their own widths, the head-to-head a third here to sit beside two small ones
-export const DEFAULT_LAYOUT = DEFAULT_WIDGET_IDS.map(id => ({ id, size: id === 'headToHead' ? 'S' : widgetOf(id).size }));
+// the widgets with their own widths
+export const DEFAULT_LAYOUT = DEFAULT_WIDGET_IDS.map(id => ({ id, size: widgetOf(id).size }));
 // one's own Dashboard until arranged: on a desktop a wide column of what to do (what waits, the favourites,
 // the recent games), each beside a third of what to read (oneself, the goals of the week, the coach);
 // the club's goals at the end. On a phone in this order, one under the other.

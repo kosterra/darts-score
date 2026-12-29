@@ -5099,6 +5099,10 @@ paths:
         amateur, semiPro, pro, worldClass or elite, the level played at; null without enough darts to judge) }.
         A running game also has deletesAt: when it is deleted on its own, 30 days after its last change (at least 10 days
         after the rule came in); null for a match of a tournament or a league, which is never deleted on its own.
+        recentTrainings: the club's latest 10 trainings, newest first, without those of players who keep their trainings to
+        themselves (unless the user is theirs or an admin): { id, kind (atc, x01 for against the bot, or the training's kind),
+        player, playedAt } with Around the Clock { mode, timeMs or darts }, against the bot { average, won } (finished ones
+        only) and the others { score, settings }.
       responses:
         '200':
           description: OK

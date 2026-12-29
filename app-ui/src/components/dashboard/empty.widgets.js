@@ -23,6 +23,7 @@ export const isEmptyWidget = (widget, stats, today) => {
         }
         case 'runningGames': return !(stats?.runningGames?.length);
         case 'timeline': return finishedGames(stats).length === 0;
+        case 'recentTrainings': return !(stats?.recentTrainings?.length);
         case 'leaderboard': return !(stats?.leaderboards?.[widget.board]?.length);
         default: return false;
     }

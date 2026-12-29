@@ -813,6 +813,12 @@ http.createServer((req, res) => {
                 totals: { gamesPlayed: 48, running: 4, x01: 30, cricket: 10, elimination: 5, clock: 3, lastGameAt: ago(1) },
                 players: players.map(p => ({ id: p.id, firstname: p.firstname, lastname: p.lastname, nickname: p.nickname, profileImg: '', guest: false })),
                 leaderboards: { mostWins: board(i => 20 - i * 3), winRate: board(i => 60 - i * 5), x01Average: board(i => 55 - i * 4), most180s: board(i => 9 - i), highestCheckout: board(i => 140 - i * 10), mostGames: board(i => 40 - i * 4), winsX01: board(i => 12 - i), winsCricket: board(i => 5 - i), winsElimination: board(i => 3), winsClock: board(i => 2), mostDarts: board(i => 4000 - i * 300), rating: mockRatings(players.filter(p => !p.guest).map(p => p.id)).board.slice(0, 5) },
+                recentTrainings: [
+                    { id: 't1', kind: 'bobs27', player: 'p2', playedAt: ago(0.1), score: 412, settings: {} },
+                    { id: 't2', kind: 'x01', player: 'p1', playedAt: ago(0.5), average: 52.3, won: true },
+                    { id: 't3', kind: 'atc', player: 'p3', playedAt: ago(1.2), mode: 'Double', timeMs: 10511 },
+                    { id: 't4', kind: 'checkout121', player: 'p1', playedAt: ago(2), score: 7, settings: {} },
+                ],
                 recentGames: [
                     { id: 'r1', type: 'x01', playedAt: ago(0.02), running: true, format: '501 · Best of 3 sets · Best of 3 legs', inSets: true, players: [{ player: 'p1', sets: 1, legs: 2 }, { player: 'p2', sets: 0, legs: 1 }] },
                     { id: 'r2', type: 'cricket', playedAt: ago(1), running: false, format: 'Cricket', players: [{ player: 'p2', score: 120, isWinner: true, level: 'pro' }, { player: 'p3', score: 65, level: 'amateur' }] },

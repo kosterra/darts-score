@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('My club: a new widget Recent trainings, who in the club trained what lately, with the result (trainings a player keeps to themselves stay hidden). New clubs have it from the start; others add it with Arrange.'),
             t('Dashboards and My club: each widget is as tall as what it shows, and the next one moves up under a shorter one, so there is no more empty space beside a taller widget.'),
             t('All trainings grouped by what they train (doubles, checkout, scoring, accuracy, match practice), with the coach\'s exercise on top and on each training your last and best result, how often and when you last trained it.'),
             t('A player\'s badges are shorter: Next up shows the three closest (Show 3 more for the rest), each category folds under its title with its count, closed at first; the Hall of Shame is a panel with its title as the badges, The others folded while something is on the player.'),
