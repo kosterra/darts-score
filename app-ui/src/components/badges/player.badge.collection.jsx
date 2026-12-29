@@ -9,13 +9,15 @@ import BadgeMedal from './badge.medal';
 import ShameMedal from './shame.medal';
 import { BadgesSkeleton } from '../elements/skeletons';
 import FlightCollection from '../flights/flight.collection';
+import FoldSection from '../elements/fold.section';
 import { FaCheck, FaHourglassHalf, FaLock, FaSoap } from 'react-icons/fa6';
 import { locale, t } from '../../utils/i18n';
 import { formatDate } from '../../utils/dates';
 
 const formatNumber = (value) => new Intl.NumberFormat(locale()).format(value);
-// how many of the nearest badges show on top
+// how many of the nearest badges show on top, and how many of them at first
 const NEXT_UP = 6;
+const NEXT_UP_FIRST = 3;
 
 // how close the next badge of a series is, from 0 to 1 (fewer is better: the target against the best so far)
 const closeness = (badge) => {
@@ -75,6 +77,7 @@ const BadgeSeries = ({ badges }) => {
  * nearest first.
  */
 const NextUp = ({ series }) => {
+    const [all, setAll] = useState(false);
     const nearest = series
         .map(badges => badges.find(badge => !badge.earned))
         .filter(badge => closeness(badge) > 0)
@@ -85,7 +88,7 @@ const NextUp = ({ series }) => {
         <section className="d-flex flex-column gap-3">
             <h3 className="stats-section-title mb-0">{t('Next up')}</h3>
             <ul className="badge-next-up list-unstyled m-0">
-                {nearest.map(badge => (
+                {(all ? nearest : nearest.slice(0, NEXT_UP_FIRST)).map(badge => (
                     <li key={badge.id} className="badge-series-card" title={badge.description}>
                         <span className="d-flex align-items-center gap-3 min-w-0">
                             <BadgeMedal badge={badge} locked size="sm" />
@@ -98,6 +101,18 @@ const NextUp = ({ series }) => {
                     </li>
                 ))}
             </ul>
+            {nearest.length > NEXT_UP_FIRST &&
+                <Button
+                    type="button"
+                    label={all ? t('Show fewer') : t('Show {{count}} more', { count: nearest.length - NEXT_UP_FIRST })}
+                    icon={all ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
+                    iconPos="right"
+                    text
+                    size="small"
+                    className="align-self-start"
+                    aria-expanded={all}
+                    onClick={() => setAll(!all)}
+                />}
         </section>
     );
 };
@@ -156,6 +171,12 @@ const HallOfShameSection = ({ shame, name }) => {
     const active = shame.filter(badge => badge.active);
     const others = shame.filter(badge => !badge.active);
     const showList = active.length > 0 || open;
+    const othersList = (
+        <ul className="shame-others list-unstyled m-0">
+            {/* the ones they had first, then those they never had */}
+            {[...others.filter(badge => badge.count > 0), ...others.filter(badge => !(badge.count > 0))].map(badge => <ShameEntry key={badge.id} badge={badge} />)}
+        </ul>
+    );
     return (
         <section id="hall-of-shame" style={{ scrollMarginTop: '1rem' }}>
             {/* a panel with its title, as the badges under it */}
@@ -188,11 +209,10 @@ const HallOfShameSection = ({ shame, name }) => {
                                 </ul>
                             </>
                         }
-                        {active.length > 0 && <h3 className="stats-section-title mb-0">{t('The others')}</h3>}
-                        <ul className="shame-others list-unstyled m-0">
-                            {/* the ones they had first, then those they never had */}
-                            {[...others.filter(badge => badge.count > 0), ...others.filter(badge => !(badge.count > 0))].map(badge => <ShameEntry key={badge.id} badge={badge} />)}
-                        </ul>
+                        {active.length > 0
+                            // the others fold under their title while something is on the player, closed at first
+                            ? <FoldSection id="shame.others" title={`${t('The others')} · ${others.length}`} className="">{othersList}</FoldSection>
+                            : othersList}
                     </div>
                 }
             </Panel>
@@ -245,14 +265,16 @@ const PlayerBadgeCollection = ({ playerId, onLoaded }) => {
                         <ProgressBar value={Math.round(data.earnedCount / data.total * 100)} showValue={false} style={{ height: '0.5rem', width: '16rem', maxWidth: '100%' }} />
                     </div>
                     <NextUp series={categories.flatMap(category => category.series)} />
-                    {categories.map(category => (
-                        <section key={category.category} className="d-flex flex-column gap-3">
-                            <h3 className="stats-section-title mb-0">{category.title} · {category.earned} / {category.total}</h3>
-                            <ul className="badge-series-grid list-unstyled m-0">
-                                {category.series.map(badges => <BadgeSeries key={badges[0].group} badges={badges} />)}
-                            </ul>
-                        </section>
-                    ))}
+                    {/* each category folds under its title with its count, closed at first (kept per device) */}
+                    <div className="d-flex flex-column gap-2">
+                        {categories.map(category => (
+                            <FoldSection key={category.category} id={`badges.${category.category}`} title={`${category.title} · ${category.earned} / ${category.total}`} className="">
+                                <ul className="badge-series-grid list-unstyled m-0">
+                                    {category.series.map(badges => <BadgeSeries key={badges[0].group} badges={badges} />)}
+                                </ul>
+                            </FoldSection>
+                        ))}
+                    </div>
                 </div>
             </Panel>
             <FlightCollection playerId={playerId} />
