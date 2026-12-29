@@ -138,6 +138,9 @@
         gap: $space-2;
         align-self: stretch;
         flex-shrink: 0;
+
+        // the button alone (Recent games): in the middle of the card's height
+        > .row-actions:only-child { margin-block: auto; }
     }
 }
 
