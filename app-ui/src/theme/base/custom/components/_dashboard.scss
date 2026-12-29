@@ -1083,6 +1083,23 @@
     &.is-steady { color: var(--text-faint); }
 }
 
+// a dashboard (DashboardGrid): twelve columns as Bootstrap's, rows of 2px; each widget takes the rows of
+// its own height (set from JavaScript) and goes into the first free place of its columns (dense), so
+// short widgets stack under each other instead of stretching to the tallest of a row
+.dashboard-masonry {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: 2px;
+    grid-auto-flow: row dense;
+    column-gap: 1.5rem;
+
+    > .dashboard-cell { grid-column: span 12; min-width: 0; }
+
+    @media (min-width: 768px) { > .dashboard-cell { grid-column: span var(--span-md, 12); } }
+    @media (min-width: 992px) { > .dashboard-cell { grid-column: span var(--span-lg, 12); } }
+    @media (min-width: 1200px) { > .dashboard-cell { grid-column: span var(--span-xl, 12); } }
+}
+
 // while arranging: the widgets' places are measured from the grid
 .dashboard-grid {
     position: relative;

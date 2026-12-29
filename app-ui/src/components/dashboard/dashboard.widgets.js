@@ -31,7 +31,7 @@ const BREAKPOINTS = ['md', 'lg', 'xl'];
  * of a row that is not full takes what is left (a third beside nothing grows
  * to the full width). The chosen widths stay as they are stored.
  */
-export const fillRows = (sizes) => {
+export const fillSpans = (sizes) => {
     const spans = sizes.map(() => ({}));
     for (const breakpoint of BREAKPOINTS) {
         let used = 0;
@@ -48,7 +48,12 @@ export const fillRows = (sizes) => {
         });
         if (last >= 0) spans[last][breakpoint] += 12 - used;
     }
-    // 'col-12' and a class only where the width changes from the breakpoint below
+    return spans;
+};
+
+// the same as Bootstrap's column classes: 'col-12' and a class only where the width changes from the breakpoint below
+export const fillRows = (sizes) => {
+    const spans = fillSpans(sizes);
     return spans.map(span => {
         let before = 12;
         const classes = ['col-12'];
@@ -161,8 +166,10 @@ export const resolveLayout = (stored, { shameBadges = true, fallback = DEFAULT_L
         .filter(widget => shameBadges || widget.kind !== 'hallOfShame')
         .filter(widget => !without.includes(widget.id));
     if (!fill) return widgets;
-    const cols = fillRows(widgets.map(widget => widget.size));
-    return widgets.map((widget, index) => ({ ...widget, cols: cols[index] }));
+    const sizes = widgets.map(widget => widget.size);
+    const cols = fillRows(sizes);
+    const spans = fillSpans(sizes);
+    return widgets.map((widget, index) => ({ ...widget, cols: cols[index], spans: spans[index] }));
 };
 
 // the arrangement of the club's page as its admins made it (undefined: the default set)
