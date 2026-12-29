@@ -219,7 +219,9 @@
         border-radius: 0 0 0 0.2rem;
     }
 
+    // the title 18px, what he found 14px as the steps: the title clearly first
     .coach-advice-title { font-size: $text-lg; }
+    .coach-advice-finding { font-size: $text-md; }
 
     // inside the bubble the exercise is set off by a line, not a box of its own
     .coach-advice-drill {

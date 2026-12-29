@@ -260,7 +260,7 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
                     <DartSet {...flightOf(player)} />
                 </div>
                 {(latestBadges.length > 0 || shame.length > 0) &&
-                    <div className="d-flex flex-column gap-3">
+                    <div className="player-hero-badges d-flex flex-column gap-3">
                         {latestBadges.length > 0 &&
                             <div className="d-flex flex-column gap-2">
                                 <span className="text-faint fs-8">{t('Latest badges')}</span>

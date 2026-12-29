@@ -1808,16 +1808,6 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
   }
 }
 
-// the facts of a header (a player, the club, a year, a tournament): on a phone in two columns,
-// so a label starts where the one above it does, whatever the length of the values
-@media (max-width: 575.98px) {
-  .hero-facts.d-flex {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: $space-4 !important;
-  }
-}
-
 // the club's header on a phone: public or private in the top right corner, beside the logo
 @media (max-width: 575.98px) {
   .club-header {
