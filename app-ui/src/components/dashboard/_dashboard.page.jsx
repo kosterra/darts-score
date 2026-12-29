@@ -14,9 +14,7 @@ import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils
 import { DASHBOARD_WIDGETS, PERSONAL_DEFAULT_LAYOUT, resolveLayout, toLayout } from './dashboard.widgets';
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
-import { emptyWidgetIds } from './empty.widgets';
 import { DashboardSections } from './dashboard.grid';
-import EmptyWidgetsNote from './empty.widgets.note';
 import { t } from '../../utils/i18n';
 import FirstSteps from '../onboarding/first.steps';
 import YearBanner from '../year/year.banner';
@@ -62,13 +60,11 @@ const Dashboard = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const stored = preferences.dashboard;
     // without a player in the club, You and Your training show nothing: no hole for them
-    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach'] };
+    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach', 'myGames', 'myTrainings'] };
     const layoutShown = arranged?.length ? arranged : stored;
     const allWidgets = resolveLayout(layoutShown, layoutOptions);
-    // widgets with nothing to show yet: named in one line under the others, the rest fill the rows
-    const emptyIds = emptyWidgetIds(allWidgets, stats);
-    const widgets = emptyIds.length ? resolveLayout(layoutShown, { ...layoutOptions, without: [...layoutOptions.without, ...emptyIds] }) : allWidgets;
-    const emptyWidgets = allWidgets.filter(widget => emptyIds.includes(widget.id));
+    // every widget is shown, with its own words while it has nothing to show yet
+    const widgets = allWidgets;
 
     if (failed) return <div className="container-fluid p-4 text-subtle">{t('The dashboard could not be loaded. Please reload the page.')}</div>;
     if (!stats) return <DashboardSkeleton club={activeClub} widgets={widgets} />;
@@ -143,7 +139,7 @@ const Dashboard = () => {
             {editing
                 ? <DashboardEditor layout={draft} onChange={arrange} renderWidget={renderWidget} shameBadges={shameBadges} pool={DASHBOARD_WIDGETS} fallback={PERSONAL_DEFAULT_LAYOUT} />
                 : (
-                    <DashboardSections page="me" widgets={widgets} renderWidget={renderWidget} after={emptyWidgets.length > 0 ? <EmptyWidgetsNote widgets={emptyWidgets} /> : null} />
+                    <DashboardSections page="me" widgets={widgets} renderWidget={renderWidget} />
                 )}
         </div>
     );

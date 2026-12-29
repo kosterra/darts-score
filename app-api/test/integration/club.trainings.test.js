@@ -41,6 +41,9 @@ beforeAll(async () => {
 
     await db.rulesTraining.create({ club: club._id, kind: 'bobs27', player: ref(pat), score: 210, createdAt: at(3) });
     await db.rulesTraining.create({ club: club._id, kind: 'bobs27', player: ref(pia), score: 400, createdAt: at(1) });
+    // Singles practice for the podium: four of Pat's (more than three, so there is one), one of Pia's above them
+    for (const [score, days] of [[50, 5], [40, 6], [30, 7], [20, 8]]) await db.rulesTraining.create({ club: club._id, kind: 'singles', player: ref(pat), score, createdAt: at(days) });
+    await db.rulesTraining.create({ club: club._id, kind: 'singles', player: ref(pia), score: 60, createdAt: at(9) });
     await db.atc.create({ club: club._id, player: ref(pat), scoring: 'Time', timeMs: 9000, mode: 'All', createdAt: at(2) });
     await db.x01Training.collection.insertMany([
         { club: club._id, players: ['bot', String(pat._id)], hasWinner: true, createdAt: at(4), playerModels: { [String(pat._id)]: { hasWonGame: true, averages: { game: { overall: 48.26 } } } } },
@@ -68,7 +71,7 @@ const trainingsAs = async (cookie) => {
 
 describe('the club\'s recent trainings', () => {
     it('lists every kind newest first, the bot only once finished, without a private player for a member', async () => {
-        const list = await trainingsAs(state.carl);
+        const list = (await trainingsAs(state.carl)).filter(entry => entry.kind !== 'singles');
         expect(list.map(entry => [entry.kind, entry.player])).toEqual([['atc', state.pat], ['bobs27', state.pat], ['x01', state.pat]]);
         expect(list[0]).toMatchObject({ mode: 'All', timeMs: 9000 });
         expect(list[1]).toMatchObject({ score: 210 });
@@ -76,8 +79,32 @@ describe('the club\'s recent trainings', () => {
     });
 
     it('shows the private player\'s trainings to the club\'s admin', async () => {
-        const list = await trainingsAs(state.alice);
+        const list = (await trainingsAs(state.alice)).filter(entry => entry.kind !== 'singles');
         expect(list[0]).toMatchObject({ kind: 'bobs27', player: state.pia, score: 400 });
         expect(list).toHaveLength(4);
+    });
+
+    it('places the best three of a board on the club\'s podium, among the trainings the user may see', async () => {
+        const places = (list) => list.filter(entry => entry.kind === 'singles').map(entry => [entry.score, entry.place ?? null]);
+        // a member: Pia's 60 is not there, Pat's 50 is the best
+        expect(places(await trainingsAs(state.carl))).toEqual([[50, 1], [40, 2], [30, 3], [20, null]]);
+        // the admin: Pia's 60 on top
+        expect(places(await trainingsAs(state.alice))).toEqual([[50, 2], [40, 3], [30, null], [20, null], [60, 1]]);
+        // Bob's 27 has two trainings: no podium yet
+        expect((await trainingsAs(state.alice)).filter(entry => entry.kind === 'bobs27').every(entry => entry.place == null)).toBe(true);
+    });
+
+    it('lists one player\'s latest trainings, none of a private player for another member', async () => {
+        const of = async (cookie, player) => {
+            const res = await api().get(`/api/stats/player/${player}/trainings`).set('Cookie', cookie).set('X-Club-Id', state.club);
+            expect(res.status).toBe(200);
+            return res.body.trainings;
+        };
+        const pat = await of(state.carl, state.pat);
+        expect(pat.every(entry => entry.player === state.pat)).toBe(true);
+        expect(pat.map(entry => entry.kind)).toEqual(['atc', 'bobs27', 'x01', 'singles', 'singles', 'singles', 'singles']);
+        expect(pat.find(entry => entry.score === 50)).toMatchObject({ place: 1 });
+        expect(await of(state.carl, state.pia)).toEqual([]);
+        expect((await of(state.alice, state.pia)).map(entry => entry.kind)).toEqual(['bobs27', 'singles']);
     });
 });

@@ -74,6 +74,8 @@ export const DASHBOARD_WIDGETS = [
     // the coach: what to work on, from one's own trainings (see components/coach)
     { id: 'coach', title: t('Your coach'), description: t('The one thing to work on now, from your trainings: a tip, an exercise and whether it gets better'), kind: 'coach', size: 'M', personal: true },
     // the user's own weekly goals, in all their clubs (see components/goals)
+    { id: 'myGames', title: t('My recent games'), description: t('Your latest finished games in the club, with the way to their statistics'), kind: 'myGames', size: 'L', personal: true },
+    { id: 'myTrainings', title: t('My recent trainings'), description: t('Your latest trainings in the club with the result, your places on the club\'s podium and the darts'), kind: 'myTrainings', size: 'L', personal: true },
     { id: 'practiceGoals', title: t('Your goals this week'), description: t('Your goals for the week: trainings, scores and games, in all your clubs'), kind: 'practiceGoals', size: 'S', personal: true },
     { id: 'me', title: t('You'), description: t('Each player\'s own level, X01 average and form, with the way to their statistics'), kind: 'me', size: 'S' },
     { id: 'totals', title: t('Club in numbers'), description: t('Key figures: games, averages, checkouts and club bests'), kind: 'totals', size: 'F' },
@@ -125,7 +127,7 @@ export const isSection = (item) => Boolean(item?.id?.startsWith('section') && DA
  * user's own games, trainings and requests there, 'club' the whole club.
  * No widget looks at several clubs at once.
  */
-const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'practiceGoals', 'me']);
+const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'practiceGoals', 'me']);
 export const scopeOf = (widget) => (OWN.has(widget.id) ? 'you' : 'club');
 export const SCOPES = {
     you: { label: t('Yours'), hint: t('Only your own games, trainings and requests in this club') },
@@ -168,9 +170,10 @@ export const PERSONAL_DEFAULT_LAYOUT = [
     { id: 'me', size: 'S' },
     { id: 'favourites', size: 'L' },
     { id: 'practiceGoals', size: 'S' },
-    { id: 'timeline', size: 'L' },
+    { id: 'myGames', size: 'L' },
     { id: 'coach', size: 'S' },
-    { id: 'clubGoals', size: 'F' },
+    { id: 'myTrainings', size: 'L' },
+    { id: 'clubGoals', size: 'S' },
 ];
 
 /**
@@ -204,8 +207,7 @@ export const resolveLayout = (stored, { shameBadges = true, fallback = DEFAULT_L
     if (!fill) return widgets;
     const sizes = widgets.map(widget => widget.size);
     const cols = fillRows(sizes);
-    const spans = fillSpans(sizes);
-    return widgets.map((widget, index) => ({ ...widget, cols: cols[index], spans: spans[index] }));
+    return widgets.map((widget, index) => ({ ...widget, cols: cols[index] }));
 };
 
 /**

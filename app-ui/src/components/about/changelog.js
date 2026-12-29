@@ -12,8 +12,8 @@ const CHANGELOG = [
         version: 'Next release',
         changes: [
             t('Dashboards and My club in sections: Arrange has Add a section (Now, Club, Games, Training, Statistics, Leaderboards, Competitions), a heading over the widgets that follow it; everyone can fold a section away, and it stays so on their device. My club has them from the start until its admins arrange it.'),
-            t('My club: a new widget Recent trainings, who in the club trained what lately, with the result (trainings a player keeps to themselves stay hidden). New clubs have it from the start; others add it with Arrange.'),
-            t('Dashboards and My club: each widget is as tall as what it shows, and the next one moves up under a shorter one, so there is no more empty space beside a taller widget.'),
+            t('My club: a new widget Recent trainings, a timeline by day as Recent games: each training over who trained it with the result, a medal when it is among the club\'s best three of that training and settings, and its darts to open (X01 against the bot: its statistics). Trainings a player keeps to themselves stay hidden. New clubs have it from the start; others add it with Arrange.'),
+            t('Your dashboard: new widgets My recent games and My recent trainings, your own latest games and trainings as timelines, with your places on the club\'s podium. They are in the layout until you arrange it; otherwise add them with Arrange.'),
             t('All trainings grouped by what they train (doubles, checkout, scoring, accuracy, match practice), with the coach\'s exercise on top and on each training your last and best result, how often and when you last trained it.'),
             t('A player\'s badges are shorter: Next up shows the three closest (Show 3 more for the rest), each category folds under its title with its count, closed at first; the Hall of Shame is a panel with its title as the badges, The others folded while something is on the player.'),
             t('Your dashboard has a new layout until you arrange it yourself: on a wide screen what you do on the left (Up next, your favourites, Recent games), each beside what you read (you, your goals, the coach). Recent games shows finished games only; games still running wait in Up next.'),
@@ -26,7 +26,6 @@ const CHANGELOG = [
             t('My club on a phone: the club\'s name, public or private and its description beside the logo, the facts under them in two columns.'),
             t('On a wide screen the menu shows its words from the start; the arrow on its edge still folds it to icons, and it stays as you leave it.'),
             t('Faint text (dates, hints, labels) is easier to read: a little lighter in the dark themes and a little darker in the light one, also on highlighted rows and in charts.'),
-            t('Dashboards: widgets with nothing to show yet (no games for them) no longer stand as empty panels; one line under the others names them, and they appear once there are games.'),
             t('On a phone the pages have narrower margins and the panels less padding inside, so names and figures get more room.'),
             t('Up next on a phone is more compact: without the round icon, a game left running says how long ago it started (3 days ago), and when it goes on its own stands on a line of its own.'),
             t('The setups of X01, Cricket and Elimination fold their settings under their title, as the navigation does its sections, the handicap and the friendly game with them: one line says where they come from and how the game is set up (Like your last game: 501 · Double Out · Best of 3 legs · Friendly). A club with its own defaults has them as the first quick format, Club default.'),

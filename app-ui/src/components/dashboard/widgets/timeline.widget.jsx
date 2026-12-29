@@ -12,7 +12,8 @@ import { t } from '../../../utils/i18n';
 
 const INITIAL_GAMES = 8;
 
-const dayLabel = (date) => {
+// the heading of a day in a timeline: Today, Yesterday or its date
+export const dayLabel = (date) => {
     const day = dayjs(date).startOf('day');
     const today = dayjs().startOf('day');
     if (day.isSame(today)) return t('Today');
@@ -23,7 +24,7 @@ const dayLabel = (date) => {
 /**
  * The club's latest finished games as a timeline, grouped by day.
  */
-const TimelineWidget = ({ widget, games, players }) => {
+const TimelineWidget = ({ widget, games, players, empty = t('No games played yet.') }) => {
     const navigate = useNavigate();
     const [showAll, setShowAll] = useState(false);
 
@@ -39,7 +40,7 @@ const TimelineWidget = ({ widget, games, players }) => {
     return (
         <Panel header={widget.title} className="h-100 dashboard-widget">
             {games.length === 0
-                ? <p className="text-subtle fs-7 m-0 p-2">{t('No games played yet.')}</p>
+                ? <p className="text-subtle fs-7 m-0 p-2">{empty}</p>
                 : (
                     <div className="d-flex flex-column gap-3">
                         {days.map(day => (

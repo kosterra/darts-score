@@ -16,13 +16,13 @@ test('My club in sections: a section folds, says what is in it, and stays folded
     await page.goto('/club');
     const titles = page.locator('.dashboard-section .fold-section-title > span');
     await expect(titles.first()).toBeVisible();
-    // the sections whose widgets all have nothing to show yet are left out (Statistics in the mock)
-    await expect(titles).toHaveText(['Club', 'Games', 'Training', 'Leaderboards']);
+    // every section of the default, also Statistics whose widgets have nothing to show yet in the mock
+    await expect(titles).toHaveText(['Club', 'Games', 'Training', 'Statistics', 'Leaderboards']);
     const training = page.locator('.dashboard-section').filter({ has: page.getByText('Training', { exact: true }) });
     await expect(training).toContainText('Bob\'s 27');
     await training.getByRole('button', { name: 'Hide: Training' }).click();
     await expect(training).toContainText('Recent trainings');
-    await expect(training.locator('.dashboard-cell')).toHaveCount(0);
+    await expect(training.locator('.p-panel')).toHaveCount(0);
     await page.reload();
     await expect(page.locator('.dashboard-section').filter({ has: page.getByText('Training', { exact: true }) }).getByRole('button', { name: 'Show: Training' })).toBeVisible();
 });

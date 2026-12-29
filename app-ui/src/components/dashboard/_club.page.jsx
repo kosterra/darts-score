@@ -12,9 +12,7 @@ import ClubService from '../../services/club.service';
 import { DEFAULT_LAYOUT, clubLayout as layoutOfClub, resolveLayout, toLayout } from './dashboard.widgets';
 import DashboardEditor from './dashboard.editor';
 import DashboardWidget from './dashboard.widget';
-import { emptyWidgetIds } from './empty.widgets';
 import { DashboardSections } from './dashboard.grid';
-import EmptyWidgetsNote from './empty.widgets.note';
 import ClubLogo from '../elements/club.logo';
 import TournamentBanner from '../tournaments/tournament.banner';
 import YearBanner from '../year/year.banner';
@@ -73,10 +71,8 @@ const ClubPage = () => {
     // You shows nothing to someone who does not play in the club: no hole for it
     const layoutOptions = { shameBadges, without: playsHere ? [] : ['me'] };
     const allWidgets = resolveLayout(clubLayout, layoutOptions);
-    // widgets with nothing to show yet (a new club): named in one line under the others, the rest fill the rows
-    const emptyIds = emptyWidgetIds(allWidgets, stats);
-    const widgets = emptyIds.length ? resolveLayout(clubLayout, { ...layoutOptions, without: [...layoutOptions.without, ...emptyIds] }) : allWidgets;
-    const emptyWidgets = allWidgets.filter(widget => emptyIds.includes(widget.id));
+    // every widget is shown, with its own words while it has nothing to show yet
+    const widgets = allWidgets;
 
     if (failed) {
         return <div className="container-fluid p-4 text-subtle">{t('The dashboard could not be loaded. Please reload the page.')}</div>;
@@ -186,7 +182,7 @@ const ClubPage = () => {
             {editing
                 ? <DashboardEditor layout={draft} onChange={arrange} renderWidget={renderWidget} shameBadges={shameBadges} />
                 : (
-                    <DashboardSections page="club" widgets={widgets} renderWidget={renderWidget} after={emptyWidgets.length > 0 ? <EmptyWidgetsNote widgets={emptyWidgets} /> : null} />
+                    <DashboardSections page="club" widgets={widgets} renderWidget={renderWidget} />
                 )
             }
         </div>

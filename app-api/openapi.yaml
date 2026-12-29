@@ -5101,8 +5101,10 @@ paths:
         after the rule came in); null for a match of a tournament or a league, which is never deleted on its own.
         recentTrainings: the club's latest 10 trainings, newest first, without those of players who keep their trainings to
         themselves (unless the user is theirs or an admin): { id, kind (atc, x01 for against the bot, or the training's kind),
-        player, playedAt } with Around the Clock { mode, timeMs or darts }, against the bot { average, won } (finished ones
-        only) and the others { score, settings }.
+        player, playedAt } with Around the Clock { mode, timeMs or darts with dartsPerTarget }, against the bot { average,
+        won } (finished ones only) and the others { score, settings, darts, result }; place (1 to 3) when the training is
+        among the club's best three of the same kind and board (mode and scoring, or settings), once more than three are
+        on it, counting the trainings the user may see.
       responses:
         '200':
           description: OK
@@ -5438,6 +5440,30 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
       operationId: getStatsPlayerByidGames
+  /api/stats/player/{id}/trainings:
+    get:
+      tags:
+        - Statistics
+      summary: The latest trainings of a player
+      description: >-
+        { trainings }: the player's latest 10 trainings in the club, newest first, as recentTrainings of the club statistics
+        (with place 1 to 3 on the club's podium); empty for another member while the player keeps their trainings to
+        themselves.
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The trainings
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getStatsPlayerByidTrainings
   /api/stats/player/{id}/year:
     get:
       tags:

@@ -144,6 +144,39 @@
     }
 }
 
+// a training in Recent trainings: its player, the result and the club's medal in columns that line up
+// down the list, the name shortened first; its darts open under the card, across its whole width
+.timeline .recent-training {
+    flex-wrap: wrap;
+
+    .recent-training-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.75rem;
+        row-gap: 0.15rem;
+    }
+    .recent-training-name {
+        flex: 0 0 8.5rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .timeline-details {
+        flex-basis: 100%;
+        grid-column: 1 / -1;
+        min-width: 0;
+        margin-top: $space-2;
+        padding: $space-2 0 0;
+        border-top: 1px solid $borderDefaultColor;
+    }
+
+    // opened: the dot stays beside the training, not the middle of its darts
+    &.is-open::before { top: 2.6rem; }
+}
+
 // the players of a game in columns: the names, then the sets or the legs (or the score), then the
 // level played at. The columns are as wide in every game of a list, so its scores and levels stand
 // one under another down the list; a longer name is shortened, the figure never
@@ -1084,23 +1117,6 @@
     &.is-better { color: $accentGreen; }
     &.is-worse { color: #e07a5f; }
     &.is-steady { color: var(--text-faint); }
-}
-
-// a dashboard (DashboardGrid): twelve columns as Bootstrap's, rows of 2px; each widget takes the rows of
-// its own height (set from JavaScript) and goes into the first free place of its columns (dense), so
-// short widgets stack under each other instead of stretching to the tallest of a row
-.dashboard-masonry {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-auto-rows: 2px;
-    grid-auto-flow: row dense;
-    column-gap: 1.5rem;
-
-    > .dashboard-cell { grid-column: span 12; min-width: 0; }
-
-    @media (min-width: 768px) { > .dashboard-cell { grid-column: span var(--span-md, 12); } }
-    @media (min-width: 992px) { > .dashboard-cell { grid-column: span var(--span-lg, 12); } }
-    @media (min-width: 1200px) { > .dashboard-cell { grid-column: span var(--span-xl, 12); } }
 }
 
 // a section of a dashboard: its foldable title over its widgets
