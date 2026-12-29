@@ -26,6 +26,7 @@ import { Lines } from '../elements/skeletons';
 import { shareCard } from '../../utils/share.card';
 import DateTimeField from '../elements/date.time.field';
 import UpLink from '../elements/up.link';
+import usePageTitle from '../../utils/use.page.title';
 import { KpiChip } from '../stats/players/kpi';
 import { Avatar } from 'primereact/avatar';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
@@ -103,6 +104,7 @@ const TournamentPage = () => {
     const toast = useRef(null);
     const { isClubAdmin, activeClub } = useAuth();
     const [tournament, setTournament] = useState(null);
+    usePageTitle(tournament?.name);
     const levels = usePlayerLevels();
     const [error, setError] = useState('');
     const [busy, setBusy] = useState('');

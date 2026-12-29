@@ -742,22 +742,6 @@
 // the player's set of darts in the header of their statistics
 .player-hero-dart .dart-set { width: 8rem; height: auto; }
 
-// the way up from a page to its parent, above the page
-.up-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  margin: 0 0 $space-3;
-  color: var(--text-subtle);
-  font-size: $text-sm;
-  font-weight: $weight-semibold;
-  text-decoration: none;
-
-  i { font-size: 0.8rem; }
-
-  &:hover { color: var(--text-default); }
-}
-
 // the guest card as a small form: the name asked for in place
 .player-pick-card.is-editing {
   cursor: default;

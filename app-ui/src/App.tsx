@@ -132,11 +132,9 @@ function AppContent() {
     // a new page starts at the top, e.g. a game after its long setup; going back
     // keeps where the browser was, and a link to a part of a page goes there
     const navigationType = useNavigationType();
-    // which page came before, for the up links of the pages
-    useEffect(() => {
-        noteLocation(location, navigationType);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [location.key]);
+    // which page came before, for the up links of the pages: noted while rendering, before the page and
+    // its up link render (once per entry of the history)
+    noteLocation(location, navigationType);
     // only when the page itself changes: a filter of a list changes the address too
     // (its query), and that must not jump to the top
     const lastPathname = useRef(pathname);

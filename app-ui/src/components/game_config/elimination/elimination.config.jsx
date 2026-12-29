@@ -23,6 +23,7 @@ import { FriendlyGame, NotPlayedHere } from '../club_rules/club.rules.setup';
 import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
+import UpLink from '../../elements/up.link';
 
 const EliminationConfig = () => {
     // the rules of the game, opened from the title of the setup
@@ -105,6 +106,8 @@ const EliminationConfig = () => {
 
     return (
         <>
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/" label={t('Dashboard')} /></div>
             <Panel header={t('Elimination')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={t('Elimination')} /> :

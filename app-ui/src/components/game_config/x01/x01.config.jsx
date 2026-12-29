@@ -27,6 +27,7 @@ import { missingPlayers, playersSummary, setsLegsSummary } from '../config_compo
 import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
+import UpLink from '../../elements/up.link';
 
 const SETTINGS = ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull', 'flyingDarts'];
 // the settings that are words; the others are numbers
@@ -178,6 +179,8 @@ const X01Config = () => {
 
     return (
         <>
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/" label={t('Dashboard')} /></div>
             <Panel header={t('X01')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={t('X01')} /> :

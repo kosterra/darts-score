@@ -8,6 +8,7 @@ import PlayerLatestGames from '../stats/players/player.latest.games';
 import PlayerBadgeCollection from '../badges/player.badge.collection';
 import UpLink from '../elements/up.link';
 import { useAuth } from '../../utils/auth.context';
+import usePageTitle from '../../utils/use.page.title';
 import HeadToHeadPanel from '../stats/compare/head.to.head.panel';
 import { t } from '../../utils/i18n';
 
@@ -27,6 +28,11 @@ const PlayerProfilePage = () => {
         setFailed(false);
         PlayerService.getPlayer(id).then(setPlayer).catch(() => setFailed(true));
     }, [id]);
+
+    // one's own page is My statistics (opened from the dashboard, not from the players); the pages
+    // opened from it lead back to it by its name
+    const own = Boolean(player && player.user === user.id);
+    usePageTitle(own ? t('My statistics') : player?.nickname);
 
     // A link to #badges (e.g. from the badges overview) or #hall-of-shame scrolls there once
     // the collection is shown. Charts above it are still loading and push it down, so it is
@@ -61,7 +67,7 @@ const PlayerProfilePage = () => {
 
     return (
         <div className="container-fluid p-4 border-0">
-            <UpLink to="/players" label={t('Players')} />
+            {own ? <UpLink to="/" label={t('Dashboard')} /> : <UpLink to="/players" label={t('Players')} />}
             <PlayerStats
                 player={player}
                 isOwn={player.user === user.id}

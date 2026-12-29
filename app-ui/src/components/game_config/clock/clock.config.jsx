@@ -19,6 +19,7 @@ import { ClubRuleMark, FriendlyGame, NotPlayedHere, SettingTitle } from '../club
 import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
+import UpLink from '../../elements/up.link';
 
 const MODES = ATCConfigOptions.modeOptions.values;
 
@@ -82,6 +83,8 @@ const ClockConfig = () => {
 
     return (
         <>
+            {/* the way back: to the page it was opened from, else its parent */}
+            <div className="page-narrow"><UpLink to="/" label={t('Dashboard')} /></div>
             <Panel header={t('Around the Clock')} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={t('Around the Clock')} /> :
