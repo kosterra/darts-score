@@ -11,9 +11,10 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Your dashboard has a new layout until you arrange it yourself: on a wide screen what you do on the left (Up next, your favourites, Recent games), each beside what you read (you, your goals, the coach). Recent games shows finished games only; games still running wait in Up next.'),
             t('Up next shows the trainings you started on this device and did not finish, with Go on and a bin to delete one. Unfinished trainings and games left running are deleted automatically 30 days after their last dart; Up next and the training say in how many days (older ones get 10 days).'),
             t('Weekly goals and the goals of a club: up to five instead of three, e.g. three trainings and the days you play.'),
-            t('The coach talks to you, on the dashboard and after a training: a coach with a cap and a whistle, his advice in a speech bubble with what to do and the exercise, and he smiles when it is working; under each point of Also noticed a short line says what stands out.'),
+            t('The coach talks to you, on the dashboard and after a training: a coach with a cap and a whistle, his advice in a speech bubble with what to do and the exercise, and he smiles when it is working; under each point of Also noticed a short line says what stands out. On a phone he stands above the bubble, so it has the whole width.'),
             t('Your training on the dashboard: Train is the green main button.'),
             t('On a phone the menu button at the bottom is a tab bar: Home, Play and Train (their choices in a sheet, Train with the two trainings you train most), your club, and More for the whole menu, with the count of unread notifications. While you play or train it steps aside, so the board and the keypad get the room.'),
             t('A player\'s statistics on a phone: the picture small beside the name, the shirt and the darts smaller, so the figures start sooner.'),

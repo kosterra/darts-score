@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import dayjs from 'dayjs';
-import { emptyWidgetIds, isEmptyWidget } from './empty.widgets';
+import { emptyWidgetIds, finishedGames, isEmptyWidget } from './empty.widgets';
 import { resolveLayout } from './dashboard.widgets';
 
 const today = dayjs('2026-12-29T12:00:00Z');
@@ -19,6 +19,12 @@ describe('widgets with nothing to show yet', () => {
 
     it('are the ones drawn from the statistics, while there are no games', () => {
         expect(emptyWidgetIds(widgets, none, today)).toEqual(['activityCalendar', 'whenWePlay', 'gamesPerMonth', 'clubForm', 'records', 'headToHead', 'runningGames', 'timeline', 'leaderMostWins']);
+    });
+
+    it('count Recent games empty while every game still runs', () => {
+        const widgets = [{ id: 'timeline', kind: 'timeline' }];
+        expect(emptyWidgetIds(widgets, { ...none, recentGames: [{ id: 'g1', running: true }] }, today)).toEqual(['timeline']);
+        expect(finishedGames({ recentGames: [{ id: 'g1', running: true }, { id: 'g2' }] }).map(game => game.id)).toEqual(['g2']);
     });
 
     it('show again once there is something', () => {

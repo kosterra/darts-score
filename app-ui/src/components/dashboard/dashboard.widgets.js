@@ -81,7 +81,7 @@ export const DASHBOARD_WIDGETS = [
     { id: 'gamesPerMonth', title: t('Games per month'), description: t('Finished games of the last year by game type'), kind: 'gamesPerMonth', size: 'M' },
     { id: 'clubForm', title: t('Club form'), description: t('The club\'s X01 average per month'), kind: 'clubForm', size: 'M' },
     { id: 'runningGames', title: t('Running games'), description: t('Games in progress, ready to continue'), kind: 'runningGames', size: 'S' },
-    { id: 'timeline', title: t('Recent games'), description: t('Timeline of the latest games'), kind: 'timeline', size: 'L' },
+    { id: 'timeline', title: t('Recent games'), description: t('Timeline of the latest finished games'), kind: 'timeline', size: 'L' },
     { id: 'leaderMostWins', title: t('Most wins'), description: t('Wins over all game types'), kind: 'leaderboard', board: 'mostWins', unit: 'wins', format: integer, size: 'S' },
     { id: 'leaderWinRate', title: t('Best win rate'), description: t('Share of games won, from 5 games on'), kind: 'leaderboard', board: 'winRate', unit: '%', format: (value) => value.toFixed(1), size: 'S' },
     { id: 'leaderX01Average', title: t('Highest X01 average'), description: t('Three-dart average over all X01 games'), kind: 'leaderboard', board: 'x01Average', unit: 'avg', format: (value) => value.toFixed(2), size: 'S' },
@@ -119,16 +119,17 @@ export const DEFAULT_WIDGET_IDS = ['totals', 'me', 'timeline', 'activityCalendar
 const widgetOf = (id) => DASHBOARD_WIDGETS.find(widget => widget.id === id);
 // the widgets with their own widths, the head-to-head a third here to sit beside two small ones
 export const DEFAULT_LAYOUT = DEFAULT_WIDGET_IDS.map(id => ({ id, size: id === 'headToHead' ? 'S' : widgetOf(id).size }));
-// one's own Dashboard until arranged: what waits, one's goals of the week beside the favourites (both short),
-// the coach beside oneself (half each), the club's goals and the recent games across
+// one's own Dashboard until arranged: on a desktop a wide column of what to do (what waits, the favourites,
+// the recent games), each beside a third of what to read (oneself, the goals of the week, the coach);
+// the club's goals at the end. On a phone in this order, one under the other.
 export const PERSONAL_DEFAULT_LAYOUT = [
-    { id: 'upNext', size: 'F' },
-    { id: 'practiceGoals', size: 'S' },
+    { id: 'upNext', size: 'L' },
+    { id: 'me', size: 'S' },
     { id: 'favourites', size: 'L' },
-    { id: 'coach', size: 'M' },
-    { id: 'me', size: 'M' },
+    { id: 'practiceGoals', size: 'S' },
+    { id: 'timeline', size: 'L' },
+    { id: 'coach', size: 'S' },
     { id: 'clubGoals', size: 'F' },
-    { id: 'timeline', size: 'F' },
 ];
 
 /**
