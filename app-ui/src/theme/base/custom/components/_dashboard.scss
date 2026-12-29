@@ -1808,15 +1808,6 @@ a.admin-tile:hover, a.admin-tile:focus-visible { border-color: ink(0.2); transfo
   }
 }
 
-// the club's header on a phone: public or private in the top right corner, beside the logo
-@media (max-width: 575.98px) {
-  .club-header {
-    position: relative;
-
-    .club-header-visibility { position: absolute; top: 1rem; right: 1rem; }
-  }
-}
-
 // head to head on a phone: a duel a row, the leader on the left, the share of the wins as a bar
 .h2h-duels {
   display: flex;
