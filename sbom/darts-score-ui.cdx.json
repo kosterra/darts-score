@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:fabe68d5-45b8-48ad-bf43-37e1eddd37f4",
+  "serialNumber": "urn:uuid:daa07335-2fa3-4376-99f7-54974afe4389",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-29T21:57:29.918Z",
+    "timestamp": "2026-12-29T22:15:21.688Z",
     "tools": [
       {
         "vendor": "Legmate security review",
@@ -461,10 +461,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@simplewebauthn%2Fbrowser@14.0.0",
+      "bom-ref": "pkg:npm/@simplewebauthn%2Fbrowser@14.2.0",
       "name": "browser",
-      "version": "14.0.0",
-      "purl": "pkg:npm/@simplewebauthn%2Fbrowser@14.0.0",
+      "version": "14.2.0",
+      "purl": "pkg:npm/@simplewebauthn%2Fbrowser@14.2.0",
       "group": "@simplewebauthn",
       "licenses": [
         {
@@ -476,13 +476,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "d6875656a78405397b949f7330a2c4b264e59f2ac33b9891713bdf30a2a4d564e1527a7f8bc24975f7dd8f689c3feb6dcb5e7db383e0c04dc188ca045bd345a3"
+          "content": "350948dcfa8604227a1cdfd574496d196af87ea3dac1b0dfb6050b80c24a77d1fce2b709fc8eeed75cd78c2cfb8411dfdff46584e85721eb8f268ee36c986eef"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@simplewebauthn/browser/-/browser-14.0.0.tgz"
+          "url": "https://registry.npmjs.org/@simplewebauthn/browser/-/browser-14.2.0.tgz"
         }
       ]
     },
@@ -2765,10 +2765,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/sass@1.108.2",
+      "bom-ref": "pkg:npm/sass@1.109.0",
       "name": "sass",
-      "version": "1.108.2",
-      "purl": "pkg:npm/sass@1.108.2",
+      "version": "1.109.0",
+      "purl": "pkg:npm/sass@1.109.0",
       "licenses": [
         {
           "license": {
@@ -2779,13 +2779,13 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "92e80af1d8e8b671bd1d044f4ce7f7e9ab0a625c60f2b596b0d2d81ce8160c854e89942a9517ca0601785d733a91fc35e3a9080ccbe6e7b07818892f0d2c93cc"
+          "content": "b630a6f59f26bad250aa8b23a63aeea70754368e3b5f21fb978a2abd4452fc6cb3d5694178457e268d193b2865219ae6162fb6673d7de926bf6e45fc97594f47"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/sass/-/sass-1.108.2.tgz"
+          "url": "https://registry.npmjs.org/sass/-/sass-1.109.0.tgz"
         }
       ]
     },
