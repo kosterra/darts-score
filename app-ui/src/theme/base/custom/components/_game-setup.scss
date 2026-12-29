@@ -859,3 +859,28 @@
   .date-time-field .p-dropdown { width: auto; }
   .p-selectbutton-pills.pills-inline { justify-content: center; width: 100%; }
 }
+
+// the settings of a setup: their section title folds them, as a section of the navigation; the
+// chevron at the end of the line, up while open
+.setup-settings-toggle {
+    width: 100%;
+    margin-bottom: $space-1;
+    padding: 0.25rem 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    .setup-settings-chevron {
+        order: 1;
+        font-size: 0.8rem;
+        color: $textSubtleColor;
+    }
+
+    &:hover .setup-settings-chevron, &:focus-visible .setup-settings-chevron { color: $textDefaultColor; }
+    &:focus-visible { outline: none; @include focus-ring; }
+}
+
+.setup-settings { margin-top: $space-4; }
+.setup-settings-line { margin: 0 0 $space-3; }

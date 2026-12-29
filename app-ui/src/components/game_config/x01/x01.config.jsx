@@ -27,6 +27,8 @@ import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
 
+// the settings the club's rules know (the dart animation is each player's own)
+const RULE_SETTINGS = ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull'];
 const SETTINGS = ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull', 'flyingDarts'];
 // the settings that are words; the others are numbers
 const WORDS = ['setMode', 'legMode', 'legInMode', 'legOutMode', 'flyingDarts', 'legStarter', 'bull'];
@@ -47,6 +49,8 @@ const X01Config = () => {
     // players chosen by a link, e.g. from the player comparison
     const linkedPlayers = useLinkedPlayers();
     const [game, setGame] = useState(() => ({ ...X01Models.X01GameModel, ...club.start(remembered?.settings) }));
+    // how the last game came back, to say so above the settings while they are unchanged
+    const [rememberedGame] = useState(() => (remembered ? game : null));
     // a friendly game: left out of the club's leaderboards, records and Hall of Shame
     const [friendlyChosen, setFriendlyChosen] = useState(Boolean(remembered?.friendly) && club.friendlyChoice);
     const [players, setPlayers] = useState([]);
@@ -81,7 +85,14 @@ const X01Config = () => {
         else if (handicap) setHandicap(Object.fromEntries(chosen.filter(player => handicap[player.id]).map(player => [player.id, handicap[player.id]])));
     };
 
-    const formats = club.quickFormats(X01_QUICK_FORMATS);
+    // the club's defaults as a quick format of their own, first; an app format that is the same is left out
+    const ownDefaults = Object.keys(club.rules.games.x01?.defaults ?? {}).length > 0;
+    const clubDefault = { id: 'club-default', name: t('Club default'), club: true, settings: Object.fromEntries(RULE_SETTINGS.map(name => [name, club.start()[name]])) };
+    const sameAsClubDefault = (format) => RULE_SETTINGS.every(name => !(name in format.settings) || format.settings[name] === clubDefault.settings[name])
+        && ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs'].every(name => name in format.settings);
+    const formats = ownDefaults
+        ? [clubDefault, ...club.quickFormats(X01_QUICK_FORMATS).filter(format => format.club || !sameAsClubDefault(format))]
+        : club.quickFormats(X01_QUICK_FORMATS);
     // who play against each other: the two teams in doubles, otherwise the players
     const sides = doubles && players.length === 4 ? 2 : players.length;
     const changeDoubles = (next) => {
@@ -97,18 +108,26 @@ const X01Config = () => {
     const clubFormat = club.formats.find(format => isFormat(game, format, sides)) ?? null;
     const friendly = club.friendlyChoice ? friendlyChosen : Boolean(clubFormat?.friendly);
     const inAFormat = formats.some(format => isFormat(game, format, sides));
-    const showSettings = settingsOpen ?? (!formats.length || !inAFormat);
+    // where the settings come from: the club's defaults, the last game, or the player's own
+    const asClubDefault = isFormat(game, clubDefault, sides);
+    const asLastGame = Boolean(rememberedGame) && SETTINGS.every(name => game[name] === rememberedGame[name]);
+    const source = asClubDefault ? (ownDefaults ? t('Club default') : t('Default'))
+        : asLastGame ? t('Like your last game')
+        : inAFormat ? null : t('Your own settings');
+    // closed while the line above says it all: a quick format, the club's defaults or the last game
+    const showSettings = settingsOpen ?? (!formats.length || !(inAFormat || asLastGame));
     // a setting changed in the open settings keeps them open, also when the game now is a format
     const changeSetting = (key, value) => {
         setSettingsOpen(current => current ?? true);
         handleConfigChange(key, value);
     };
     // as the quick formats say it: Straight In and a single set go without saying
-    const settingsLine = [
+    const settingsSummary = [
         game.startingScore,
         game.legInMode === 'Straight In' ? game.legOutMode : `${game.legInMode} / ${game.legOutMode}`,
         Number(game.numberOfSets) > 1 ? setsLegsSummary(game) : setsLegsSummary(game).split(' · ').at(-1),
     ].join(' · ');
+    const settingsLine = source ? `${source}: ${settingsSummary}` : settingsSummary;
     const isDoubles = doubles && players.length === 4;
     // doubles are played from the game's own rules: a handicap would split a team's score
     const handicapOff = club.handicap.mode === 'off' || doubles;

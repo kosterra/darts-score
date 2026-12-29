@@ -18,7 +18,7 @@ const CHANGELOG = [
             t('Dashboards: widgets with nothing to show yet (no games for them) no longer stand as empty panels; one line under the others names them, and they appear once there are games.'),
             t('On a phone the pages have narrower margins and the panels less padding inside, so names and figures get more room.'),
             t('Up next on a phone is more compact: without the round icon, a game left running says how long ago it started (3 days ago), and when it goes on its own stands on a line of its own.'),
-            t('The X01 setup keeps the settings under the quick formats closed to one line (501 · Double Out · Best of 3 legs); open them to change the starting score, checkout, sets and legs, house rules or the dart animation. They stay open when the game is not one of the quick formats.'),
+            t('The X01 setup folds its settings under their title, as the navigation does its sections: one line says where they come from and how the game is set up (Like your last game: 501 · Double Out · Best of 3 legs). A club with its own defaults has them as the first quick format, Club default.'),
             t('Fix: a training you did not finish no longer comes back without a word: a note at the top says when you started it, with Start a new one.'),
             t('Fix: in Bob\'s 27, Random checkouts and the Checkout ladder the tile Darts counts the darts thrown in the visit (2 / 3 after two), not the one to come.'),
             t('Fix: Club records show the full name of who set a record, the date under it; in a small widget the icon makes room.'),
