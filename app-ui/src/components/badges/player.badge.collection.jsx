@@ -157,42 +157,45 @@ const HallOfShameSection = ({ shame, name }) => {
     const others = shame.filter(badge => !badge.active);
     const showList = active.length > 0 || open;
     return (
-        <section id="hall-of-shame" className="d-flex flex-column gap-3" style={{ scrollMarginTop: '1rem' }}>
-            <div className="d-flex flex-wrap align-items-center column-gap-4 row-gap-2">
-                <h2 className="fs-4 fw-semibold text-default m-0">{t('Hall of Shame')}</h2>
-                <span className="text-subtle">{active.length ? t('{{length}} on {{name}} right now', { length: active.length, name: name }) : t('Nothing on {{name}} right now', { name: name })}</span>
-                {active.length === 0 &&
-                    <Button
-                        type="button"
-                        label={open ? t('Hide') : t('Show all {{length}}', { length: shame.length })}
-                        icon={open ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
-                        iconPos="right"
-                        text
-                        size="small"
-                        aria-expanded={open}
-                        onClick={() => setOpen(!open)}
-                    />
-                }
-            </div>
-            {showList &&
-            <Panel header={active.length ? t('Right now') : t('All shame badges')}>
-                <p className="text-faint fs-7 mt-0 mb-3">
-                    {t('What nobody wants to throw. These badges add no XP. Each one stays on the player until they wash it off with its good deed, and in the club it belongs to whoever got it last.')}
-                </p>
-                {active.length > 0 &&
-                    <>
-                        <ul className="shame-cards list-unstyled m-0">
-                            {active.map(badge => <ShameCard key={badge.id} badge={badge} />)}
+        <section id="hall-of-shame" style={{ scrollMarginTop: '1rem' }}>
+            {/* a panel with its title, as the badges under it */}
+            <Panel header={t('Hall of Shame')}>
+                <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
+                    <span className="text-subtle">{active.length ? t('{{length}} on {{name}} right now', { length: active.length, name: name }) : t('Nothing on {{name}} right now', { name: name })}</span>
+                    {active.length === 0 &&
+                        <Button
+                            type="button"
+                            label={open ? t('Hide') : t('Show all {{length}}', { length: shame.length })}
+                            icon={open ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
+                            iconPos="right"
+                            text
+                            size="small"
+                            aria-expanded={open}
+                            onClick={() => setOpen(!open)}
+                        />
+                    }
+                </div>
+                {showList &&
+                    <div className="d-flex flex-column gap-3 mt-3">
+                        <p className="text-faint fs-7 m-0">
+                            {t('What nobody wants to throw. These badges add no XP. Each one stays on the player until they wash it off with its good deed, and in the club it belongs to whoever got it last.')}
+                        </p>
+                        {active.length > 0 &&
+                            <>
+                                <h3 className="stats-section-title mb-0">{t('Right now')}</h3>
+                                <ul className="shame-cards list-unstyled m-0">
+                                    {active.map(badge => <ShameCard key={badge.id} badge={badge} />)}
+                                </ul>
+                            </>
+                        }
+                        {active.length > 0 && <h3 className="stats-section-title mb-0">{t('The others')}</h3>}
+                        <ul className="shame-others list-unstyled m-0">
+                            {/* the ones they had first, then those they never had */}
+                            {[...others.filter(badge => badge.count > 0), ...others.filter(badge => !(badge.count > 0))].map(badge => <ShameEntry key={badge.id} badge={badge} />)}
                         </ul>
-                        <h3 className="shame-others-title">{t('The others')}</h3>
-                    </>
+                    </div>
                 }
-                <ul className="shame-others list-unstyled m-0">
-                    {/* the ones they had first, then those they never had */}
-                    {[...others.filter(badge => badge.count > 0), ...others.filter(badge => !(badge.count > 0))].map(badge => <ShameEntry key={badge.id} badge={badge} />)}
-                </ul>
             </Panel>
-            }
         </section>
     );
 };

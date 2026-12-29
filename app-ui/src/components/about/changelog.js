@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('A player\'s Hall of Shame is a panel with its title, as the badges under it.'),
             t('Your dashboard has a new layout until you arrange it yourself: on a wide screen what you do on the left (Up next, your favourites, Recent games), each beside what you read (you, your goals, the coach). Recent games shows finished games only; games still running wait in Up next.'),
             t('Up next shows the trainings you started on this device and did not finish, with Go on and a bin to delete one. Unfinished trainings and games left running are deleted automatically 30 days after their last dart; Up next and the training say in how many days (older ones get 10 days).'),
             t('Weekly goals and the goals of a club: up to five instead of three, e.g. three trainings and the days you play.'),
