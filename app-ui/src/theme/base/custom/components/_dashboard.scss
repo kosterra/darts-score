@@ -16,6 +16,28 @@
     }
 }
 
+// a widget fills its place in the row, so widgets side by side are as tall as each other
+// (whether or not the widget asks for it itself)
+.dashboard-cell {
+    display: flex;
+    flex-direction: column;
+
+    > :only-child { flex: 1 1 auto; }
+
+    > .p-panel:only-child {
+        display: flex;
+        flex-direction: column;
+
+        .p-toggleable-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .p-panel-content { flex-grow: 1; }
+    }
+}
+
 .leaderboard {
     display: flex;
     flex-direction: column;

@@ -3,6 +3,7 @@ import { Button } from 'primereact/button';
 
 import FigureValue from '../../elements/figure.value';
 import { t } from '../../../utils/i18n';
+import useMediaQuery from '../../../utils/use.media.query';
 // Building blocks for a player's key figures: a ring for rates, a big
 // number for averages and small chips for counts. "color" is the colour of
 // the game type, so X01, Cricket and Elimination are told apart at a glance.
@@ -68,18 +69,20 @@ export const KpiChip = ({ icon: Icon, label, value, color, detail }) => (
     </div>
 );
 
-// the chips shown before "All figures": a row or two on a phone
+// the chips shown before "All figures" on a phone or tablet: a row or two; on a desktop all of them
 const FIRST_CHIPS = 6;
 
 /**
  * Small figures as chips, only those with a value (a value of null, 0 or ''
  * is left out, as "–" or "0" says nothing yet), the first ones at once and
- * the others behind "All figures (n)". chips: [{ icon, label, value, color,
+ * the others behind "All figures (n)" (on a desktop all at once). chips: [{ icon, label, value, color,
  * detail?, empty? }] in the order of importance; "empty" marks one without a
  * value when its value is a formatted text ("0 darts").
  */
 export const KpiChips = ({ chips, first = FIRST_CHIPS, className = '' }) => {
-    const [all, setAll] = useState(false);
+    const [open, setAll] = useState(false);
+    const desktop = useMediaQuery('(min-width: 992px)');
+    const all = open || desktop;
     const shown = chips.filter(chip => !chip.empty && chip.value != null && chip.value !== 0 && chip.value !== '0' && chip.value !== '');
     if (!shown.length) return null;
     return (
@@ -87,7 +90,7 @@ export const KpiChips = ({ chips, first = FIRST_CHIPS, className = '' }) => {
             <div className={`kpi-chips ${className}`}>
                 {(all ? shown : shown.slice(0, first)).map(chip => <KpiChip key={chip.label} icon={chip.icon} label={chip.label} value={chip.value} color={chip.color} detail={chip.detail} />)}
             </div>
-            {shown.length > first &&
+            {shown.length > first && !desktop &&
                 <div className="d-flex justify-content-center mt-3">
                     <Button
                         type="button"
@@ -96,7 +99,7 @@ export const KpiChips = ({ chips, first = FIRST_CHIPS, className = '' }) => {
                         icon={all ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
                         label={all ? t('Fewer figures') : t('All figures ({{count}})', { count: shown.length })}
                         aria-expanded={all}
-                        onClick={() => setAll(!all)}
+                        onClick={() => setAll(!open)}
                     />
                 </div>}
         </>

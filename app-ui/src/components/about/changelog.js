@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Club in numbers and a player\'s figures show every figure at once on a desktop (All figures only on a phone or tablet); widgets side by side on a dashboard are always as tall as each other.'),
             t('Arranging a dashboard is easier: a panel at the bottom lists what can be added, filtered by yours or the club\'s and with a search; on a wide screen you drag a widget from it straight to its place, Add puts it at the top of what you see. Sections group the widgets: add one from the panel and type its name in its heading (any name, as many as you like); everyone can fold a section away, and it stays so on their device. My club has sections from the start until its admins arrange it.'),
             t('My club: a new widget Recent trainings, a timeline by day as Recent games: each training over who trained it with the result, a medal when it is among the club\'s best three of that training and settings, and its darts to open (X01 against the bot: its statistics). Trainings a player keeps to themselves stay hidden. New clubs have it from the start; others add it with Arrange.'),
             t('Statistics of a player in blocks that fold: Games, Training, Latest games (with your head to head on your own) and Charts, each under its title with Hide and Show; folded, a line says what is in it, and it stays so on your device for every player, so the page gets as short as you want.'),

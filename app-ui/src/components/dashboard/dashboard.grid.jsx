@@ -8,7 +8,7 @@ import { inSections } from './dashboard.widgets';
  */
 const DashboardGrid = ({ widgets, renderWidget }) => (
     <div className="row g-4">
-        {widgets.map(widget => <div className={widget.cols ?? 'col-12'} key={widget.id}>{renderWidget(widget)}</div>)}
+        {widgets.map(widget => <div className={`dashboard-cell ${widget.cols ?? 'col-12'}`} key={widget.id}>{renderWidget(widget)}</div>)}
     </div>
 );
 
