@@ -60,7 +60,7 @@ const Dashboard = () => {
     const shameBadges = activeClub?.shameBadges !== false;
     const stored = preferences.dashboard;
     // without a player in the club, You and Your training show nothing: no hole for them
-    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm'] };
+    const layoutOptions = { shameBadges, fallback: PERSONAL_DEFAULT_LAYOUT, without: me || myPlayers === null ? [] : ['me', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'myX01', 'myBadges', 'myAverage', 'myDoubles'] };
     const layoutShown = arranged?.length ? arranged : stored;
     const allWidgets = resolveLayout(layoutShown, layoutOptions);
     // every widget is shown, with its own words while it has nothing to show yet

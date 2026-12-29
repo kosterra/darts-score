@@ -51,7 +51,7 @@ const levelMarker = (changes) => function LevelMarker(props) {
  *
  * data: [{ date | label, average }] for one player, [{ date | label, player1, player2, … }] for several
  */
-const AverageTrendChart = ({ data = [], players = [], overall, title = t('Average over time'), description }) => {
+const AverageTrendChart = ({ data = [], players = [], overall, title = t('Average over time'), description, bare = false }) => {
     const series = useHiddenSeries();
     const single = players.length === 1;
     // many games over time: a point per month or quarter, not per game
@@ -111,6 +111,7 @@ const AverageTrendChart = ({ data = [], players = [], overall, title = t('Averag
 
     return (
         <ChartCard
+            bare={bare}
             title={title}
             description={description ?? (single ? singleText : STEP_TEXT[grouped?.step ?? 'game'])}
         >

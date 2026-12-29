@@ -76,7 +76,7 @@ const BadgeSeries = ({ badges }) => {
  * The badges a player is closest to: the next of each series they started,
  * nearest first.
  */
-const NextUp = ({ series }) => {
+export const NextUp = ({ series }) => {
     const [all, setAll] = useState(false);
     const nearest = series
         .map(badges => badges.find(badge => !badge.earned))

@@ -21,6 +21,7 @@ import { finishedGames } from './finished.games';
 import RecentTrainingsWidget from './widgets/recent.trainings.widget';
 import { MyGamesWidget, MyTrainingsWidget } from './widgets/my.recent.widgets';
 import { MyFormWidget, MyHeadToHeadWidget, MyRatingWidget } from './widgets/my.stats.widgets';
+import { MyAverageWidget, MyBadgesWidget, MyDoublesWidget, MyX01Widget } from './widgets/my.figures.widgets';
 import { t } from '../../utils/i18n';
 
 /**
@@ -55,6 +56,10 @@ const WidgetContent = ({ widget, stats, players, shownIds }) => {
         case 'myHeadToHead': return <MyHeadToHeadWidget widget={widget} />;
         case 'myRating': return <MyRatingWidget widget={widget} />;
         case 'myForm': return <MyFormWidget widget={widget} />;
+        case 'myX01': return <MyX01Widget widget={widget} />;
+        case 'myBadges': return <MyBadgesWidget widget={widget} />;
+        case 'myAverage': return <MyAverageWidget widget={widget} />;
+        case 'myDoubles': return <MyDoublesWidget widget={widget} />;
         case 'leaderboard': return <LeaderboardWidget widget={widget} entries={stats.leaderboards[widget.board]} players={players} />;
         default: return null;
     }

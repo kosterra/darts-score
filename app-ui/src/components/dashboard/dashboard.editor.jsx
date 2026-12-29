@@ -447,7 +447,7 @@ const AddPanel = ({ dockRef, available, onAdd, onDragStart = null }) => {
                 </>}
             </div>
             {open &&
-                <ul className="dashboard-add-list list-unstyled m-0">
+                <ul className="dashboard-add-list list-unstyled mb-0">
                     {items.map(widget => (
                         <li
                             key={widget.id}

@@ -79,6 +79,10 @@ export const DASHBOARD_WIDGETS = [
     { id: 'myHeadToHead', title: t('Your head to head'), description: t('Whom you played most and least in the club, your best record and your toughest opponent'), kind: 'myHeadToHead', size: 'M', personal: true },
     { id: 'myRating', title: t('Your club rating'), description: t('Your club rating over time, with whom you won and lost points lately'), kind: 'myRating', size: 'M', personal: true },
     { id: 'myForm', title: t('Your form'), description: t('Your last X01 games against the ones before: average, checkouts and more, what got better'), kind: 'myForm', size: 'M', personal: true },
+    { id: 'myX01', title: t('Your X01 figures'), description: t('Your win rate, average and checkout rate, with your 180s, highest checkout and best leg'), kind: 'myX01', size: 'M', personal: true },
+    { id: 'myBadges', title: t('Your badges'), description: t('How many you have collected, the latest ones and the ones you are closest to'), kind: 'myBadges', size: 'M', personal: true },
+    { id: 'myAverage', title: t('Your average over time'), description: t('Your X01 average game by game or by period, against the levels'), kind: 'myAverage', size: 'L', personal: true },
+    { id: 'myDoubles', title: t('Your favourite doubles'), description: t('The doubles you go for most and how often you hit them'), kind: 'myDoubles', size: 'M', personal: true },
     { id: 'practiceGoals', title: t('Your goals this week'), description: t('Your goals for the week: trainings, scores and games, in all your clubs'), kind: 'practiceGoals', size: 'S', personal: true },
     { id: 'me', title: t('You'), description: t('Each player\'s own level, X01 average and form, with the way to their statistics'), kind: 'me', size: 'S' },
     { id: 'totals', title: t('Club in numbers'), description: t('Key figures: games, averages, checkouts and club bests'), kind: 'totals', size: 'F' },
@@ -145,7 +149,7 @@ const sectionOf = (item) => {
  * user's own games, trainings and requests there, 'club' the whole club.
  * No widget looks at several clubs at once.
  */
-const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'practiceGoals', 'me']);
+const OWN = new Set(['upNext', 'favourites', 'training', 'coach', 'myGames', 'myTrainings', 'myHeadToHead', 'myRating', 'myForm', 'myX01', 'myBadges', 'myAverage', 'myDoubles', 'practiceGoals', 'me']);
 export const scopeOf = (widget) => (OWN.has(widget.id) ? 'you' : 'club');
 export const SCOPES = {
     you: { label: t('Yours'), hint: t('Only your own games, trainings and requests in this club') },
