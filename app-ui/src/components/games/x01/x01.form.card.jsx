@@ -3,7 +3,7 @@ import { Bar, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, 
 import { FaArrowTrendUp, FaArrowTrendDown, FaArrowRightLong } from 'react-icons/fa6';
 
 import { formOf } from '../../../utils/x01.form';
-import { PLAYER_COLORS, TOOLTIP } from '../../stats/charts/chart.theme';
+import { AXIS, PLAYER_COLORS, TOOLTIP } from '../../stats/charts/chart.theme';
 import { t } from '../../../utils/i18n';
 
 const TRENDS = {
@@ -22,7 +22,7 @@ const VisitTooltip = ({ active, payload, color }) => {
         <div className="chart-tooltip">
             <div className="chart-tooltip-label">{t('Visit')}{' '}{visit.index}{' '}{t('· Leg')}{' '}{visit.leg}</div>
             <div className="chart-tooltip-row">
-                <span className="chart-tooltip-dot" style={{ background: '#9a9a9a' }} />
+                <span className="chart-tooltip-dot" style={{ background: AXIS.tick.fill }} />
                 <span className="chart-tooltip-name">{t('Score')}</span>
                 <span className="chart-tooltip-value">{visit.score}</span>
             </div>
@@ -77,7 +77,7 @@ const X01FormCard = ({ game, playerId }) => {
                                 <YAxis hide domain={[0, 180]} />
                                 <Tooltip content={<VisitTooltip color={color} />} cursor={TOOLTIP.cursor} />
                                 <Bar dataKey="score" fill="#ffffff" fillOpacity={0.12} radius={[2, 2, 0, 0]} isAnimationActive={false} />
-                                {form.gameAverage != null && <ReferenceLine y={form.gameAverage} stroke="#9a9a9a" strokeDasharray="3 3" />}
+                                {form.gameAverage != null && <ReferenceLine y={form.gameAverage} stroke={AXIS.tick.fill} strokeDasharray="3 3" />}
                                 <Line dataKey="rolling" stroke={color} strokeWidth={2} dot={false} type="monotone" isAnimationActive={false} />
                             </ComposedChart>
                         </ResponsiveContainer>

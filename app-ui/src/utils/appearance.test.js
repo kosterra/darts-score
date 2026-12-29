@@ -42,10 +42,11 @@ describe('the themes', () => {
         it(`keep the text readable on every surface: ${name}`, () => {
             // text (100) and subtle text (300) on the panels (800), raised boxes (700) and the
             // highest surface (650, hovers and highlighted rows); faint text and good figures on
-            // the panels and raised boxes
+            // the panels and raised boxes, faint text on the highest surface too (hovered rows, cards in a panel)
             const pairs = [
                 ...['shade-100', 'shade-300'].flatMap(text => ['shade-800', 'shade-700', 'shade-650'].map(surface => [text, surface])),
                 ...['text-faint', 'positive'].flatMap(text => ['shade-800', 'shade-700'].map(surface => [text, surface])),
+                ['text-faint', 'shade-650'],
             ];
             for (const [text, surface] of pairs) {
                 expect(contrast(theme[text], theme[surface]), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);

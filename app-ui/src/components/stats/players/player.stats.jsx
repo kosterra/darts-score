@@ -212,14 +212,14 @@ const PlayerStats = ({ player, isOwn = false, afterFigures = null }) => {
 
     return (
         <>
-            <header className="hero-header rounded-2 p-4 mb-4 d-flex flex-wrap align-items-start gap-4">
+            <header className="hero-header player-hero rounded-2 p-4 mb-4 d-flex flex-wrap align-items-start gap-4">
                 <Avatar
                     label={resolvePlayerInitials(player.firstname, player.lastname)}
                     image={resolvePlayerImg(player.profileImg)}
                     shape="circle"
                     className="avatar-xl bg-surface-high"
                 />
-                <div className="d-flex flex-column gap-3" style={{ minWidth: 0, flex: '1 1 20rem' }}>
+                <div className="player-hero-name d-flex flex-column gap-3" style={{ minWidth: 0, flex: '1 1 20rem' }}>
                     <div>
                         <h1 className="fs-2 fw-semibold text-default m-0 text-break">
                             {player.nickname}

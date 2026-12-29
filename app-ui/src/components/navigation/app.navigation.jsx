@@ -7,9 +7,15 @@ import { t } from '../../utils/i18n';
 
 const COLLAPSED_KEY = 'darts-score.navigationCollapsed';
 
+// without a choice of one's own: with its labels on a wide screen, where there is room for them
+// and they help to find one's way; as icons on a narrower one
+const WIDE = '(min-width: 1400px)';
+
 const readCollapsed = () => {
     try {
-        return localStorage.getItem(COLLAPSED_KEY) !== 'false';
+        const stored = localStorage.getItem(COLLAPSED_KEY);
+        if (stored !== null) return stored !== 'false';
+        return !window.matchMedia(WIDE).matches;
     } catch {
         return true;
     }

@@ -31,7 +31,8 @@ $theme-dark: (
     shade-700: #313131,
     shade-800: #292929,
     shade-900: #222121,
-    text-faint: #9a9a9a,
+    // 4.5:1 also on the highest surface (hovered and highlighted rows, cards in a panel)
+    text-faint: #a8a8a8,
     // good figures: green, whatever the accent colour
     positive: #7ecca5,
     soft-green-text: #7cc6a0,
@@ -101,7 +102,7 @@ $theme-light: (
     shade-700: #ebe9e4,
     shade-800: #f7f6f3,
     shade-900: #fff,
-    text-faint: #5f5f5f,
+    text-faint: #585858,
     positive: #366650,
     soft-green-text: #366650,
     soft-green-text-hover: #2c5541,

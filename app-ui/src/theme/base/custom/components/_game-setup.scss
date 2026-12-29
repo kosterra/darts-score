@@ -884,3 +884,15 @@
 
 .setup-settings { margin-top: $space-4; }
 .setup-settings-line { margin: 0 0 $space-3; }
+
+// a player's header on a phone: the picture small beside the name, the shirt, the darts and the
+// badges smaller in one row, so the figures (Current form) start on the first screen
+@media (max-width: 575.98px) {
+  .player-hero {
+    > .p-avatar.avatar-xl { width: 4.5rem; height: 4.5rem; font-size: 1.8rem; }
+    > .player-hero-name { flex: 1 1 0 !important; }
+
+    .player-hero-shirt .shirt-picture { width: 4rem; height: 4rem; }
+    .player-hero-dart .dart-set { width: 5rem; }
+  }
+}

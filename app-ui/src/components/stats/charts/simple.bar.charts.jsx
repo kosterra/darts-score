@@ -42,7 +42,7 @@ export const ScoreRangesChart = ({ data = [], players = [] }) => {
                     <Tooltip {...TOOLTIP} formatter={(value) => `${value} %`} />
                     {players.map((player, index) => (
                         <Bar key={player.id} dataKey={`p${index}`} name={player.nickname} fill={PLAYER_COLORS[index]} fillOpacity={BAR_OPACITY} radius={[0, 4, 4, 0]} hide={series.isHidden(`p${index}`)}>
-                            {players.length === 1 && <LabelList dataKey={`p${index}`} position="right" fill="#9a9a9a" fontSize={11} formatter={(value) => value ? `${value} %` : ''} />}
+                            {players.length === 1 && <LabelList dataKey={`p${index}`} position="right" fill={AXIS.tick.fill} fontSize={11} formatter={(value) => value ? `${value} %` : ''} />}
                         </Bar>
                     ))}
                     {players.length > 1 && <Legend {...LEGEND} onClick={series.toggle} formatter={series.legendLabel} />}
