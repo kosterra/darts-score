@@ -26,6 +26,7 @@ import { eliminationRematch } from '../../../utils/elimination.rematch';
 import { t } from '../../../utils/i18n';
 import { ELIMINATION_LEVEL, judgeLevel } from '../../../rules/levels.play';
 import { GAME_COLORS } from '../../../utils/palette';
+import { teamsOf } from '../../../rules/x01';
 
 // the key figures of every player in the header; for knock-outs suffered less is better
 const FIGURES = [
@@ -69,7 +70,8 @@ const EliminationGameStats = ({ quick = false }) => {
                 if (!gameData) return setFailed(true);
                 const playerData = quick ? quickPlayersOf(gameData) : (await PlayerService.findPlayersByIds(gameData.players))
                     .filter(player => gameData.players.includes(player.id))
-                    .sort((a, b) => gameData.players.indexOf(a.id) - gameData.players.indexOf(b.id));
+                    // doubles: the partners side by side
+                    .sort((a, b) => (teamsOf(gameData)?.flat() ?? gameData.players).indexOf(a.id) - (teamsOf(gameData)?.flat() ?? gameData.players).indexOf(b.id));
                 setGame(gameData);
                 setPlayers(playerData);
             } catch (err) {
@@ -128,7 +130,7 @@ const EliminationGameStats = ({ quick = false }) => {
                     game={game}
                     players={players}
                     title={t('Elimination · first to {{target}}', { target: target })}
-                    subtitle={`${game.gameInMode ?? 'Straight In'} / ${game.gameOutMode ?? 'Straight Out'} · ${whenPlayed(game)}`}
+                    subtitle={`${teamsOf(game) ? `${t('Doubles')} · ` : ''}${game.gameInMode ?? 'Straight In'} / ${game.gameOutMode ?? 'Straight Out'} · ${whenPlayed(game)}`}
                     scoreOf={(player) => figures[player.id]?.score ?? 0}
                     scoreDetailOf={(player) => (figures[player.id]?.score ?? 0) >= target ? t('reached {{target}}', { target: target }) : t('{{value}} to go', { value: target - (figures[player.id]?.score ?? 0) })}
                     rows={FIGURES}

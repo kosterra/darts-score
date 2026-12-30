@@ -4,9 +4,14 @@
  * as the app has always counted them (also where that counting is peculiar,
  * so that every game played so far comes out the same).
  *
+ * Doubles (game.doubles, four players): two teams of two as in X01, the first
+ * and third against the second and fourth; partners share their marks and
+ * score, each keeps their own darts and hits; both partners win.
+ *
  * No texts and no React here: the API keeps a copy of this file.
  */
 import { DARTS_PER_VISIT, replayGame } from './engine.js';
+import { partnersOf, sidesOf } from './x01.js';
 
 export const CRICKET_NUMBERS = ['15', '16', '17', '18', '19', '20', '25'];
 export const DEFAULT_VARIANT = 'Standard';
@@ -33,6 +38,7 @@ export const newCricketPlayer = () => ({
 
 export const newCricketState = (settings, players) => ({
     variant: settings.variant ?? DEFAULT_VARIANT,
+    ...(settings.doubles && players.length === 4 ? { doubles: true } : {}),
     // a club's house rule: after so many rounds the game is decided (0: no limit)
     roundLimit: Number(settings.roundLimit) || 0,
     startingScore: 0,
@@ -47,9 +53,14 @@ export const newCricketState = (settings, players) => ({
     playerModels: Object.fromEntries(players.map(id => [id, newCricketPlayer()])),
 });
 
+// the players against the player at the oche (in doubles the other team)
+const opponentsOf = (game, playerId) => {
+    const team = [playerId, ...partnersOf(game, playerId)];
+    return game.players.filter(id => !team.includes(id));
+};
+
 // whether every opponent of the player at the oche has closed the number
-export const closedByOthers = (game, number) => game.players
-    .filter(id => id !== game.currentPlayerTurn)
+export const closedByOthers = (game, number) => opponentsOf(game, game.currentPlayerTurn)
     .every(id => game.playerModels[id].sectionHit[String(number)] >= 3);
 // closed for everybody, the player at the oche included
 export const closedForAll = (game, number) => closedByOthers(game, number)
@@ -113,7 +124,7 @@ export const scoreAfter = (game, currentThrow) => {
  * beyond three that the visit added (only while they have the number open).
  */
 export const cutThroatPoints = (game, playerId, before = {}, after = {}) => {
-    const opponents = game.players.filter(id => id !== playerId);
+    const opponents = opponentsOf(game, playerId);
     const points = Object.fromEntries(opponents.map(id => [id, 0]));
     for (const number of CRICKET_NUMBERS) {
         const extra = Math.max(0, (after[number] ?? 0) - Math.max(before[number] ?? 0, 3));
@@ -138,7 +149,7 @@ export const scoreWins = (game, score, sectionHit) => {
     const variant = variantOf(game);
     const current = game.currentPlayerTurn;
     const given = variant === 'Cut-throat' ? cutThroatPoints(game, current, game.playerModels[current].sectionHit, sectionHit) : {};
-    const others = game.players.filter(id => id !== current).map(id => (game.playerModels[id].score ?? 0) + (given[id] ?? 0));
+    const others = opponentsOf(game, current).map(id => (game.playerModels[id].score ?? 0) + (given[id] ?? 0));
     return winsWithScore(variant, score, others);
 };
 
@@ -150,7 +161,8 @@ const allMarksOf = (model) => CRICKET_NUMBERS.reduce((total, number) => total + 
  * A club's round limit: after a full round at or past the limit the game is
  * decided on the score (the highest, in Cut-throat the lowest; No-score on
  * the numbers closed), then the numbers closed, then the marks; a tie plays
- * on, round by round. → the winner's id or null
+ * on, round by round; in doubles team against team. → the winner's id (in
+ * doubles the team's first) or null
  */
 const roundLimitWinner = (game) => {
     const limit = Number(game.roundLimit) || 0;
@@ -163,7 +175,7 @@ const roundLimitWinner = (game) => {
         return [score, closedOf(model), allMarksOf(model)];
     };
     const better = (a, b) => a.findIndex((value, index) => value !== b[index]);
-    const ranked = game.players.map(id => ({ id, rank: rank(id) }))
+    const ranked = sidesOf(game).map(side => ({ id: side[0], rank: rank(side[0]) }))
         .sort((a, b) => { const at = better(a.rank, b.rank); return at === -1 ? 0 : b.rank[at] - a.rank[at]; });
     return ranked.length > 1 && better(ranked[0].rank, ranked[1].rank) === -1 ? null : ranked[0].id;
 };
@@ -190,6 +202,8 @@ export const cricketVisit = (game, darts) => {
     model.totalThrow.game.rounds += 1;
     model.score = score;
     model.sectionHit = sectionHit;
+    // doubles: the partner's marks and score are the team's
+    for (const partner of partnersOf(game, playerId)) Object.assign(game.playerModels[partner], { score, sectionHit: { ...sectionHit } });
     for (const dart of currentThrow.filter(filled)) {
         const key = Number(dart) === 0 ? 'Missed' : dart.toUpperCase();
         model.hit[key] = (model.hit[key] ?? 0) + 1;
@@ -200,7 +214,7 @@ export const cricketVisit = (game, darts) => {
     const winner = won ? playerId : roundLimitWinner(game);
     if (winner) {
         Object.assign(game, { gameIsRunning: false, hasWinner: true });
-        game.playerModels[winner].hasWonGame = true;
+        [winner, ...partnersOf(game, winner)].forEach(id => { game.playerModels[id].hasWonGame = true; });
         return game;
     }
     game.currentPlayerTurn = game.players[(game.players.indexOf(playerId) + 1) % game.players.length];
@@ -221,7 +235,7 @@ export const CRICKET = {
     score: (player) => player.score ?? 0,
 };
 
-export const cricketSettingsOf = (game) => ({ variant: variantOf(game), roundLimit: Number(game.roundLimit) || 0, ...(game.starter ? { starter: game.starter } : {}) });
+export const cricketSettingsOf = (game) => ({ variant: variantOf(game), roundLimit: Number(game.roundLimit) || 0, ...(game.doubles ? { doubles: true } : {}), ...(game.starter ? { starter: game.starter } : {}) });
 
 // the whole game from what is stored ({ variant, players, visits, … })
 export const replayCricket = (stored) => {

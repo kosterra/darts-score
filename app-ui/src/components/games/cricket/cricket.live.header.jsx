@@ -7,6 +7,7 @@ import { CRICKET_NUMBERS, replayCricket } from '../../../utils/cricket.game.summ
 import { variantOf } from '../../../utils/cricket.variants';
 import { cricketTip, liveMarks, visitMarks } from './cricket.live';
 import GameScreenButton from '../../screen/game.screen.button';
+import { liveSides, teamOf } from '../../../utils/doubles';
 import { t } from '../../../utils/i18n';
 
 const RULES = {
@@ -18,22 +19,24 @@ const RULES = {
 /**
  * The top of a running Cricket game: every player with their points (live
  * while the darts are entered), what to aim at next and how much of the board
- * they closed.
+ * they closed. In doubles a row per team, by the partner who throws next.
  */
 const CricketLiveHeader = () => {
     const { game, players, getCurrentThrowScore, getCurrentSectionHit, quick } = useContext(CricketContext);
     const variant = variantOf(game);
-    const ordered = game.players.map(id => players.find(player => player.id === id)).filter(Boolean);
+    const sides = liveSides(game, players);
     const marks = liveMarks(game, getCurrentSectionHit());
-    const scores = Object.fromEntries(game.players.map(id => [id, id === game.currentPlayerTurn ? getCurrentThrowScore() : game.playerModels[id]?.score ?? 0]));
+    // the score of the visit being entered is the team's in doubles
+    const throwing = teamOf(game, game.currentPlayerTurn);
+    const scores = Object.fromEntries(game.players.map(id => [id, throwing.includes(id) ? getCurrentThrowScore() : game.playerModels[id]?.score ?? 0]));
     const { visits } = replayCricket(game);
     const round = visits.filter(visit => visit.playerId === game.currentPlayerTurn).length + 1;
 
     // who leads on points right now (the lowest score in cut-throat), nobody when level;
     // a player who takes the lead sees their score flash gold
-    const values = game.players.map(id => scores[id]);
+    const values = sides.map(side => scores[side.player.id]);
     const best = variant === 'Cut-throat' ? Math.min(...values) : Math.max(...values);
-    const leaders = game.players.filter(id => scores[id] === best);
+    const leaders = sides.map(side => side.team[0]).filter(id => scores[id] === best);
     const leader = variant !== 'No-score' && leaders.length === 1 && values.some(value => value !== best) ? leaders[0] : null;
     const previousLeader = useRef(undefined);
     const [flash, setFlash] = useState(null);
@@ -42,19 +45,22 @@ const CricketLiveHeader = () => {
         previousLeader.current = leader;
     }, [leader]);
 
-    const rows = ordered.map(player => {
-        const mine = visits.filter(visit => visit.playerId === player.id);
+    const rows = sides.map(({ player, partner, team }) => {
+        // the last visit and marks per round of the player, in doubles of the team
+        const mine = visits.filter(visit => team.includes(visit.playerId));
+        const flashing = flash?.id === team[0];
         const last = mine.at(-1);
         const allMarks = mine.reduce((sum, visit) => sum + visit.marks, 0);
         const tip = cricketTip(game, marks, scores, player.id);
         const closed = CRICKET_NUMBERS.filter(n => marks[player.id][n] >= 3).length;
         return {
             player,
-            isTurn: game.currentPlayerTurn === player.id,
+            partner,
+            isTurn: team.includes(game.currentPlayerTurn),
             line: <>{t('Last visit')}{' '}<strong>{last ? t('{{visitMarks}} marks', { visitMarks: visitMarks(last.darts) }) : '–'}</strong> · <strong>{mine.length ? (allMarks / mine.length).toFixed(1) : '–'}</strong>{' '}{t('per round')}</>,
             score: variant === 'No-score' ? `${closed}/7` : scores[player.id],
-            scoreClass: flash?.id === player.id ? 'is-taking-lead' : '',
-            scoreKey: flash?.id === player.id ? flash.key : 'score',
+            scoreClass: flashing ? 'is-taking-lead' : '',
+            scoreKey: flashing ? flash.key : 'score',
             below: (
                 <>
                     <span className="x01-live-route" title={tip?.title}>{tip?.text ?? t('All closed')}</span>
@@ -75,7 +81,7 @@ const CricketLiveHeader = () => {
             rulesId="cricket"
             houseRules={houseRuleLines('cricket', game)}
             actions={<GameScreenButton kind="cricket" game={game} quick={quick} />}
-            title={t('Cricket{{value}}', { value: variant === 'Standard' ? '' : ` · ${variant}` })}
+            title={`${t('Cricket{{value}}', { value: variant === 'Standard' ? '' : ` · ${variant}` })}${game.doubles && game.players.length === 4 ? ` · ${t('Doubles')}` : ''}`}
             subtitle={t('{{value}} · Round {{round}}', { value: RULES[variant] ?? RULES.Standard, round: round })}
             rows={rows}
         />

@@ -2,9 +2,15 @@
  * Elimination for the rules engine: up to the target score, landing on an
  * opponent's score sends them back to 0, with the out mode of the game.
  *
+ * Doubles (game.doubles, four players): two teams of two as in X01, the first
+ * and third against the second and fourth; partners share one score (landing
+ * on the other team's score sends both back to 0), each keeps their own
+ * darts and figures; both partners win.
+ *
  * No texts and no React here: the API keeps a copy of this file.
  */
 import { DARTS_PER_VISIT, replayGame } from './engine.js';
+import { partnersOf } from './x01.js';
 
 export const ELIMINATION_SETTINGS = ['targetScore', 'gameInMode', 'gameOutMode'];
 
@@ -43,6 +49,7 @@ export const newEliminationPlayer = () => ({
 
 export const newEliminationState = (settings, players) => ({
     ...Object.fromEntries(ELIMINATION_SETTINGS.map(key => [key, settings[key]])),
+    ...(settings.doubles && players.length === 4 ? { doubles: true } : {}),
     numberOfPlayers: players.length,
     isSoloGame: players.length === 1,
     gameIsRunning: true,
@@ -84,6 +91,8 @@ export const eliminationVisitOutcome = (game, currentThrow) => {
     let running = scores[playerId] ?? 0;
     let roundScore = 0;
     const eliminations = [];
+    // in doubles the partner shares the score: never sent back by their own team
+    const team = [playerId, ...partnersOf(game, playerId)];
     for (const dart of currentThrow) {
         if (!filled(dart)) continue;
         const points = dartScore(dart);
@@ -98,7 +107,7 @@ export const eliminationVisitOutcome = (game, currentThrow) => {
             bust = true;
         }
         if (bust) return { busted: true, winner: false, score: scores[playerId] ?? 0, roundScore: 0, eliminations: [] };
-        game.players.filter(id => id !== playerId).forEach(id => {
+        game.players.filter(id => !team.includes(id)).forEach(id => {
             if (scores[id] === projected && projected > 0) {
                 eliminations.push(id);
                 scores[id] = 0;
@@ -141,11 +150,13 @@ export const eliminationVisit = (game, darts) => {
         bestThreeDarts: Math.max(model.bestThreeDarts ?? 0, outcome.roundScore),
         scoreRanges: label ? { ...(model.scoreRanges ?? {}), [label]: (model.scoreRanges?.[label] ?? 0) + 1 } : (model.scoreRanges ?? {}),
     };
+    // doubles: the team's score is one
+    for (const partner of partnersOf(game, playerId)) game.playerModels[partner] = { ...game.playerModels[partner], score: outcome.score };
     game.allThrows = [...game.allThrows, { darts: currentThrow, playerId, roundScore: outcome.roundScore, scoreLeft: Math.max(game.targetScore - outcome.score, 0) }];
     game.currentThrow = ['', '', ''];
     if (outcome.winner) {
         Object.assign(game, { gameIsRunning: false, hasWinner: true });
-        game.playerModels[playerId].hasWonGame = true;
+        [playerId, ...partnersOf(game, playerId)].forEach(id => { game.playerModels[id].hasWonGame = true; });
         return game;
     }
     next();
@@ -168,6 +179,7 @@ export const ELIMINATION = {
 
 export const eliminationSettingsOf = (game) => ({
     ...Object.fromEntries(ELIMINATION_SETTINGS.map(key => [key, game[key]])),
+    ...(game.doubles ? { doubles: true } : {}),
     ...(game.starter ? { starter: game.starter } : {}),
 });
 

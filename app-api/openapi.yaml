@@ -10412,6 +10412,9 @@ components:
           description: 'Whether the darts fly onto the board: as each player set it (''players''), or on or off for everyone'
         visits:
           $ref: '#/components/schemas/Visits'
+        doubles:
+          type: boolean
+          description: 'Doubles: four players in their throwing order, the first and third against the second and fourth, sharing their marks and score; both partners win.'
     CricketGame:
       allOf:
         - $ref: '#/components/schemas/Timestamps'
@@ -10488,6 +10491,9 @@ components:
           description: 'Whether the darts fly onto the board: as each player set it (''players''), or on or off for everyone'
         visits:
           $ref: '#/components/schemas/Visits'
+        doubles:
+          type: boolean
+          description: 'Doubles: four players in their throwing order, the first and third against the second and fourth, sharing one score (landing on the other team''s score sends both back to 0); both partners win.'
     EliminationGame:
       allOf:
         - $ref: '#/components/schemas/Timestamps'

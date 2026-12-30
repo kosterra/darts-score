@@ -1,6 +1,9 @@
 /**
- * Live figures of a running Elimination game.
+ * Live figures of a running Elimination game. In doubles partners share one
+ * score: the darts being entered count for both, and nobody sends back their
+ * own partner.
  */
+import { teamOf } from '../../../utils/doubles';
 
 const SINGLE_DARTS = [
     ...Array.from({ length: 20 }, (_, i) => [i + 1, `S${i + 1}`]),
@@ -20,26 +23,29 @@ export const dartFor = (points) => SINGLE_DARTS.find(([value]) => value === poin
  * Every player's score right now, the darts of the visit being entered
  * included: { [playerId]: score }.
  */
-export const liveScores = (game, throwScore) => Object.fromEntries(game.players.map(id => [
-    id,
-    (game.playerModels[id]?.score ?? 0) + (id === game.currentPlayerTurn ? throwScore : 0),
-]));
+export const liveScores = (game, throwScore) => {
+    const throwing = teamOf(game, game.currentPlayerTurn);
+    return Object.fromEntries(game.players.map(id => [
+        id,
+        (game.playerModels[id]?.score ?? 0) + (throwing.includes(id) ? throwScore : 0),
+    ]));
+};
 
 /**
  * The opponents the player can send back to 0 with one dart, as
  * [{ playerId, dart }]: their score is one dart away.
  */
 export const knockBacks = (game, scores, playerId) => game.players
-    .filter(id => id !== playerId && scores[id] > scores[playerId] && scores[id] < game.targetScore)
+    .filter(id => !teamOf(game, playerId).includes(id) && scores[id] > scores[playerId] && scores[id] < game.targetScore)
     .map(id => ({ playerId: id, dart: dartFor(scores[id] - scores[playerId]) }))
     .filter(entry => entry.dart);
 
 /**
- * A player's visits with what they scored and their total after each:
- * [{ darts, roundScore, total, bust }].
+ * A player's visits (or a team's: playerId a list) with what they scored and
+ * their total after each: [{ darts, roundScore, total, bust }].
  */
 export const visitsOf = (game, playerId) => (game.allThrows ?? [])
-    .filter(visit => visit?.playerId === playerId)
+    .filter(visit => [].concat(playerId).includes(visit?.playerId))
     .map(visit => ({
         darts: (visit.darts ?? []).filter(dart => dart && dart.trim() !== ''),
         roundScore: Number(visit.roundScore ?? 0),

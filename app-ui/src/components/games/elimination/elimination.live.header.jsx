@@ -7,25 +7,28 @@ import RouteLine from '../common/route.line';
 import GameScreenButton from '../../screen/game.screen.button';
 import { knockBacks, liveScores, visitsOf } from './elimination.live';
 import { t } from '../../../utils/i18n';
+import { liveSides, teamOf } from '../../../utils/doubles';
 
 /**
  * The top of a running Elimination game: every player with their score (live
  * while the darts are entered), the way to the target or whom one dart sends
- * back, and what it takes to pass the next player.
+ * back, and what it takes to pass the next player. In doubles a row per team,
+ * by the partner who throws next.
  */
 const EliminationLiveHeader = () => {
     const { game, players, getCurrentThrowScore, checkIfScoreIsBusted, getPointsToNextPlayer, quick } = useContext(EliminationContext);
-    const ordered = game.players.map(id => players.find(player => player.id === id)).filter(Boolean);
+    const sides = liveSides(game, players);
     const scores = liveScores(game, getCurrentThrowScore());
     const dartsEntered = game.currentThrow.filter(dart => dart.trim() !== '').length;
-    const nickname = (id) => players.find(player => player.id === id)?.nickname ?? '';
+    // a player, in doubles the team (both go back to 0)
+    const nickname = (id) => teamOf(game, id).map(entry => players.find(player => player.id === entry)?.nickname ?? '').join(' & ');
     const round = visitsOf(game, game.currentPlayerTurn).length + 1;
     // whom the player at the oche can send back with one dart: their score glows red
     const inDanger = new Set(knockBacks(game, scores, game.currentPlayerTurn).map(entry => entry.playerId));
 
     // who leads (alone) right now; a player who takes the lead sees their score flash gold
-    const best = Math.max(...game.players.map(id => scores[id]));
-    const leaders = game.players.filter(id => scores[id] === best);
+    const best = Math.max(...sides.map(side => scores[side.player.id]));
+    const leaders = sides.map(side => side.team[0]).filter(id => scores[id] === best);
     const leader = best > 0 && leaders.length === 1 ? leaders[0] : null;
     const previousLeader = useRef(undefined);
     const [flash, setFlash] = useState(null);
@@ -34,13 +37,16 @@ const EliminationLiveHeader = () => {
         previousLeader.current = leader;
     }, [leader]);
 
-    const rows = ordered.map(player => {
-        const isTurn = game.currentPlayerTurn === player.id;
+    const rows = sides.map(({ player, partner, team }) => {
+        const isTurn = team.includes(game.currentPlayerTurn);
         const score = scores[player.id];
         const busted = isTurn && checkIfScoreIsBusted(score);
-        const visits = visitsOf(game, player.id);
+        // the last visit and darts of the player, in doubles of the team
+        const visits = visitsOf(game, team);
         const last = visits.at(-1);
-        const darts = game.playerModels[player.id]?.totalThrow?.darts ?? 0;
+        const darts = team.reduce((sum, id) => sum + (game.playerModels[id]?.totalThrow?.darts ?? 0), 0);
+        const inReach = team.some(id => inDanger.has(id));
+        const flashing = flash?.id === team[0];
         const dartsLeft = isTurn ? (3 - dartsEntered) || 3 : 3;
         const routes = busted ? [] : checkoutRoutes(game.targetScore - score, { dartsLeft, outMode: game.gameOutMode });
         const route = routes[0];
@@ -48,12 +54,13 @@ const EliminationLiveHeader = () => {
         const toPass = getPointsToNextPlayer(player.id);
         return {
             player,
+            partner,
             isTurn,
             line: <>{t('Last visit')}{' '}<strong>{last ? (last.bust ? t('Bust') : last.roundScore) : '–'}</strong> · <strong>{darts}</strong>{' '}{t('darts')}</>,
             score: busted ? 'BUST' : score,
-            scoreClass: [busted ? 'is-bust' : '', inDanger.has(player.id) ? 'is-in-danger' : '', flash?.id === player.id ? 'is-taking-lead' : ''].filter(Boolean).join(' '),
-            scoreKey: flash?.id === player.id ? flash.key : 'score',
-            tags: inDanger.has(player.id) ? <span className="elimination-danger-tag">{t('In reach')}</span> : null,
+            scoreClass: [busted ? 'is-bust' : '', inReach ? 'is-in-danger' : '', flashing ? 'is-taking-lead' : ''].filter(Boolean).join(' '),
+            scoreKey: flashing ? flash.key : 'score',
+            tags: inReach ? <span className="elimination-danger-tag">{t('In reach')}</span> : null,
             below: (
                 <>
                     <span
@@ -82,7 +89,7 @@ const EliminationLiveHeader = () => {
             playing={!game.hasWinner}
             rulesId="elimination"
             actions={<GameScreenButton kind="elimination" game={game} quick={quick} />}
-            title={t('Elimination · {{targetScore}}', { targetScore: game.targetScore })}
+            title={`${t('Elimination · {{targetScore}}', { targetScore: game.targetScore })}${game.doubles && game.players.length === 4 ? ` · ${t('Doubles')}` : ''}`}
             subtitle={t('{{modes}} · land on an opponent\'s score to send them back to 0 · Round {{round}}', { modes: modes, round: round })}
             rows={rows}
         />

@@ -38,7 +38,7 @@ const settingsOf = (type, game) => {
     }
     const settings = Object.fromEntries((GAME_SETTINGS[type] ?? []).map(setting => setting.key).filter(key => game[key] !== undefined).map(key => [key, game[key]]));
     // doubles stay doubles
-    return type === 'x01' && teamsOf(game) ? { ...settings, doubles: true } : settings;
+    return teamsOf(game) ? { ...settings, doubles: true } : settings;
 };
 
 const idOf = (key) => createHash('sha256').update(key).digest('base64url').slice(0, 16);
@@ -65,7 +65,7 @@ export const favouriteGamesOf = async (clubId, playerId, now = new Date()) => {
             const settings = settingsOf(type, game);
             const opponents = players.filter(id => id !== me).sort();
             // in doubles also with the same partner (the order of the last game keeps the teams)
-            const partner = type === 'x01' ? partnersOf(game, me) : [];
+            const partner = partnersOf(game, me);
             const key = JSON.stringify([type, kind, Object.entries(settings).sort(([a], [b]) => a.localeCompare(b)), opponents, partner]);
             const at = new Date(game.updatedAt);
             const group = groups.get(key) ?? { id: idOf(key), type, kind, settings, opponents, count: 0, lastAt: at, last: game };

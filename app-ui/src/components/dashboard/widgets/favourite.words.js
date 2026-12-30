@@ -6,8 +6,13 @@ import { t } from '../../../utils/i18n';
 // the scorings of Around the Clock, as on its page
 const ATC_SCORINGS = { Time: t('Against the clock'), Darts: t('Fewest darts') };
 
-// what a favourite plays, in a few words
+// what a favourite plays, in a few words (doubles first)
 export const describeFavourite = (favourite) => {
+    const words = settingsWords(favourite);
+    return favourite.settings?.doubles ? [t('Doubles'), words].filter(Boolean).join(' · ') : words;
+};
+
+const settingsWords = (favourite) => {
     const { type, kind, settings } = favourite;
     if (type === 'training' && kind === 'atc') return [ATC_SCORINGS[settings.scoring], settings.mode].filter(Boolean).join(' · ');
     // X01: from what, how it ends, how long ("501 · Double Out · Best of 5 legs")

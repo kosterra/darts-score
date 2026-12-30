@@ -61,8 +61,8 @@ const validateX01Handicap = body('handicap')
         return true;
     });
 
-// doubles: four players in two teams, all from the game's own rules
-const validateX01Doubles = body('doubles')
+// doubles (X01, Cricket, Elimination): four players in two teams, all from the game's own rules
+const validateDoubles = body('doubles')
     .optional({ values: 'null' })
     .isBoolean({ strict: true }).withMessage('doubles must be true or false.')
     .bail()
@@ -113,7 +113,7 @@ export const validateX01Create = [
     validatePlayers,
     validateX01Handicaps,
     validateX01Handicap,
-    validateX01Doubles,
+    validateDoubles,
     validateVisits,
     validateFlyingDarts,
 ];
@@ -124,6 +124,7 @@ export const validateEliminationCreate = [
     check('gameOutMode').isIn(VALID_OUT_MODES).withMessage(`gameOutMode must be one of: ${VALID_OUT_MODES.join(', ')}.`),
     validateNumberOfPlayers,
     validatePlayers,
+    validateDoubles,
     validateVisits,
     validateFlyingDarts,
 ];
@@ -149,6 +150,7 @@ export const validateCricketCreate = [
     check('variant').optional().isIn(VALID_CRICKET_VARIANTS).withMessage(`variant must be one of: ${VALID_CRICKET_VARIANTS.join(', ')}.`),
     validateNumberOfPlayers,
     validatePlayers,
+    validateDoubles,
     validateVisits,
     validateFlyingDarts,
 ];
