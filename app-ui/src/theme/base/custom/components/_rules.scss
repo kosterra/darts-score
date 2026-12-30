@@ -51,7 +51,11 @@
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
+        // on a narrow card the button goes under the lines instead of squeezing them
+        flex-wrap: wrap;
         gap: $space-2 $space-3;
+
+        > .rules-card-foot { flex: 1 1 13rem; }
 
         > .p-button {
             position: relative;
