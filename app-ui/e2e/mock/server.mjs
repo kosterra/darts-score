@@ -185,6 +185,12 @@ http.createServer((req, res) => {
         if (path === '/__test/mfa' && req.method === 'POST') { mfa.enabled = Boolean(json.enabled); mfa.loggedIn = true; return send(res, 200, {}); }
         if (path === '/__test/passkeys' && req.method === 'POST') { globalThis.mockPasskeys = (json.passkeys ?? []).map((name, i) => ({ id: `pk${i + 1}`, name, createdAt: ago(30 - i), lastUsedAt: i === 0 ? ago(2) : null })); return send(res, 200, {}); }
         if (path === '/__test/role' && req.method === 'POST') { user.role = json.admin ? 'globalAdmin' : 'user'; club.role = json.admin ? 'admin' : 'player'; user.id = json.user ?? 'u1'; return send(res, 200, {}); }
+        // the club's best of every training: one held by the user (p1), the others by Ben and Clara
+        if (path === '/api/stats/training-records') return send(res, 200, {
+            rules: { bobs27: { score: 1437, player: { id: 'p1', nickname: players[0].nickname } }, checkout121: { score: 9, player: { id: 'p2', nickname: players[1].nickname } }, catch40: { score: 31, player: { id: 'p3', nickname: players[2].nickname } } },
+            atc: { mode: 'Double', scoring: 'Time', value: 9120, player: { id: 'p2', nickname: players[1].nickname } },
+            bot: { average: 61.4, player: { id: 'p3', nickname: players[2].nickname } },
+        });
         if (path === '/api/stats/favourites') return send(res, 200, [
             { id: 'fav1aaaaaaaa', type: 'x01', kind: null, settings: { startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'Best of', numberOfLegs: 5, legStarter: 'rotate', roundLimit: 0, bull: 'split' }, players: ['p1', 'p2'], opponents: ['p2'], count: 14, lastAt: new Date(Date.now() - 2 * 864e5) },
             { id: 'fav2bbbbbbbb', type: 'cricket', kind: null, settings: { variant: 'Standard', roundLimit: 0 }, players: ['p3', 'p1', 'p4'], opponents: ['p3', 'p4'], count: 6, lastAt: new Date(Date.now() - 5 * 864e5) },

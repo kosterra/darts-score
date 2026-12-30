@@ -56,6 +56,11 @@ const loadYear = (playerId, year) => requestJSON(`${API_URL}stats/player/${playe
 const loadClubStats = () => requestJSON(API_URL + 'stats/club');
 // the games the user plays most lately: [{ id, type, kind, settings, players, opponents, count, lastAt }]
 const loadFavourites = () => requestJSON(API_URL + 'stats/favourites');
+// the club's best of every training on the boards the cards show: { rules: { [kind]: { score, player } }, atc, bot }
+const loadTrainingRecords = ({ boards = '', atc = '' } = {}) => {
+    const query = new URLSearchParams({ ...(boards && { boards }), ...(atc && { atc }) }).toString();
+    return requestJSON(`${API_URL}stats/training-records${query ? `?${query}` : ''}`);
+};
 
 // the first steps of a new user in the club: { role, items: [{ id, done }] }
 const loadFirstSteps = () => requestJSON(API_URL + 'stats/first-steps');
@@ -132,6 +137,7 @@ const StatsService = {
     loadGameBadges,
     loadClubStats,
     loadFavourites,
+    loadTrainingRecords,
     loadFirstSteps,
     startFavourite,
     loadPlayerStats,

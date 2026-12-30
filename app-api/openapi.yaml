@@ -5063,6 +5063,35 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ClubId'
       operationId: getStatsFavourites
+  /api/stats/training-records:
+    get:
+      tags:
+        - Statistics
+      summary: The club's best of every training, for the cards of All trainings, each on the board (settings) the card shows; trainings of players who keep them to themselves stay out, as on the scoreboards
+      responses:
+        '200':
+          description: '{ rules: { [kind]: { score, player: { id, nickname }, createdAt } } (only the kinds with a record), atc: { mode, scoring (Time or Darts), value (ms or darts), player, createdAt } or null, bot: { average, player, createdAt } or null }'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - name: boards
+          in: query
+          required: false
+          description: 'The board of each training, kind/key joined by commas (checkout121/attempts:20|darts:9); a training left out, or a key that is none, is on its default board'
+          schema:
+            type: string
+            maxLength: 2000
+        - name: atc
+          in: query
+          required: false
+          description: Around the Clock in this mode and scoring (Double/Time, All/Darts); left out, no record of it
+          schema:
+            type: string
+            maxLength: 20
+      operationId: getStatsTrainingRecords
   /api/stats/favourites/{id}/start:
     post:
       tags:

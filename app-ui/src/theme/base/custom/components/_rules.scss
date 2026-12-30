@@ -112,6 +112,11 @@
         color: $textSubtleColor;
         font-weight: $weight-semibold;
     }
+
+    // the club's best below them, in the gold of records
+    .rules-card-club {
+        color: $accentGold;
+    }
 }
 
 // on top of All trainings: the coach's exercise, with Train

@@ -35,6 +35,13 @@ test('all trainings by what they train, each with your last and best, how often 
     await expect(card('Catch 40')).toContainText('Not trained yet');
     await expect(card('X01 against the bot')).toContainText('best 58.2 avg');
     await expect(card('X01 against the bot')).toContainText('trained 5 times · yesterday');
+    // the club's best on the same settings, the user's own as theirs; the coach's training marked
+    await expect(card('121 Checkout')).toContainText('club best 9 · Ben');
+    await expect(card('Bob\'s 27')).toContainText('Club record: yours');
+    await expect(card('Catch 40')).toContainText('club best 31 points · Cleo');
+    await expect(card('X01 against the bot')).toContainText('club best 61.4 avg · Cleo');
+    await expect(card('121 Checkout').locator('.p-tag')).toHaveText('Coach');
+    await expect(page.locator('.rules-card .p-tag')).toHaveCount(1);
     await page.screenshot({ path: `test-results/all-trainings-${test.info().project.name}.png`, fullPage: true });
     await card('Around the Clock').click();
     await expect(page).toHaveURL(/\/training\/atc$/);

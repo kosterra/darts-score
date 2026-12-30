@@ -94,6 +94,39 @@ export const gameLines = (result, players, now = Date.now()) => {
     ];
 };
 
+/**
+ * What the club's records are asked for, from the player's summary: each
+ * training on the board the player trains most (?boards=kind/key,…), Around
+ * the Clock in the mode and scoring of the latest attempt (?atc=Double/Time).
+ */
+export const recordsQuery = (summary) => ({
+    boards: Object.entries(summary?.rules ?? {})
+        .filter(([, entry]) => entry?.board && typeof entry.board === 'object')
+        .map(([kind, entry]) => `${kind}/${Object.entries(entry.board).map(([key, value]) => `${key}:${value}`).join('|')}`)
+        .join(','),
+    atc: summary?.atc?.last ? `${summary.atc.last.mode ?? 'All'}/${summary.atc.last.timeMs != null ? 'Time' : 'Darts'}` : 'All/Time',
+});
+
+// the club's best of a training as a line: "club best 1,437 points · Anna", "Club record: yours"; null without one
+export const clubBestLine = (id, records, playerId) => {
+    if (!records) return null;
+    let record = null;
+    let value = null;
+    if (id === 'atc') {
+        record = records.atc;
+        value = record && (record.scoring === 'Darts' ? tn(record.value, '{{count}} dart', '{{count}} darts') : formatTrainingTime(record.value));
+    } else if (id === 'x01') {
+        record = records.bot;
+        value = record && average(record.average);
+    } else {
+        record = records.rules?.[id];
+        value = record && (trainingOf(id)?.format(record.score) ?? String(record.score));
+    }
+    if (!record || value == null) return null;
+    if (playerId && record.player?.id === String(playerId)) return t('Club record: yours');
+    return t('club best {{value}} · {{nickname}}', { value, nickname: record.player?.nickname ?? '' });
+};
+
 // the two lines of a card: "last 85 · best 210" and "trained 9 times · yesterday" ([] while unknown)
 export const resultLines = (result, now = Date.now()) => {
     if (!result) return [];

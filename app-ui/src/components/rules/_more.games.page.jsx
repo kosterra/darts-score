@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
 import { FaRobot } from 'react-icons/fa6';
@@ -11,7 +13,8 @@ import { rulesIcon } from './rules.icons';
 import { t } from '../../utils/i18n';
 import { useAuth } from '../../utils/auth.context';
 import { isEnabled } from '../../rules/club.rules';
-import { gameLines, gameResult, groupTrainings, resultLines, trainingResult } from './training.groups';
+import { clubBestLine, gameLines, gameResult, groupTrainings, recordsQuery, resultLines, trainingResult } from './training.groups';
+import StatsService from '../../services/stats.service';
 import { useMyPlayers, playerInClub } from '../../utils/use.my.players';
 import { usePlayerStats } from '../dashboard/widgets/use.player.stats';
 import { loadSetup, saveSetup } from '../../utils/setup.memory';
@@ -41,25 +44,29 @@ const OWN_GAMES = () => ({
 
 // a card: the game, what it is about, and below how many play it or what you did in it; the whole
 // card opens the setup (its title is the link), an action (Train again) sits beside the lines
-const RulesCard = ({ definition, foot, action = null }) => {
+const RulesCard = ({ definition, foot, action = null, tag = null }) => {
     const { Icon } = definition;
     return (
         <div className="rules-card">
-            <Link to={definition.to} className="rules-card-head rules-card-link">
-                <span className="rules-card-icon" aria-hidden="true"><Icon /></span>
-                {definition.title}
-            </Link>
+            <span className="d-flex align-items-start justify-content-between gap-2">
+                <Link to={definition.to} className="rules-card-head rules-card-link">
+                    <span className="rules-card-icon" aria-hidden="true"><Icon /></span>
+                    {definition.title}
+                </Link>
+                {tag}
+            </span>
             <p className="rules-card-text">{definition.description}</p>
             {(foot || action) && <div className="rules-card-bottom">{foot}{action}</div>}
         </div>
     );
 };
 
-// the two lines under a card, the first emphasised when there are two
-const CardLines = ({ lines: [first, second] }) => first && (
+// the lines under a card, the first emphasised when there are more; the club's best after them
+const CardLines = ({ lines: [first, second], club = null }) => first && (
     <span className="rules-card-foot d-flex flex-column">
         <span className={second ? 'rules-card-result' : ''}>{first}</span>
         {second && <span>{second}</span>}
+        {club && <span className="rules-card-club">{club}</span>}
     </span>
 );
 
@@ -93,6 +100,19 @@ const TrainingCatalogue = ({ definitions }) => {
     const { player, coach, stats } = useCoach();
     const summary = player ? stats?.trainingSummary : null;
     const favourites = useFavourites(player ? activeClub?.id : null);
+    // the club's best of each training, on the board the player trains most (once their summary is known)
+    const [records, setRecords] = useState(null);
+    const query = summary ? recordsQuery(summary) : null;
+    const queryKey = query ? `${query.boards}#${query.atc}` : null;
+    useEffect(() => {
+        if (!queryKey) return undefined;
+        let current = true;
+        StatsService.loadTrainingRecords(query).then(loaded => { if (current) setRecords(loaded); }).catch(() => {});
+        return () => { current = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [queryKey]);
+    // the training the coach recommends, marked on its card too
+    const recommended = coach?.focus?.drill?.kind ?? null;
     // Train again: at once, set up as last time on this device, else as the player trains it most
     // (their favourite), else as it starts; the bot page works out its bot as the setup does
     const again = (definition) => {
@@ -117,7 +137,8 @@ const TrainingCatalogue = ({ definitions }) => {
                                     <RulesCard
                                         key={definition.id}
                                         definition={definition}
-                                        foot={<CardLines lines={resultLines(result)} />}
+                                        foot={<CardLines lines={resultLines(result)} club={clubBestLine(definition.id, records, player?.id)} />}
+                                        tag={definition.id === recommended && <Tag value={t('Coach')} icon="pi pi-star" severity="success" className="flex-shrink-0" />}
                                         action={result?.count > 0 && (
                                             <Button type="button" icon="pi pi-replay" label={t('Train again')} size="small" outlined onClick={() => again(definition)} aria-label={`${t('Train again')}: ${definition.title}`} />
                                         )}

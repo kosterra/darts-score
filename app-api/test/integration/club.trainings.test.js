@@ -94,6 +94,38 @@ describe('the club\'s recent trainings', () => {
         expect((await trainingsAs(state.alice)).filter(entry => entry.kind === 'bobs27').every(entry => entry.place == null)).toBe(true);
     });
 
+    it('gives the club\'s best of every training on the board asked for, without a private player for a member', async () => {
+        const records = async (cookie, query = '') => {
+            const res = await api().get(`/api/stats/training-records${query}`).set('Cookie', cookie).set('X-Club-Id', state.club);
+            expect(res.status).toBe(200);
+            return res.body;
+        };
+        // 121 Checkout on two boards: 9 darts (the default) and 6 darts, only for this test
+        const ref = { id: state.pat, nickname: 'Pat' };
+        const extra = await db.rulesTraining.create([
+            { club: state.club, kind: 'checkout121', player: ref, score: 130, settings: { attempts: 10, darts: 9 } },
+            { club: state.club, kind: 'checkout121', player: ref, score: 125, settings: { attempts: 10, darts: 6 } },
+        ]);
+        try {
+            const member = await records(state.carl, '?atc=All/Time');
+            // Bob's 27: Pia's 400 stays hidden from a member, Pat's 210 is the best
+            expect(member.rules.bobs27).toMatchObject({ score: 210, player: { id: state.pat, nickname: 'Pat' } });
+            expect(member.rules.singles.score).toBe(50);
+            expect(member.rules.checkout121.score).toBe(130);
+            expect(member.rules.catch40).toBeUndefined();
+            expect(member.atc).toMatchObject({ mode: 'All', scoring: 'Time', value: 9000, player: { nickname: 'Pat' } });
+            expect(member.bot).toMatchObject({ average: 48.3, player: { id: state.pat, nickname: 'Pat' } });
+            // the 6-darts board of 121 Checkout; no Around the Clock without a mode; the admin sees Pia's
+            expect((await records(state.carl, '?boards=checkout121/attempts:10|darts:6')).rules.checkout121.score).toBe(125);
+            expect((await records(state.carl)).atc).toBeNull();
+            expect((await records(state.alice)).rules.bobs27).toMatchObject({ score: 400, player: { nickname: 'Pia' } });
+            // a board key that is none is the default board
+            expect((await records(state.carl, '?boards=checkout121/$where')).rules.checkout121.score).toBe(130);
+        } finally {
+            await db.rulesTraining.deleteMany({ _id: { $in: extra.map(entry => entry._id) } });
+        }
+    });
+
     it('lists one player\'s latest trainings, none of a private player for another member', async () => {
         const of = async (cookie, player) => {
             const res = await api().get(`/api/stats/player/${player}/trainings`).set('Cookie', cookie).set('X-Club-Id', state.club);

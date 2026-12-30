@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameLines, gameResult, groupTrainings, resultLines, trainingResult } from './training.groups';
+import { clubBestLine, gameLines, gameResult, groupTrainings, recordsQuery, resultLines, trainingResult } from './training.groups';
 
 const now = new Date('2026-12-29T12:00:00Z').getTime();
 const daysAgo = (days) => new Date(now - days * 864e5).toISOString();
@@ -32,6 +32,14 @@ describe('All trainings', () => {
         expect(gameLines(gameResult('killer', stats), '2 to 4 players', now)).toEqual(['1 of 1 won', '2 to 4 players · played 3 days ago']);
         expect(gameLines(gameResult('cricket', stats), '2 to 4 players', now)).toEqual(['2 to 4 players']);
         expect(gameLines(gameResult('x01', null), '2 to 4 players', now)).toEqual(['2 to 4 players']);
+        // the club's records: asked for on the boards the player trains most, as a line
+        expect(recordsQuery({ rules: { checkout121: { board: { attempts: 20, darts: 9 } }, bobs27: { board: {} } }, atc: { last: { darts: 34, mode: 'All' } } }))
+            .toEqual({ boards: 'checkout121/attempts:20|darts:9,bobs27/', atc: 'All/Darts' });
+        const records = { rules: { checkout121: { score: 9, player: { id: 'p2', nickname: 'Ben' } } }, atc: { scoring: 'Time', value: 9000, player: { id: 'p1' } }, bot: null };
+        expect(clubBestLine('checkout121', records, 'p1')).toBe('club best 9 · Ben');
+        expect(clubBestLine('atc', records, 'p1')).toBe('Club record: yours');
+        expect(clubBestLine('x01', records, 'p1')).toBeNull();
+        expect(clubBestLine('catch40', records, 'p1')).toBeNull();
         // nothing while the statistics load, or for someone without a player
         expect(resultLines(trainingResult('bobs27', null), now)).toEqual([]);
     });
