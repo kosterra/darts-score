@@ -51,6 +51,14 @@ test('All games: the classics first, each card with your wins, when you last pla
     await expect(tile('X01', 'rate')).toHaveText('42 %');
     await expect(card('X01').locator('.rules-card-foot > span').first()).toHaveText('played yesterday');
     await expect(tile('Killer', 'won')).toHaveText('1 of 3');
+    // the club's leader in gold, with their avatar, who on hover; on a game not played yet too
+    await expect(tile('X01', 'club').locator('.tabular-nums')).toHaveText('18 wins');
+    await expect(card('X01').locator('.rules-card-figure.is-club dt')).toHaveText('Club leader');
+    await expect(tile('Killer', 'club').locator('.tabular-nums')).toHaveText('4 wins');
+    await expect(tile('Cricket', 'club').locator('.tabular-nums')).toHaveText('7 wins');
+    await expect(card('Cricket').locator('.rules-card-avatar')).toHaveAttribute('data-pr-tooltip', 'You · won 7 of 10');
+    await card('X01').locator('.rules-card-avatar').hover();
+    await expect(page.locator('.p-tooltip')).toContainText('Ben · won 18 of 30');
     // how many play it, short beside the title, the words on hover
     await expect(card('X01').locator('.rules-card-players')).toHaveText('2–4');
     await expect(card('X01').locator('.rules-card-players')).toHaveAttribute('title', '2 to 4 players');

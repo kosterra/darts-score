@@ -17,7 +17,7 @@ import { rulesIcon } from './rules.icons';
 import { t } from '../../utils/i18n';
 import { useAuth } from '../../utils/auth.context';
 import { isEnabled } from '../../rules/club.rules';
-import { clubBest, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
+import { clubBest, clubLeader, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
 import StatsService from '../../services/stats.service';
 import { describeFavourite } from '../dashboard/widgets/favourite.words';
 import { useMyPlayers, playerInClub } from '../../utils/use.my.players';
@@ -94,7 +94,7 @@ const FigureTiles = ({ tiles }) => tiles.length > 0 && (
                             className="avatar-xs bg-surface-high flex-shrink-0 rules-card-avatar"
                             aria-label={tile.player.nickname}
                             // who holds it and since when, on hover (one Tooltip for all, in the catalogue)
-                            data-pr-tooltip={[tile.mine ? t('You') : tile.player.nickname, tile.at && formatDate(tile.at)].filter(Boolean).join(' · ')}
+                            data-pr-tooltip={tile.hint ?? [tile.mine ? t('You') : tile.player.nickname, tile.at && formatDate(tile.at)].filter(Boolean).join(' · ')}
                             data-pr-position="top"
                         />
                     )}
@@ -209,6 +209,14 @@ const GameCatalogue = ({ activeClub }) => {
         StatsService.loadFavourites({ per: 'game' }).then(list => { if (current) setFavourites(list ?? []); }).catch(() => {});
         return () => { current = false; };
     }, [player?.id]);
+    // who leads each game in the club (the most wins), as a gold tile with their avatar
+    const [leaders, setLeaders] = useState(null);
+    useEffect(() => {
+        if (!activeClub?.id) return undefined;
+        let current = true;
+        StatsService.loadGameLeaders().then(loaded => { if (current) setLeaders(loaded?.leaders ?? {}); }).catch(() => {});
+        return () => { current = false; };
+    }, [activeClub?.id]);
     const playAgain = async (definition, favourite) => {
         setStarting(definition.id);
         try {
@@ -231,12 +239,14 @@ const GameCatalogue = ({ activeClub }) => {
     ].filter(group => group.cards.length);
     return (
         <div className="d-flex flex-column gap-4">
+            {/* bound to the avatars once the leaders are there (they come after the cards) */}
+            {leaders && <Tooltip key={activeClub?.id} target=".rules-card-avatar" />}
             {groups.map(group => (
                 <section key={group.id}>
                     <h2 className="stats-section-title">{group.title}</h2>
                     <div className={`rules-cards ${group.cards.length % 2 === 0 ? 'is-pairs' : ''}`}>
                         {group.cards.map(definition => {
-                            const figures = gameFigures(gameResult(definition.id, player ? stats : null));
+                            const figures = gameFigures(gameResult(definition.id, player ? stats : null), clubLeader(definition.id, leaders, player?.id));
                             const favourite = favouriteOf(favourites, definition.id);
                             // what Play again starts: against whom, with which settings
                             const again = favourite && [

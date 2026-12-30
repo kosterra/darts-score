@@ -85,18 +85,38 @@ export const gameResult = (id, stats) => {
 };
 
 /**
- * The figures under a game's card, as the trainings' tiles: Won "5 of 12"
- * and the Win rate, and a quiet line when last ("played yesterday", or Not
- * played yet). null while the player's statistics are unknown.
+ * Who leads a game in the club (StatsService.loadGameLeaders): the most wins,
+ * with the player for the small avatar and what its tooltip says; null when
+ * nobody has won it yet.
  */
-export const gameFigures = (result, now = Date.now()) => {
-    if (!result) return null;
-    if (!result.games) return { tiles: [], meta: t('Not played yet') };
+export const clubLeader = (id, leaders, playerId) => {
+    const entry = leaders?.[id];
+    if (!entry?.player) return null;
+    const mine = Boolean(playerId) && entry.player.id === String(playerId);
+    return {
+        value: tn(entry.wins, '{{count}} win', '{{count}} wins'),
+        player: entry.player,
+        mine,
+        hint: t('{{name}} · won {{wins}} of {{games}}', { name: mine ? t('You') : entry.player.nickname, wins: entry.wins, games: entry.games }),
+    };
+};
+
+/**
+ * The figures under a game's card, as the trainings' tiles: Won "5 of 12"
+ * and the Win rate, the club's leader last (in gold, as the club's best of a
+ * training), and a quiet line when last ("played yesterday", or Not played
+ * yet). null while the player's statistics are unknown and nobody leads.
+ */
+export const gameFigures = (result, leader = null, now = Date.now()) => {
+    const lead = leader && [{ key: 'club', label: t('Club leader'), value: leader.value, player: leader.player, mine: leader.mine, hint: leader.hint }];
+    if (!result) return lead ? { tiles: lead, meta: null } : null;
+    if (!result.games) return { tiles: lead || [], meta: t('Not played yet') };
     const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
     return {
         tiles: [
             { key: 'won', label: t('Won'), value: t('{{wins}} of {{games}}', { wins: result.wins, games: result.games }) },
             { key: 'rate', label: t('Win rate'), value: `${Math.round(result.wins / result.games * 100)} %` },
+            ...(lead || []),
         ],
         meta: when ? t('played {{when}}', { when: when.charAt(0).toLocaleLowerCase() + when.slice(1) }) : null,
     };

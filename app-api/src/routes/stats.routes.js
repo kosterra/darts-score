@@ -14,6 +14,7 @@ import * as FavouritesController from '../controllers/favourites.controller.js';
 import { firstStepsOf } from '../utils/first.steps.js';
 import { getClubYear, getYearReview } from '../controllers/year.review.controller.js';
 import { getTrainingRecords } from '../controllers/training.records.controller.js';
+import { getGameLeaders } from '../controllers/game.leaders.controller.js';
 import { param } from 'express-validator';
 
 // Statistics are only given for players and games of the request's club,
@@ -50,6 +51,8 @@ export default (app) => {
     router.get('/favourites', FavouritesController.list);
     // the club's best of every training, on the boards the cards of All trainings show
     router.get('/training-records', getTrainingRecords);
+    // who leads each game of the club (the most wins), for the cards of All games
+    router.get('/game-leaders', getGameLeaders);
     // the first steps of a new user in the club, ticked from what is there
     router.get('/first-steps', async (req, res) => res.json(await firstStepsOf(req.user, req.club)));
     router.post('/favourites/:id/start', param('id').matches(/^[A-Za-z0-9_-]{8,32}$/).withMessage('Invalid favourite.'), validate, FavouritesController.start);

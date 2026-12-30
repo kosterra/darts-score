@@ -5099,6 +5099,21 @@ paths:
             type: string
             maxLength: 20
       operationId: getStatsTrainingRecords
+  /api/stats/game-leaders:
+    get:
+      tags:
+        - Statistics
+      summary: Who leads each game of the club, for the cards of All games - the member (no guests) with the most wins, then the fewer games; friendly games and games alone do not count, as on the leaderboards
+      responses:
+        '200':
+          description: '{ leaders: { [game (x01, cricket, elimination, clock, or the kind of a rules game)]: { wins, games, player: { id, nickname, firstname, lastname, profileImg } } } } (only the games somebody has won)'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+      operationId: getStatsGameLeaders
   /api/stats/favourites/{id}/start:
     post:
       tags:

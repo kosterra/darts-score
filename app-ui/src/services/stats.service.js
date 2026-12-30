@@ -63,6 +63,9 @@ const loadTrainingRecords = ({ boards = '', atc = '' } = {}) => {
     return requestJSON(`${API_URL}stats/training-records${query ? `?${query}` : ''}`);
 };
 
+// who leads each game of the club: { leaders: { [game]: { wins, games, player } } }
+const loadGameLeaders = () => requestJSON(`${API_URL}stats/game-leaders`);
+
 // the first steps of a new user in the club: { role, items: [{ id, done }] }
 const loadFirstSteps = () => requestJSON(API_URL + 'stats/first-steps');
 // starts one again → { type, kind, id, path }
@@ -139,6 +142,7 @@ const StatsService = {
     loadClubStats,
     loadFavourites,
     loadTrainingRecords,
+    loadGameLeaders,
     loadFirstSteps,
     startFavourite,
     loadPlayerStats,

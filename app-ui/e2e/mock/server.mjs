@@ -191,6 +191,12 @@ http.createServer((req, res) => {
             atc: { mode: 'Double', scoring: 'Time', value: 9120, player: { id: 'p2', nickname: players[1].nickname } },
             bot: { average: 61.4, player: { id: 'p3', nickname: players[2].nickname } },
         });
+        // who leads each game of the club: X01 Ben, Cricket the user (p1), Killer Cleo; nobody has won the others
+        if (path === '/api/stats/game-leaders') return send(res, 200, { leaders: {
+            x01: { wins: 18, games: 30, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname, profileImg: '' } },
+            cricket: { wins: 7, games: 10, player: { id: 'p1', nickname: players[0].nickname, firstname: players[0].firstname, lastname: players[0].lastname, profileImg: '' } },
+            killer: { wins: 4, games: 6, player: { id: 'p3', nickname: players[2].nickname, firstname: players[2].firstname, lastname: players[2].lastname, profileImg: '' } },
+        } });
         if (path === '/api/stats/favourites') return send(res, 200, [
             { id: 'fav1aaaaaaaa', type: 'x01', kind: null, settings: { startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'Best of', numberOfLegs: 5, legStarter: 'rotate', roundLimit: 0, bull: 'split' }, players: ['p1', 'p2'], opponents: ['p2'], opponentNames: [players[1].nickname], count: 14, lastAt: new Date(Date.now() - 2 * 864e5) },
             { id: 'fav2bbbbbbbb', type: 'cricket', kind: null, settings: { variant: 'Standard', roundLimit: 0 }, players: ['p3', 'p1', 'p4'], opponents: ['p3', 'p4'], opponentNames: [players[2].nickname, players[3].nickname], count: 6, lastAt: new Date(Date.now() - 5 * 864e5) },

@@ -11,7 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
-            t('All games shows on every card how many of those games you won, your win rate and when you last played, how many play it beside its name, and Play again starts the game you play most, with the same settings and opponents, at once; the line above the button says against whom and with which settings. On All trainings, Train again starts a training you have done at once, set up as last time; every card shows the club\'s best with the same settings, and the training the coach recommends is marked Coach.'),
+            t('All games shows on every card how many of those games you won, your win rate and when you last played, how many play it beside its name, and Play again starts the game you play most, with the same settings and opponents, at once; the line above the button says against whom and with which settings; a gold tile shows who leads the club in that game, with the most wins. On All trainings, Train again starts a training you have done at once, set up as last time; every card shows the club\'s best with the same settings, and the training the coach recommends is marked Coach.'),
             t('Fix: on a phone the tab bar is back as soon as a game or training is over, on its result, not only once you leave the page.'),
             t('More games and More trainings are now All games and All trainings: All games also has X01, Cricket, Elimination and Around the Clock, every game and training is described in shorter words, and under Training the menu lists X01 against the bot and the two trainings you train most (Around the Clock is under All trainings).'),
         ],
