@@ -107,8 +107,8 @@ export const recordsQuery = (summary) => ({
     atc: summary?.atc?.last ? `${summary.atc.last.mode ?? 'All'}/${summary.atc.last.timeMs != null ? 'Time' : 'Darts'}` : 'All/Time',
 });
 
-// the club's best of a training as a line: "club best 1,437 points · Anna", "Club record: yours"; null without one
-export const clubBestLine = (id, records, playerId) => {
+// the club's best of a training: { value, nickname, player, at, mine } ("1,437 points", "Ben", who holds it since when), null without one
+export const clubBest = (id, records, playerId) => {
     if (!records) return null;
     let record = null;
     let value = null;
@@ -123,19 +123,24 @@ export const clubBestLine = (id, records, playerId) => {
         value = record && (trainingOf(id)?.format(record.score) ?? String(record.score));
     }
     if (!record || value == null) return null;
-    if (playerId && record.player?.id === String(playerId)) return t('Club record: yours');
-    return t('club best {{value}} · {{nickname}}', { value, nickname: record.player?.nickname ?? '' });
+    return { value, nickname: record.player?.nickname ?? '', player: record.player ?? null, at: record.createdAt ?? null, mine: Boolean(playerId) && record.player?.id === String(playerId) };
 };
 
-// the two lines of a card: "last 85 · best 210" and "trained 9 times · yesterday" ([] while unknown)
-export const resultLines = (result, now = Date.now()) => {
-    if (!result) return [];
-    if (!result.count) return [t('Not trained yet')];
-    const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
-    return [
-        result.last != null && result.best != null && result.last !== result.best
-            ? t('last {{last}} · best {{best}}', { last: result.last, best: result.best })
-            : result.best != null ? t('best {{best}}', { best: result.best }) : null,
-        [tn(result.count, 'trained once', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · '),
+/**
+ * The figures under a training's card, as tiles: last (when it is not the
+ * best), best and the club's best with who holds it as a small avatar (the
+ * name on hover; the user's own is their Club record), and
+ * a quiet line how often and when ("trained 9 times · yesterday", or Not
+ * trained yet). null while the player's statistics are unknown.
+ */
+export const trainingFigures = (result, club = null, now = Date.now()) => {
+    if (!result) return null;
+    const tiles = [
+        result.last != null && result.last !== result.best && { key: 'last', label: t('Last'), value: result.last },
+        result.best != null && { key: 'best', label: t('Best'), value: result.best },
+        club && { key: 'club', label: club.mine ? t('Club record') : t('Club best'), value: club.value, player: club.player, at: club.at, mine: club.mine },
     ].filter(Boolean);
+    if (!result.count) return { tiles, meta: t('Not trained yet') };
+    const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
+    return { tiles, meta: [tn(result.count, 'trained once', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · ') };
 };

@@ -109,7 +109,7 @@ describe('the club\'s recent trainings', () => {
         try {
             const member = await records(state.carl, '?atc=All/Time');
             // Bob's 27: Pia's 400 stays hidden from a member, Pat's 210 is the best
-            expect(member.rules.bobs27).toMatchObject({ score: 210, player: { id: state.pat, nickname: 'Pat' } });
+            expect(member.rules.bobs27).toMatchObject({ score: 210, player: { id: state.pat, nickname: 'Pat', firstname: 'Pat', lastname: 'Player' } });
             expect(member.rules.singles.score).toBe(50);
             expect(member.rules.checkout121.score).toBe(130);
             expect(member.rules.catch40).toBeUndefined();

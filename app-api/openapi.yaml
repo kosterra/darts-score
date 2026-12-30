@@ -5070,7 +5070,7 @@ paths:
       summary: The club's best of every training, for the cards of All trainings, each on the board (settings) the card shows; trainings of players who keep them to themselves stay out, as on the scoreboards
       responses:
         '200':
-          description: '{ rules: { [kind]: { score, player: { id, nickname }, createdAt } } (only the kinds with a record), atc: { mode, scoring (Time or Darts), value (ms or darts), player, createdAt } or null, bot: { average, player, createdAt } or null }'
+          description: '{ rules: { [kind]: { score, player: { id, nickname, firstname, lastname, profileImg }, createdAt } } (only the kinds with a record), atc: { mode, scoring (Time or Darts), value (ms or darts), player, createdAt } or null, bot: { average, player, createdAt } or null }'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

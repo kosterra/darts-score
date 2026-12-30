@@ -187,7 +187,7 @@ http.createServer((req, res) => {
         if (path === '/__test/role' && req.method === 'POST') { user.role = json.admin ? 'globalAdmin' : 'user'; club.role = json.admin ? 'admin' : 'player'; user.id = json.user ?? 'u1'; return send(res, 200, {}); }
         // the club's best of every training: one held by the user (p1), the others by Ben and Clara
         if (path === '/api/stats/training-records') return send(res, 200, {
-            rules: { bobs27: { score: 1437, player: { id: 'p1', nickname: players[0].nickname } }, checkout121: { score: 9, player: { id: 'p2', nickname: players[1].nickname } }, catch40: { score: 31, player: { id: 'p3', nickname: players[2].nickname } } },
+            rules: { bobs27: { score: 1437, player: { id: 'p1', nickname: players[0].nickname } }, checkout121: { score: 9, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname }, createdAt: new Date(Date.now() - 12 * 864e5).toISOString() }, catch40: { score: 31, player: { id: 'p3', nickname: players[2].nickname } } },
             atc: { mode: 'Double', scoring: 'Time', value: 9120, player: { id: 'p2', nickname: players[1].nickname } },
             bot: { average: 61.4, player: { id: 'p3', nickname: players[2].nickname } },
         });

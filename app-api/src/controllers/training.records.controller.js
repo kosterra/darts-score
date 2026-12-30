@@ -42,7 +42,8 @@ const holderOf = (entry) => ({ id: String(entry.player?.id ?? ''), nickname: ent
  * player, createdAt } }, atc, bot }. Around the Clock in the mode and scoring
  * asked for (?atc=Double/Time or …/Darts): { scoring, value, player }; the bot:
  * the best average against it. Trainings of players who keep them to
- * themselves stay out, as on the scoreboards.
+ * themselves stay out, as on the scoreboards. Each holder as { id, nickname,
+ * firstname, lastname, profileImg }.
  */
 export const getTrainingRecords = async (req, res) => {
     try {
@@ -81,6 +82,15 @@ export const getTrainingRecords = async (req, res) => {
         if (bot) {
             const holder = db.mongoose.isValidObjectId(bot.playerId) ? await db.player.findById(bot.playerId, 'nickname').lean() : null;
             bot = { average: bot.average, player: { id: bot.playerId, nickname: holder?.nickname ?? '' }, createdAt: bot.createdAt };
+        }
+
+        // who holds each record as they are now: nickname and picture, for the small avatar on the card
+        const holders = [...Object.values(rules), atc, bot].filter(Boolean).map(record => record.player);
+        const ids = [...new Set(holders.map(holder => holder.id))].filter(id => db.mongoose.isValidObjectId(id));
+        const known = new Map((await db.player.find({ _id: { $in: ids } }, 'nickname firstname lastname profileImg').lean()).map(player => [String(player._id), player]));
+        for (const holder of holders) {
+            const player = known.get(holder.id);
+            if (player) Object.assign(holder, { nickname: player.nickname, firstname: player.firstname ?? '', lastname: player.lastname ?? '', profileImg: player.profileImg ?? '' });
         }
 
         res.json({ rules, atc, bot });

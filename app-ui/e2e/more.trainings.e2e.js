@@ -28,18 +28,30 @@ test('all trainings by what they train, each with your last and best, how often 
     await expect(page.locator('.p-panel-header').getByText('All trainings', { exact: true })).toBeVisible();
     await expect(page.locator('section > h2.stats-section-title')).toHaveText(['Doubles', 'Checkout', 'Scoring', 'Accuracy', 'Match practice']);
     const card = (title) => page.locator('.rules-card').filter({ hasText: title });
+    const tile = (title, key) => card(title).locator(`.rules-card-figure.is-${key} dd`);
     // the last differs from the best: both; the same: the best alone; never: Not trained yet
-    await expect(card('121 Checkout')).toContainText('last 4 · best 7');
-    await expect(card('121 Checkout')).toContainText('trained 9 times · 2 days ago');
-    await expect(card('Bob\'s 27')).toContainText(/best 1,?437 points/);
-    await expect(card('Catch 40')).toContainText('Not trained yet');
-    await expect(card('X01 against the bot')).toContainText('best 58.2 avg');
-    await expect(card('X01 against the bot')).toContainText('trained 5 times · yesterday');
-    // the club's best on the same settings, the user's own as theirs; the coach's training marked
-    await expect(card('121 Checkout')).toContainText('club best 9 · Ben');
-    await expect(card('Bob\'s 27')).toContainText('Club record: yours');
-    await expect(card('Catch 40')).toContainText('club best 31 points · Cleo');
-    await expect(card('X01 against the bot')).toContainText('club best 61.4 avg · Cleo');
+    await expect(tile('121 Checkout', 'last')).toHaveText('4');
+    await expect(tile('121 Checkout', 'best')).toHaveText('7');
+    await expect(card('121 Checkout').locator('.rules-card-foot')).toHaveText('trained 9 times · 2 days ago');
+    await expect(tile('Bob\'s 27', 'last')).toHaveCount(0);
+    await expect(card('Catch 40').locator('.rules-card-foot')).toHaveText('Not trained yet');
+    await expect(tile('X01 against the bot', 'best')).toHaveText('58.2 avg');
+    await expect(card('X01 against the bot').locator('.rules-card-foot')).toHaveText('trained 5 times · yesterday');
+    // the club's best on the same settings, the user's own as their club record; the coach's training marked
+    await expect(tile('121 Checkout', 'club')).toHaveText(/9$/);
+    // the record's holder small in front of it, the name only on hover
+    await expect(card('Bob\'s 27').locator('.rules-card-figure.is-club dt')).toHaveText('Club record');
+    await expect(tile('Bob\'s 27', 'club').locator('.p-avatar')).toHaveCount(1);
+    await expect(tile('121 Checkout', 'club').locator('.p-avatar')).toHaveAttribute('aria-label', 'Ben');
+    // on hover, who holds it
+    if (test.info().project.name === 'desktop') {
+        await tile('121 Checkout', 'club').locator('.p-avatar').hover();
+        await expect(page.locator('.p-tooltip')).toContainText('Ben');
+        await page.screenshot({ path: `test-results/club-best-tooltip.png` });
+        await page.mouse.move(0, 0);
+    }
+    await expect(tile('Catch 40', 'club')).toHaveText(/31 points$/);
+    await expect(tile('X01 against the bot', 'club')).toHaveText(/61\.4 avg$/);
     await expect(card('121 Checkout').locator('.p-tag')).toHaveText('Coach');
     await expect(page.locator('.rules-card .p-tag')).toHaveCount(1);
     await page.screenshot({ path: `test-results/all-trainings-${test.info().project.name}.png`, fullPage: true });

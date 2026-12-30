@@ -113,9 +113,50 @@
         font-weight: $weight-semibold;
     }
 
-    // the club's best below them, in the gold of records
-    .rules-card-club {
-        color: $accentGold;
+    // All trainings: the figures as tiles, a small label over each value; the club's best in gold
+    .rules-card-figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $space-2 $space-5;
+        margin: auto 0 0;
+
+        + .rules-card-bottom { margin-top: 0; }
+
+        dt {
+            font-size: $text-xs;
+            font-weight: $weight-semibold;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: $textFaintColor;
+        }
+
+        dd {
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+            min-width: 0;
+            margin: 0;
+            font-size: $text-base;
+            font-weight: $weight-semibold;
+            color: $textDefaultColor;
+        }
+
+        .rules-card-figure {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            min-width: 0;
+        }
+
+        .is-club dd { color: $accentGold; }
+
+        // who holds the club's best, small in front of it
+        // above the card's link, so it can be hovered for its tooltip
+        .rules-card-avatar {
+            align-self: center;
+            position: relative;
+            z-index: 1;
+        }
     }
 }
 
