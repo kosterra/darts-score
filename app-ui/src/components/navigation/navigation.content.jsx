@@ -4,7 +4,7 @@ import { Avatar } from 'primereact/avatar';
 import { Menu } from 'primereact/menu';
 import { Ripple } from 'primereact/ripple';
 import { MdDashboard } from "react-icons/md";
-import { FaScaleBalanced, FaChartLine, FaMedal, FaTrophy, FaUserPen, FaShieldHalved, FaChevronDown, FaChartSimple, FaRobot, FaRightFromBracket, FaPeopleGroup, FaUserGroup, FaBell, FaBug, FaUserGear, FaBolt, FaUserClock, FaChartColumn, FaStar, FaCalendarDays, FaGaugeHigh, FaDatabase, FaRankingStar } from "react-icons/fa6";
+import { FaScaleBalanced, FaChartLine, FaMedal, FaTrophy, FaUserPen, FaShieldHalved, FaChevronDown, FaCircleUser, FaRobot, FaRightFromBracket, FaPeopleGroup, FaUserGroup, FaBell, FaBug, FaUserGear, FaBolt, FaUserClock, FaChartColumn, FaStar, FaCalendarDays, FaGaugeHigh, FaDatabase, FaRankingStar } from "react-icons/fa6";
 import { GiDart } from "react-icons/gi";
 import { BsPersonFillCheck } from "react-icons/bs";
 
@@ -99,7 +99,7 @@ const useSections = () => {
             visible: hasClub,
             items: [
                 { label: t('Dashboard'), icon: MdDashboard, to: '/', end: true, tour: 'dashboard' },
-                { label: t('My profile'), icon: FaChartSimple, to: myPlayer ? `/players/${myPlayer.id}` : '/me', visible: Boolean(myPlayer) },
+                { label: t('My profile'), icon: FaCircleUser, to: myPlayer ? `/players/${myPlayer.id}` : '/me', visible: Boolean(myPlayer) },
                 // the look back only in its season (as the note on the dashboard); else from My profile
                 { label: t('Year in darts'), icon: FaStar, to: '/year', visible: Boolean(myPlayer) && yearInDartsSeason() },
             ],

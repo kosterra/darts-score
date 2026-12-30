@@ -107,7 +107,7 @@ const MeWidget = ({ widget }) => {
                     </>
                 }
 
-                <Button type="button" label={t('My profile')} icon="pi pi-chart-bar" size="small" severity="secondary" className="align-self-start mt-auto" onClick={() => navigate(`/players/${player.id}`)} />
+                <Button type="button" label={t('My profile')} icon="pi pi-user" size="small" severity="secondary" className="align-self-start mt-auto" onClick={() => navigate(`/players/${player.id}`)} />
             </div>
         </Panel>
     );
