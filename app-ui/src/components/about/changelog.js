@@ -11,6 +11,9 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Recent trainings shows the small picture of whoever trained, where a run of Bob\'s 27 went out ("out at D7"), and the latest 20 with Show all.'),
+            t('Fix: in Recent trainings, trainings with the same points no longer all get the same medal; as on the training\'s scoreboard, its own tiebreak decides (Bob\'s 27: whoever got further).'),
+            t('Darts A–Z has 17 more terms, among them Champagne shot, Champagne breakfast, Double top, Baby ton, Fish and Match dart, and more other names for terms already there.'),
             t('Shared tournaments count for every club taking part: a match your players played in a connected club\'s tournament is now in your club\'s games, head to head, comparison, club figures and records and in the club view of a profile, with the other club\'s players by name; it stays the host\'s to delete, and each club\'s records and figures count only its own players.'),
             t('My statistics is now called My profile, and Profile under your name at the bottom of the menu is now Settings: your account, your player, how you play and your notifications.'),
             t('Tournaments and leagues in Cricket, Elimination or Around the Clock: choose the game once when setting one up, with its settings (the variant of Cricket, the target and how a game of Elimination starts and ends, the ring that counts in Around the Clock); every match is one game of it, decided by its winner, and the table ranks by wins.'),

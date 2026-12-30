@@ -55,7 +55,7 @@ beforeAll(async () => {
         if (res.status !== 200) throw new Error(`login ${email} failed: ${res.status} ${JSON.stringify(res.body)}`);
         return res.headers['set-cookie'];
     };
-    Object.assign(state, { alice: await login('alice@test.local'), carl: await login('carl@test.local'), club: String(club._id), pat: String(pat._id), pia: String(pia._id) });
+    Object.assign(state, { aliceUser: alice._id, alice: await login('alice@test.local'), carl: await login('carl@test.local'), club: String(club._id), pat: String(pat._id), pia: String(pia._id) });
 }, 180000);
 
 afterAll(async () => {
@@ -92,6 +92,19 @@ describe('the club\'s recent trainings', () => {
         expect(places(await trainingsAs(state.alice))).toEqual([[50, 2], [40, 3], [30, null], [20, null], [60, 1]]);
         // Bob's 27 has two trainings: no podium yet
         expect((await trainingsAs(state.alice)).filter(entry => entry.kind === 'bobs27').every(entry => entry.place == null)).toBe(true);
+    });
+
+    it('tells the same points apart by the training\'s own tiebreak, as its scoreboard (Bob\'s 27: further on the board)', async () => {
+        const club = await db.club.create({ name: 'Tiebreak Darts Club', admins: [state.aliceUser] });
+        const bo = await db.player.create({ nickname: 'Bo', firstname: 'Bo', lastname: 'Player', clubs: [club._id], dateOfBirth: new Date('1990-05-15') });
+        const ref = { id: String(bo._id), nickname: 'Bo' };
+        // four runs out with 0 points, at different doubles, and one through with 120
+        for (const [score, reached, hours] of [[0, 3, 1], [0, 7, 2], [0, 5, 3], [0, 2, 4], [120, 21, 5]]) {
+            await db.rulesTraining.create({ club: club._id, kind: 'bobs27', player: ref, score, result: { score, reached, hits: reached, peak: 27, failed: score === 0 }, createdAt: new Date(Date.now() - hours * 3600000) });
+        }
+        const res = await api().get('/api/stats/club').set('Cookie', state.alice).set('X-Club-Id', String(club._id));
+        expect(res.status).toBe(200);
+        expect(res.body.recentTrainings.map(entry => [entry.result.reached, entry.place ?? null])).toEqual([[3, null], [7, 2], [5, 3], [2, null], [21, 1]]);
     });
 
     it('gives the club\'s best of every training on the board asked for, without a private player for a member', async () => {

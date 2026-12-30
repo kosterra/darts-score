@@ -15,6 +15,7 @@ import { clubRatingBoard } from '../utils/compare.js';
 import { zoneOf } from '../rules/zones.js';
 import { deletesAt, deletionSince } from '../utils/abandoned.games.js';
 import { podiumPlace, rankConditions, recentTrainings } from '../utils/recent.trainings.js';
+import { trainingOf } from '../rules/trainings.js';
 import { hiddenTrainingPlayers } from '../utils/training.privacy.js';
 import { inClubGames, ownView } from '../utils/club.games.js';
 import { playersMetInSharedTournaments } from '../utils/tournaments.js';
@@ -22,7 +23,7 @@ import { playersMetInSharedTournaments } from '../utils/tournaments.js';
 const LEADERBOARD_SIZE = 5;
 const RECENT_GAMES = 20;
 const RUNNING_GAMES = 10;
-const RECENT_TRAININGS = 10;
+const RECENT_TRAININGS = 20;
 // A win rate only means something after a few games
 const MIN_GAMES_FOR_WIN_RATE = 5;
 
@@ -170,7 +171,13 @@ const withPodium = (entries, clubId, hidden) => Promise.all(entries.map(async (e
     if (!conditions) return entry;
     const model = entry.kind === 'atc' ? db.atc : db.rulesTraining;
     const board = { club: clubId, ...conditions.board, ...(hidden.length && { 'player.id': { $nin: hidden.map(String) } }) };
-    const [total, better] = await Promise.all([model.countDocuments(board), model.countDocuments({ ...board, ...conditions.better })]);
+    const [total, higher] = await Promise.all([model.countDocuments(board), model.countDocuments({ ...board, ...conditions.better })]);
+    // the same points: the training's own tiebreak tells them apart, as on its scoreboard (Bob's 27: further on the board)
+    const tiebreak = rules && trainingOf(entry.kind)?.tiebreak;
+    const level = tiebreak && higher < 3
+        ? await model.find({ ...board, score: entry.score, _id: { $ne: entry.id } }, 'kind score settings darts result').lean()
+        : [];
+    const better = higher + level.filter(other => tiebreak(other, entry) < 0).length;
     const place = podiumPlace(total, better);
     return place ? { ...entry, place } : entry;
 }));

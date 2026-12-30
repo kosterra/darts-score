@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Panel } from 'primereact/panel';
+import { Avatar } from 'primereact/avatar';
 import { FaMedal } from 'react-icons/fa6';
 import dayjs from 'dayjs';
 
@@ -13,9 +14,11 @@ import { chosenLabels, trainingOf } from '../../../rules/trainings';
 import { hardestTargets, targetLabel } from '../../../utils/atc.darts';
 import { formatTrainingTime } from '../../../utils/training.time';
 import { dayLabel } from './day.label';
+import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { t, tn } from '../../../utils/i18n';
 
 const MEDALS = ['gold', 'silver', 'bronze'];
+const INITIAL_TRAININGS = 8;
 const PLACES = [t('Best in the club'), t('2nd best in the club'), t('3rd best in the club')];
 
 // the result of a training as words: the time or darts of Around the Clock, the average against the bot, the score of the others
@@ -32,6 +35,9 @@ const playedText = (entry) => {
     if (entry.kind === 'x01') return null;
     return chosenLabels(trainingOf(entry.kind), entry.settings).join(' · ') || null;
 };
+
+// a note beside the result: where a run of Bob's 27 went out
+const noteOf = (entry) => (entry.kind === 'atc' || entry.kind === 'x01' ? null : trainingOf(entry.kind)?.entryNote?.(entry) ?? null);
 
 // what opens under a training: the darts of the rules trainings, Around the Clock's darts per number
 const opens = (entry) => (entry.kind === 'atc' ? entry.dartsPerTarget?.length > 0 : entry.kind !== 'x01' && trainingOf(entry.kind) && entry.darts?.length > 0);
@@ -58,11 +64,13 @@ const TrainingDetails = ({ entry }) => {
 const RecentTrainingsWidget = ({ widget, trainings = [], players, withPlayer = true, empty = t('No trainings yet.') }) => {
     const navigate = useNavigate();
     const [openId, setOpenId] = useState(null);
+    const [showAll, setShowAll] = useState(false);
     const nameOf = (id) => players?.get(id)?.nickname ?? t('Unknown');
 
+    const visible = showAll ? trainings : trainings.slice(0, INITIAL_TRAININGS);
     // consecutive trainings of the same day share one heading
     const days = [];
-    for (const entry of trainings) {
+    for (const entry of visible) {
         const label = dayLabel(entry.playedAt);
         if (days.at(-1)?.label !== label) days.push({ label, entries: [] });
         days.at(-1).entries.push(entry);
@@ -83,6 +91,8 @@ const RecentTrainingsWidget = ({ widget, trainings = [], players, withPlayer = t
                                         const open = openId === key;
                                         const played = playedText(entry);
                                         const name = nameOf(entry.player);
+                                        const player = players?.get(entry.player);
+                                        const note = noteOf(entry);
                                         return (
                                             <li key={key} className={`timeline-entry recent-training ${open ? 'is-open' : ''}`}>
                                                 <span className="timeline-time text-faint fs-8">{dayjs(entry.playedAt).format('HH:mm')}</span>
@@ -93,8 +103,20 @@ const RecentTrainingsWidget = ({ widget, trainings = [], players, withPlayer = t
                                                         {played && <span className="text-faint fs-8">{played}</span>}
                                                     </div>
                                                     <div className="recent-training-row fs-7">
-                                                        {withPlayer && <span className="recent-training-name fw-semibold text-subtle" title={name}>{name}</span>}
-                                                        <span className="fw-semibold text-default tabular-nums text-nowrap">{trainingResultText(entry) ?? '–'}</span>
+                                                        {withPlayer &&
+                                                            <span className="recent-training-name" title={name}>
+                                                                <Avatar
+                                                                    label={resolvePlayerInitials(player?.firstname, player?.lastname)}
+                                                                    image={resolvePlayerImg(player?.profileImg)}
+                                                                    shape="circle"
+                                                                    className="avatar-xs bg-surface-high flex-shrink-0"
+                                                                />
+                                                                <span className="recent-training-nickname fw-semibold text-subtle">{name}</span>
+                                                            </span>}
+                                                        <span className="fw-semibold text-default tabular-nums text-nowrap">
+                                                            {trainingResultText(entry) ?? '–'}
+                                                            {note && <span className="fw-normal text-faint fs-8 ms-2">{note}</span>}
+                                                        </span>
                                                         {entry.place &&
                                                             <span className="d-inline-flex align-items-center gap-1 text-faint fs-8 text-nowrap">
                                                                 <span className={`badge-medal badge-medal-xs badge-${MEDALS[entry.place - 1]}`} aria-hidden="true"><FaMedal /></span>
@@ -116,6 +138,15 @@ const RecentTrainingsWidget = ({ widget, trainings = [], players, withPlayer = t
                                 </ol>
                             </section>
                         ))}
+                        {trainings.length > INITIAL_TRAININGS &&
+                            <div className="d-flex justify-content-center">
+                                <Button
+                                    label={showAll ? t('Show fewer') : t('Show all {{length}}', { length: trainings.length })}
+                                    size="small"
+                                    text
+                                    onClick={() => setShowAll(!showAll)}
+                                />
+                            </div>}
                     </div>
                 )}
         </Panel>

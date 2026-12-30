@@ -842,6 +842,9 @@ http.createServer((req, res) => {
                     { id: 't3', kind: 'atc', player: 'p3', playedAt: ago(1.2), mode: 'Double', timeMs: 10511, place: 3 },
                     { id: 't5', kind: 'atc', player: 'p2', playedAt: ago(1.3), mode: 'All', darts: 40, dartsPerTarget: [1, 2, 1, 3, 1, 2, 1, 1, 4, 2, 1, 2, 3, 1, 1, 2, 1, 2, 1, 3, 5] },
                     { id: 't4', kind: 'checkout121', player: 'p1', playedAt: ago(2), score: 7, settings: {}, darts: [] },
+                    // a run of Bob's 27 out at a double, and enough trainings for Show all
+                    { id: 't6', kind: 'bobs27', player: 'p3', playedAt: ago(2.1), score: 0, settings: {}, darts: [], result: { score: 0, reached: 7, hits: 2, peak: 61, failed: true }, place: 2 },
+                    ...[7, 8, 9, 10].map(n => ({ id: `t${n}`, kind: 'atc', player: `p${n - 5}`, playedAt: ago(n / 2), mode: 'All', timeMs: 60000 + n * 1000 })),
                 ],
                 recentGames: [
                     { id: 'r1', type: 'x01', playedAt: ago(0.02), running: true, format: '501 · Best of 3 sets · Best of 3 legs', inSets: true, players: [{ player: 'p1', sets: 1, legs: 2 }, { player: 'p2', sets: 0, legs: 1 }] },

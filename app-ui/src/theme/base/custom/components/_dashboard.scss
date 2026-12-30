@@ -174,12 +174,19 @@
     .recent-training-row {
         display: flex;
         flex-wrap: wrap;
-        align-items: baseline;
+        align-items: center;
         column-gap: 0.75rem;
         row-gap: 0.15rem;
     }
+    // the small picture beside the name, the name shortened in its fixed column
     .recent-training-name {
-        flex: 0 0 8.5rem;
+        flex: 0 0 10rem;
+        min-width: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .recent-training-nickname {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
