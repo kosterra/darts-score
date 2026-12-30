@@ -25,8 +25,10 @@ const isRareBadge = (badge) => badge.tiers >= 3 && badge.tier === badge.tiers;
  * badge series gets the bigger card in the middle, with its medals.
  *
  * badgeGroups: [{ player: { nickname, ... }, badges: [badge] }]
+ * detail: a line under the player (the checkout that won it); confetti false:
+ * the card alone, when confetti has just flown (the podium of a training)
  */
-const Celebration = ({ title, subtitle, player, badgeGroups = [], onClose }) => {
+const Celebration = ({ title, subtitle, detail = null, player, badgeGroups = [], confetti = true, onClose }) => {
     // a player who likes it quieter: the card without the confetti
     const [{ celebrations }] = useGamePreferences();
     // the page may give a new function on every render: the timer keeps running
@@ -40,7 +42,7 @@ const Celebration = ({ title, subtitle, player, badgeGroups = [], onClose }) => 
 
     return createPortal(
         <div className={`celebration ${rare.length ? 'is-rare' : 'is-burst'} ${leaving ? 'is-leaving' : ''}`} role="status" aria-live="polite">
-            {celebrations !== 'quiet' && <Confetti />}
+            {celebrations !== 'quiet' && confetti && <Confetti />}
             <div className="celebration-card">
                 <FaTrophy className="celebration-trophy text-gold" aria-hidden="true" />
                 <div className="d-flex flex-column align-items-center gap-1">
@@ -58,6 +60,7 @@ const Celebration = ({ title, subtitle, player, badgeGroups = [], onClose }) => 
                         </span>
                     }
                     {!player && subtitle && <span className="text-subtle">{subtitle}</span>}
+                    {detail && <span className="text-subtle fs-8 tabular-nums">{detail}</span>}
                     {!rare.length && count > 0 && <span className="text-gold fs-8 fw-semibold">{tn(count, '{{count}} new badge', '{{count}} new badges')}</span>}
                 </div>
                 {rare.length > 0 &&

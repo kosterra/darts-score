@@ -2,12 +2,13 @@ import ChartCard from './chart.card';
 import DartboardHeatmap from './dartboard.heatmap';
 import { PLAYER_COLORS } from './chart.theme';
 import { hasDoubles } from './board.data';
+import { MIN_DARTS_PER_DOUBLE, rankDoubles } from '../../../rules/doubles';
 import { t } from '../../../utils/i18n';
 
 // the favourite doubles listed: the most tried ones
 const MOST_TRIED = 6;
-// a double counts as the best one only with enough attempts
-const MIN_ATTEMPTS = 10;
+// a double counts as the best one only with enough attempts, as in the ways out
+const MIN_ATTEMPTS = MIN_DARTS_PER_DOUBLE;
 
 const doubleName = (section) => String(section) === '25' ? 'Bull' : `D${section}`;
 
@@ -32,7 +33,8 @@ const DoublesChart = ({ ratesByPlayer = [], players = [], bare = false }) => (
                 const rates = (ratesByPlayer[index] ?? []).map(entry => ({ ...entry, rate: Number(entry.rate) || 0, total: Number(entry.total) || 0, hit: Number(entry.hit) || 0 }));
                 const bySection = new Map(rates.map(entry => [String(entry.section), entry]));
                 const mostTried = rates.filter(entry => entry.total > 0).sort((a, b) => b.total - a.total || b.rate - a.rate).slice(0, MOST_TRIED);
-                const best = rates.filter(entry => entry.total >= MIN_ATTEMPTS && entry.hit > 0).sort((a, b) => b.rate - a.rate || b.total - a.total)[0];
+                // the best double as the ways out rank them: enough darts, the rate pulled towards the player's own
+                const best = rankDoubles(rates.map(entry => ({ ...entry, double: String(entry.section) }))).find(entry => !entry.few && entry.hit > 0);
                 return (
                     <div key={player.id} className={players.length > 1 ? 'col-12 col-md-6' : 'col-12'}>
                         {players.length > 1 && <div className="text-center fw-semibold mb-1" style={{ color: PLAYER_COLORS[index] }}>{player.nickname}</div>}
@@ -66,7 +68,7 @@ const DoublesChart = ({ ratesByPlayer = [], players = [], bare = false }) => (
                                     <li key={entry.section} className="hit-field" title={t('{{doubleName}}: {{hit}} of {{total}} went in', { doubleName: doubleName(entry.section), hit: entry.hit, total: entry.total })}>
                                         <span className="hit-field-bar" style={{ background: PLAYER_COLORS[index], width: `${Math.min(100, entry.rate)}%` }} aria-hidden="true" />
                                         <span className="hit-field-name">{doubleName(entry.section)}</span>
-                                        <span className="hit-field-share">{Math.round(entry.rate)} % <span className="text-faint fw-normal">· {entry.hit}/{entry.total}</span></span>
+                                        <span className="hit-field-share">{Math.round(entry.rate)} % <span className="text-faint fw-normal">· {entry.hit}/{entry.total}{entry.total < MIN_ATTEMPTS && <> · {t('few darts')}</>}</span></span>
                                     </li>
                                 ))}
                             </ol>

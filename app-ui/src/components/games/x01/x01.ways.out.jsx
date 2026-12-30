@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import { bestLearned } from '../../../utils/checkout.profile';
 
 import X01Context from '../../../utils/x01.context';
 import { outModeOf } from '../../../utils/x01.rules';
@@ -36,7 +37,8 @@ const ProfileNote = ({ profile, about }) => {
             );
         }
         if (profile.doubleSource === 'history') {
-            const best = profile.doubles[0];
+            const best = bestLearned(profile);
+            if (!best) return null;
             return <span className="x01-ways-note">{t('Your best doubles first: {{double}} hit {{rate}} % of {{total}} darts in your games.', { double: best.double, rate: best.rate, total: best.total })}</span>;
         }
         return null;

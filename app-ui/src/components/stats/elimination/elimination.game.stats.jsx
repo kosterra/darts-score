@@ -142,14 +142,16 @@ const EliminationGameStats = ({ quick = false }) => {
 
                 {/* quick games earn no badges */}
                 {quick && <QuickGameInvite />}
-                {!quick && <GameBadges
+                {/* a quick game earns no badges, but its win is celebrated too */}
+                <GameBadges
                     gameType="elimination"
                     gameId={game.id}
                     players={players}
                     winner={players.find(player => game.playerModels[player.id]?.hasWonGame)}
                     celebrate={justFinished && game.hasWinner}
+                    withBadges={!quick}
                     className="mb-4"
-                />}
+                />
 
                 <MatchMoments moments={moments} players={players} color={GAME_COLOR} />
 

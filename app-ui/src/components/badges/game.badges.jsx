@@ -19,9 +19,13 @@ const RETRY_MS = 1200;
  * The badges players earned in one game, and their Hall of Shame of the game
  * (what they got and what they washed off). With "celebrate" (right after the
  * game was won) the winner is celebrated over the page; the badges are
- * marked as new.
+ * marked as new. "Game shot!" is the caller's call of X01, the other games
+ * have a winner. subtitle (e.g. "wins 3–1") and detail (the checkout that won
+ * it) say more on the card, title another moment (a first win against the
+ * bot). withBadges false: a game without badges (quick games, trainings),
+ * only the celebration.
  */
-const GameBadges = ({ gameType, gameId, players = [], winner, celebrate = false, className = '' }) => {
+const GameBadges = ({ gameType, gameId, players = [], winner, celebrate = false, title = null, subtitle = null, detail = null, withBadges = true, className = '' }) => {
     const [groups, setGroups] = useState([]);
     const [shame, setShame] = useState([]);
     const [clubBadges, setClubBadges] = useState([]);
@@ -54,7 +58,7 @@ const GameBadges = ({ gameType, gameId, players = [], winner, celebrate = false,
                 console.error('Failed to load the badges of this game', error);
             }
         };
-        if (players.length > 0) load(0);
+        if (players.length > 0 && withBadges) load(0);
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [gameType, gameId, players.length, celebrate]);
@@ -134,8 +138,9 @@ const GameBadges = ({ gameType, gameId, players = [], winner, celebrate = false,
             }
             {moment === 'celebrating' && winner &&
                 <Celebration
-                    title={t('Game shot!')}
-                    subtitle={t('wins the game')}
+                    title={title ?? (gameType === 'x01' ? t('Game shot!') : t('Winner!'))}
+                    subtitle={subtitle ?? t('wins the game')}
+                    detail={detail}
                     player={winner}
                     badgeGroups={groups}
                     onClose={() => setMoment(null)}

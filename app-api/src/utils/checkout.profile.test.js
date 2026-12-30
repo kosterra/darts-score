@@ -4,34 +4,44 @@ import { checkoutProfile } from './checkout.profile.js';
 const game = (sections, hit = {}) => ({ playerModels: { p1: { checkout: { sections }, hit } } });
 
 describe('checkoutProfile', () => {
-    it('learns the doubles a player hits best once there are enough darts at doubles', () => {
+    it('learns up to three of the popular doubles a player hits best, once there are enough darts at doubles', () => {
         const profile = checkoutProfile([
-            game({ 16: { hit: 4, total: 9 }, 20: { hit: 2, total: 10 } }),
-            game({ 16: { hit: 2, total: 5 }, 8: { hit: 1, total: 3 } }),
+            game({ 16: { hit: 12, total: 40 }, 20: { hit: 6, total: 30 }, 8: { hit: 5, total: 15 } }),
+            game({ 16: { hit: 3, total: 10 }, 18: { hit: 4, total: 20 }, 10: { hit: 1, total: 16 } }),
         ], 'p1');
-        expect(profile.doubleDarts).toBe(27);
-        expect(profile.doubleOrder).toEqual(['D16', 'D20']);
-        expect(profile.favouriteDouble).toBe('D16');
-        expect(profile.doubleSource).toBe('history');
-        expect(profile.doubles[0]).toEqual({ double: 'D16', hit: 6, total: 14, rate: 42.9 });
+        expect(profile.doubleDarts).toBe(131);
+        // D8 has the best rate, 5 of 15, but D16 hit 15 of 50: more darts count
+        expect(profile.doubleOrder).toEqual(['D16', 'D8', 'D18']);
+        expect(profile).toMatchObject({ favouriteDouble: 'D16', doubleSource: 'history', learnedDouble: 'D16' });
+        expect(profile.doubles[0]).toEqual({ double: 'D16', hit: 15, total: 50, rate: 30, few: false });
+    });
+
+    it('does not let a double thrown seldom lead one thrown often', () => {
+        // D7: 2 of 6, a lucky few; D3 often, but no popular double; D16 hit 30 of 120
+        const profile = checkoutProfile([game({ 7: { hit: 2, total: 6 }, 3: { hit: 8, total: 20 }, 16: { hit: 30, total: 120 } })], 'p1');
+        expect(profile.doubleOrder).toEqual(['D16']);
+        expect(profile.doubles.map(entry => [entry.double, entry.few])).toEqual([['D3', false], ['D16', false], ['D7', true]]);
+        // more darts beat a slightly better rate on few: 9 of 30 against 30 of 100 at an own rate of 30 %
+        const pulled = checkoutProfile([game({ 20: { hit: 30, total: 100 }, 16: { hit: 6, total: 16 }, 18: { hit: 5, total: 40 } })], 'p1');
+        expect(pulled.doubleOrder.slice(0, 2)).toEqual(['D16', 'D20']);
     });
 
     it('learns nothing from a few darts', () => {
-        const profile = checkoutProfile([game({ 16: { hit: 3, total: 6 } })], 'p1');
+        const profile = checkoutProfile([game({ 16: { hit: 8, total: 30 } })], 'p1');
         expect(profile).toMatchObject({ doubleOrder: [], favouriteDouble: null, doubleSource: null });
     });
 
-    it('puts the double the player set first', () => {
-        const profile = checkoutProfile([game({ 16: { hit: 6, total: 20 }, 20: { hit: 1, total: 8 } })], 'p1', { favouriteDouble: 'D20' });
-        expect(profile.doubleOrder).toEqual(['D20', 'D16']);
+    it('takes the double the player set alone, the games only as what they say', () => {
+        const profile = checkoutProfile([game({ 16: { hit: 12, total: 40 }, 20: { hit: 2, total: 20 } })], 'p1', { favouriteDouble: 'D20' });
+        expect(profile.doubleOrder).toEqual(['D20']);
         expect(profile.doubleSource).toBe('set');
         expect(profile.learnedDouble).toBe('D16');
     });
 
-    it('puts the three favourite doubles first, in their order, then the learned ones', () => {
-        const games = [game({ 16: { hit: 6, total: 20 }, 20: { hit: 1, total: 8 } })];
+    it('takes the three favourite doubles in their order', () => {
+        const games = [game({ 16: { hit: 12, total: 40 }, 20: { hit: 2, total: 20 } })];
         const profile = checkoutProfile(games, 'p1', { favouriteDouble: 'D18', secondDouble: 'D20', thirdDouble: 'D10' });
-        expect(profile.doubleOrder).toEqual(['D18', 'D20', 'D10', 'D16']);
+        expect(profile.doubleOrder).toEqual(['D18', 'D20', 'D10']);
         expect(profile).toMatchObject({ favouriteDouble: 'D18', favouriteDoubles: ['D18', 'D20', 'D10'], doubleSource: 'set' });
         // a third without a second, and a double twice, do not count
         expect(checkoutProfile(games, 'p1', { favouriteDouble: 'D18', secondDouble: 'auto', thirdDouble: 'D10' }).favouriteDoubles).toEqual(['D18']);

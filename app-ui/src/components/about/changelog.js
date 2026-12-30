@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Every win is celebrated, also in a quick game and against the bot, with the score and in X01 the checkout that won it and which match dart it was; Game shot! is for X01, the other games say Winner!. A first win against the bot, and the first against a bot that strong, get a card of their own. Around the Clock says New personal best! as the other trainings, and after a place on the podium the card comes without a second burst of confetti.'),
+            t('Fix: the ways out no longer finish on a double you seldom throw because a few darts at it went in. With favourite doubles set in your settings, only those count, then the usual doubles; without, up to three are learned from your games among the usual finishing doubles (D20, D16, D18, D8 …), each with at least 15 darts, and a double you go for often is not overtaken by a lucky few. The best double of the doubles chart is worked out the same way, and doubles with few darts are marked.'),
             t('The X01 game shows which match dart it is ("Match dart 3"), and no longer shows Match dart once the three darts of a visit are in; after the game, Match darts says how many each player had.'),
             t('After a game, whoever landed in the Hall of Shame is no longer tarred and feathered over the page; what they got stays listed under the game\'s badges.'),
             t('Recent trainings shows the small picture of whoever trained, where a run of Bob\'s 27 went out ("out at D7"), and the latest 20 with Show all.'),

@@ -230,8 +230,9 @@ const ATC = () => {
     const onArrived = (arrivedRows) => {
         const waiting = pendingCelebration.current;
         pendingCelebration.current = null;
-        // after the podium moment, if there was one
-        if (waiting) setTimeout(() => setCelebration(waiting), arrivedRows.some(row => row.rank <= 3) ? 2200 : 400);
+        // after the podium moment, if there was one: its confetti has flown, the card comes alone
+        const podium = arrivedRows.some(row => row.rank <= 3);
+        if (waiting) setTimeout(() => setCelebration({ ...waiting, confetti: !podium }), podium ? 2200 : 400);
     };
 
     // records first, then new badges; nothing to celebrate gives null
@@ -246,7 +247,7 @@ const ATC = () => {
         if (!records.length && !badgeGroups.length) return null;
         const what = `${mode}${darts ? t(' with the fewest darts') : ''}`;
         return {
-            title: records.length ? t('New record!') : t('New badge!'),
+            title: records.length ? t('New personal best!') : t('New badge!'),
             subtitle: records.length
                 ? t('A new personal best in {{what}}{{value}}', { what: what, value: savedTrainings.length > 1 ? ` for ${names(records.map(({ player: who }) => who))}` : '' })
                 : t('Training complete'),
