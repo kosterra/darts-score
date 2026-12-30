@@ -71,6 +71,7 @@ const CricketLiveHeader = () => {
 
     return (
         <LiveHero
+            playing={!game.hasWinner}
             rulesId="cricket"
             houseRules={houseRuleLines('cricket', game)}
             actions={<GameScreenButton kind="cricket" game={game} quick={quick} />}

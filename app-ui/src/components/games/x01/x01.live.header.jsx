@@ -56,9 +56,9 @@ const WonCount = ({ label, won, mode, count }) => {
  * the key figures are in a panel below, so the board stays in view.
  */
 const X01LiveHeader = () => {
-    // while it is played the tab bar of a phone steps aside
-    usePlaying();
     const { game, players, checkoutProfiles = {}, getCurrentThrowScore, checkIfScoreIsBusted, training, quick } = useContext(X01Context);
+    // while it is played the tab bar of a phone steps aside; once won it is back
+    usePlaying(!game?.hasWinner);
     // the shame badges each player holds in the club, shown small next to the tags:
     // only those an X01 game is about (got or washed off in it)
     const shame = useClubShame();

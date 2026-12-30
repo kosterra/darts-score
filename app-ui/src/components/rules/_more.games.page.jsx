@@ -5,13 +5,16 @@ import { FaRobot } from 'react-icons/fa6';
 import { PiClockCountdownBold } from 'react-icons/pi';
 
 import { GAMES } from '../../rules/games';
-import { playMenu } from '../navigation/navigation.items';
+import { playMenu, useFavourites } from '../navigation/navigation.items';
 import { TRAININGS } from '../../rules/trainings';
 import { rulesIcon } from './rules.icons';
 import { t } from '../../utils/i18n';
 import { useAuth } from '../../utils/auth.context';
 import { isEnabled } from '../../rules/club.rules';
-import { groupTrainings, resultLines, trainingResult } from './training.groups';
+import { gameLines, gameResult, groupTrainings, resultLines, trainingResult } from './training.groups';
+import { useMyPlayers, playerInClub } from '../../utils/use.my.players';
+import { usePlayerStats } from '../dashboard/widgets/use.player.stats';
+import { loadSetup, saveSetup } from '../../utils/setup.memory';
 import { useCoach } from '../coach/use.coach';
 import CoachFace from '../coach/coach.face';
 import { drillLine, tipOf } from '../coach/coach.tips';
@@ -36,20 +39,29 @@ const OWN_GAMES = () => ({
     clock: t('Hit 1 to 20 in order, then the bull. The first to finish wins.'),
 });
 
-// a card: the game or training, what it is about, and below how many play it or what you did in it
-const RulesCard = ({ definition, foot }) => {
+// a card: the game, what it is about, and below how many play it or what you did in it; the whole
+// card opens the setup (its title is the link), an action (Train again) sits beside the lines
+const RulesCard = ({ definition, foot, action = null }) => {
     const { Icon } = definition;
     return (
-        <Link to={definition.to} className="rules-card">
-            <span className="rules-card-head">
+        <div className="rules-card">
+            <Link to={definition.to} className="rules-card-head rules-card-link">
                 <span className="rules-card-icon" aria-hidden="true"><Icon /></span>
                 {definition.title}
-            </span>
+            </Link>
             <p className="rules-card-text">{definition.description}</p>
-            {foot}
-        </Link>
+            {(foot || action) && <div className="rules-card-bottom">{foot}{action}</div>}
+        </div>
     );
 };
+
+// the two lines under a card, the first emphasised when there are two
+const CardLines = ({ lines: [first, second] }) => first && (
+    <span className="rules-card-foot d-flex flex-column">
+        <span className={second ? 'rules-card-result' : ''}>{first}</span>
+        {second && <span>{second}</span>}
+    </span>
+);
 
 // the exercise the coach gives now, from the player's trainings, to start with one tap
 const Recommended = ({ coach }) => {
@@ -76,8 +88,21 @@ const Recommended = ({ coach }) => {
  * player's last and best result, how often and when last.
  */
 const TrainingCatalogue = ({ definitions }) => {
+    const { activeClub } = useAuth();
+    const navigate = useNavigate();
     const { player, coach, stats } = useCoach();
     const summary = player ? stats?.trainingSummary : null;
+    const favourites = useFavourites(player ? activeClub?.id : null);
+    // Train again: at once, set up as last time on this device, else as the player trains it most
+    // (their favourite), else as it starts; the bot page works out its bot as the setup does
+    const again = (definition) => {
+        if (definition.id !== 'x01') {
+            const memory = definition.id === 'atc' ? 'atc' : `rules.${definition.id}`;
+            const favourite = favourites.find(entry => entry.type === 'training' && entry.kind === definition.id);
+            if (!loadSetup(memory) && favourite) saveSetup(memory, { settings: favourite.settings, players: [player] });
+        }
+        navigate(definition.to, { state: { startAs: player } });
+    };
     return (
         <>
             <Recommended coach={coach} />
@@ -87,16 +112,14 @@ const TrainingCatalogue = ({ definitions }) => {
                         <h2 className="stats-section-title">{group.title}</h2>
                         <div className={`rules-cards ${group.cards.length % 2 === 0 ? 'is-pairs' : ''}`}>
                             {group.cards.map(definition => {
-                                const [first, second] = resultLines(trainingResult(definition.id, summary));
+                                const result = trainingResult(definition.id, summary);
                                 return (
                                     <RulesCard
                                         key={definition.id}
                                         definition={definition}
-                                        foot={first && (
-                                            <span className="rules-card-foot d-flex flex-column">
-                                                <span className={second ? 'rules-card-result' : ''}>{first}</span>
-                                                {second && <span>{second}</span>}
-                                            </span>
+                                        foot={<CardLines lines={resultLines(result)} />}
+                                        action={result?.count > 0 && (
+                                            <Button type="button" icon="pi pi-replay" label={t('Train again')} size="small" outlined onClick={() => again(definition)} aria-label={`${t('Train again')}: ${definition.title}`} />
                                         )}
                                     />
                                 );
@@ -111,7 +134,11 @@ const TrainingCatalogue = ({ definitions }) => {
 
 // all games: the classics with pages of their own, then the games of the rules engine
 const GameCatalogue = ({ activeClub }) => {
+    const { isGlobalAdmin } = useAuth();
     const descriptions = OWN_GAMES();
+    // the player's own figures in each game: how many won of how many, when last
+    const player = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
+    const stats = usePlayerStats(player?.id);
     const groups = [
         {
             id: 'classics', title: t('The classics'),
@@ -128,7 +155,7 @@ const GameCatalogue = ({ activeClub }) => {
                 <section key={group.id}>
                     <h2 className="stats-section-title">{group.title}</h2>
                     <div className={`rules-cards ${group.cards.length % 2 === 0 ? 'is-pairs' : ''}`}>
-                        {group.cards.map(definition => <RulesCard key={definition.id} definition={definition} foot={<span className="rules-card-foot">{playersLine(definition)}</span>} />)}
+                        {group.cards.map(definition => <RulesCard key={definition.id} definition={definition} foot={<CardLines lines={gameLines(gameResult(definition.id, player ? stats : null), playersLine(definition))} />} />)}
                     </div>
                 </section>
             ))}

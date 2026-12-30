@@ -556,6 +556,7 @@ const RulesTraining = () => {
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
                 {resumed && !over && <ResumedNote startedAt={running.startedAt} deletesAt={deletesAt(readRunning(kind) ?? running)} onNew={askToStop} />}
                 <LiveHero
+                    playing={!over}
                     rulesId={kind}
                     title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}
                     // the double to throw at is the big figure already: not again under the title

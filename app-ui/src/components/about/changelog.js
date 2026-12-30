@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('All games shows on every card how many of those games you won and when you last played; on All trainings, Train again starts a training you have done at once, set up as last time.'),
+            t('Fix: on a phone the tab bar is back as soon as a game or training is over, on its result, not only once you leave the page.'),
             t('More games and More trainings are now All games and All trainings: All games also has X01, Cricket, Elimination and Around the Clock, every game and training is described in shorter words, and under Training the menu lists X01 against the bot and the two trainings you train most (Around the Clock is under All trainings).'),
         ],
     },

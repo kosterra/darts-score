@@ -10589,6 +10589,28 @@ components:
               type: integer
             cricket:
               type: integer
+        lastPlayed:
+          type: object
+          description: When the player last played each kind of game (the start of the newest finished game that matches the filters), for the cards of All games; null for a kind never played
+          properties:
+            x01:
+              type: [string, 'null']
+              format: date-time
+            cricket:
+              type: [string, 'null']
+              format: date-time
+            elimination:
+              type: [string, 'null']
+              format: date-time
+            clock:
+              type: [string, 'null']
+              format: date-time
+            rules:
+              type: object
+              description: Per game of the rules engine played (shanghai, killer, …)
+              additionalProperties:
+                type: string
+                format: date-time
         avg:
           type: object
           properties:

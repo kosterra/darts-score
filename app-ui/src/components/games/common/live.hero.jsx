@@ -25,11 +25,11 @@ import { t } from '../../../utils/i18n';
  * rulesId: the game's rules (see about/rules), opened from the header;
  * houseRules: the club's house rules the game is played with, in words;
  * actions: more next to the rules, e.g. Big screen; stage: where the game stands for everyone
- * (Golf's hole), shown clearly above the players.
+ * (Golf's hole), shown clearly above the players; playing: false once it is over.
  */
-const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [], actions = null }) => {
-    // while it is played the tab bar of a phone steps aside
-    usePlaying();
+const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [], actions = null, playing = true }) => {
+    // while it is played the tab bar of a phone steps aside; on the result (playing false) it is back
+    usePlaying(playing);
     // the shame badges each player holds in the club, shown small next to the tags:
     // only those this game or training is about (got or washed off in it)
     const shame = useClubShame();

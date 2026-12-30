@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupTrainings, resultLines, trainingResult } from './training.groups';
+import { gameLines, gameResult, groupTrainings, resultLines, trainingResult } from './training.groups';
 
 const now = new Date('2026-12-29T12:00:00Z').getTime();
 const daysAgo = (days) => new Date(now - days * 864e5).toISOString();
@@ -26,6 +26,12 @@ describe('All trainings', () => {
         // a result without a figure is left out; once is a word
         const ladder = { rules: { ladder: { count: 1, best: 61, latest: [0], lastAt: daysAgo(3) } } };
         expect(resultLines(trainingResult('ladder', ladder), now)).toEqual(['best 61', 'trained once · 3 days ago']);
+        // the games: how many won of how many and when last, never played the players alone
+        const stats = { playedGames: { x01: 12 }, wonGames: { x01: 5 }, kpis: { rules: { killer: { games: 1, wins: 1 } } }, lastPlayed: { x01: daysAgo(1), rules: { killer: daysAgo(3) } } };
+        expect(gameLines(gameResult('x01', stats), '2 to 4 players', now)).toEqual(['5 of 12 won', '2 to 4 players · played yesterday']);
+        expect(gameLines(gameResult('killer', stats), '2 to 4 players', now)).toEqual(['1 of 1 won', '2 to 4 players · played 3 days ago']);
+        expect(gameLines(gameResult('cricket', stats), '2 to 4 players', now)).toEqual(['2 to 4 players']);
+        expect(gameLines(gameResult('x01', null), '2 to 4 players', now)).toEqual(['2 to 4 players']);
         // nothing while the statistics load, or for someone without a player
         expect(resultLines(trainingResult('bobs27', null), now)).toEqual([]);
     });

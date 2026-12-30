@@ -69,6 +69,31 @@ export const trainingResult = (id, summary) => {
     };
 };
 
+/**
+ * How a player does in a game, from their statistics: { games, wins, lastAt }
+ * (games 0 when never), null while unknown. X01, Cricket, Elimination and
+ * Around the Clock by their id, the games of the rules engine by their kind.
+ */
+export const gameResult = (id, stats) => {
+    if (!stats) return null;
+    const { playedGames = {}, wonGames = {}, kpis = {}, lastPlayed = {} } = stats;
+    if (['x01', 'cricket', 'elimination', 'clock'].includes(id)) {
+        return { games: playedGames[id] ?? 0, wins: wonGames[id] ?? 0, lastAt: lastPlayed[id] ?? null };
+    }
+    const entry = kpis.rules?.[id];
+    return { games: entry?.games ?? 0, wins: entry?.wins ?? 0, lastAt: lastPlayed.rules?.[id] ?? null };
+};
+
+// the lines of a game's card: "5 of 12 won" over "2 to 4 players · played yesterday"; never played: the players alone
+export const gameLines = (result, players, now = Date.now()) => {
+    if (!result?.games) return [players];
+    const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
+    return [
+        t('{{wins}} of {{games}} won', { wins: result.wins, games: result.games }),
+        [players, when && t('played {{when}}', { when: when.charAt(0).toLocaleLowerCase() + when.slice(1) })].filter(Boolean).join(' · '),
+    ];
+};
+
 // the two lines of a card: "last 85 · best 210" and "trained 9 times · yesterday" ([] while unknown)
 export const resultLines = (result, now = Date.now()) => {
     if (!result) return [];

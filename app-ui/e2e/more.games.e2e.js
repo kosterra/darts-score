@@ -36,6 +36,26 @@ const throwVisit = async (page, fields) => {
     await page.locator('#submitThrows').click();
 };
 
+test('All games: the classics first, each card with your wins and when you last played', async ({ page }) => {
+    const day = 24 * 60 * 60 * 1000;
+    await page.route(/\/api\/stats\/player\/p\d+$/, async (route) => {
+        const response = await route.fetch();
+        const stats = await response.json();
+        await route.fulfill({ response, json: { ...stats, playedGames: { ...stats.playedGames, x01: 12 }, wonGames: { ...stats.wonGames, x01: 5 }, kpis: { ...stats.kpis, rules: { killer: { games: 3, wins: 1 } } }, lastPlayed: { x01: new Date(Date.now() - day).toISOString(), rules: { killer: new Date(Date.now() - 3 * day).toISOString() } } } });
+    });
+    await page.goto('/play');
+    await expect(page.locator('section > h2.stats-section-title')).toHaveText(['The classics', 'More games']);
+    const card = (title) => page.locator('.rules-card').filter({ has: page.locator('.rules-card-link', { hasText: new RegExp(`^${title}$`) }) });
+    await expect(card('X01')).toContainText('5 of 12 won');
+    await expect(card('X01')).toContainText('2 to 4 players · played yesterday');
+    await expect(card('Killer')).toContainText('1 of 3 won');
+    // never played: how many play it, nothing more
+    await expect(card('Cricket').locator('.rules-card-foot')).toHaveText('2 to 4 players');
+    await page.screenshot({ path: `test-results/games-figures-${test.info().project.name}.png`, fullPage: true });
+    await card('Killer').click();
+    await expect(page).toHaveURL(/\/play\/killer$/);
+});
+
 test('Scram: two players only; a closed number scores nothing for the scorer', async ({ page }) => {
     await setup(page, 'scram', 3);
     await expect(page.getByText('This game is played by 2 players.')).toBeVisible();

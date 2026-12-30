@@ -9,6 +9,7 @@ import { countBadges } from '../utils/badges.js';
 import { seesTrainingsOf } from '../utils/training.privacy.js';
 import { rulesKpis, rulesTrainingBests } from '../utils/rules.stats.js';
 import { trainingSummary } from '../utils/training.summary.js';
+import { lastPlayed } from '../utils/last.played.js';
 import { createGameFilterQuery, findFilteredGames, profileFiltersOf, isUnfiltered } from '../utils/game.utils.js';
 import { viewOf } from '../utils/game.view.js';
 import { clubRatingBoard, ratingFactsOf, ratingHistory } from '../utils/compare.js';
@@ -154,6 +155,8 @@ export async function calculatePlayerStats(playerId, filters = profileFiltersOf(
         // the games of the rules engine, per kind: { games, wins, best }
         rules: rulesKpis(rulesGames, playerId),
     };
+    // when each kind of game was played last, for the cards of All games
+    playerStats.lastPlayed = lastPlayed(filtered);
 
     playerStats.avg.overallX01 = calculateOverallX01Avg(x01Games, playerId);
     playerStats.avg.perGameX01 = calculatePerGameX01Avg(x01Games, playerId);

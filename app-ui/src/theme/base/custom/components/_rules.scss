@@ -29,10 +29,40 @@
     text-decoration: none;
     border: 1px solid transparent;
     transition: background 0.15s, transform 0.15s;
+    position: relative;
+
+    // the title is the link, stretched over the whole card; Train again sits on top of it
+    .rules-card-link {
+        color: inherit;
+        text-decoration: none;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+        }
+
+        &:focus-visible { outline: none; }
+    }
+
+    .rules-card-bottom {
+        margin-top: auto;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: $space-2 $space-3;
+
+        > .p-button {
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0;
+        }
+    }
 
     // as the other cards: a lighter background, no coloured border
     &:hover,
-    &:focus-visible {
+    &:has(.rules-card-link:focus-visible) {
         background: $surfaceHighColor;
         color: $textDefaultColor;
         outline: none;

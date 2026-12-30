@@ -106,6 +106,7 @@ const ClockGame = () => {
         <div className="col-12 clock-game">
             <SaveStatus unsent={unsent} finished={Boolean(game?.hasWinner)} />
             <LiveHero
+                playing={!state.done}
                 rulesId="clock"
                 actions={<GameScreenButton kind="clock" game={{ ...game, hasWinner: state.done }} />}
                 title={t('Around the Clock ·') + ' ' + t(game.mode)}

@@ -79,6 +79,7 @@ const EliminationLiveHeader = () => {
 
     return (
         <LiveHero
+            playing={!game.hasWinner}
             rulesId="elimination"
             actions={<GameScreenButton kind="elimination" game={game} quick={quick} />}
             title={t('Elimination · {{targetScore}}', { targetScore: game.targetScore })}

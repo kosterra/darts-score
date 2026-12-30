@@ -40,6 +40,22 @@ test('all trainings by what they train, each with your last and best, how often 
     await expect(page).toHaveURL(/\/training\/atc$/);
 });
 
+test('Train again starts a training done before at once, set up as last time; the bot too', async ({ page }) => {
+    await page.goto('/training/more');
+    const card = (title) => page.locator('.rules-card').filter({ hasText: title });
+    // only on what was trained: 121 Checkout yes, Catch 40 not
+    await expect(card('121 Checkout').getByRole('button', { name: /Train again/ })).toBeVisible();
+    await expect(card('Catch 40').getByRole('button', { name: /Train again/ })).toHaveCount(0);
+    await card('121 Checkout').getByRole('button', { name: /Train again/ }).click();
+    await expect(page).toHaveURL(/\/training\/checkout121$/);
+    await expect(page.locator('.rules-training-live')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start training' })).toHaveCount(0);
+    // the bot: worked out as on its setup, then the game opens
+    await page.goto('/training/more');
+    await card('X01 against the bot').getByRole('button', { name: /Train again/ }).click();
+    await expect(page).toHaveURL(/\/training\/x01\/[\w-]+$/);
+});
+
 test('Treble practice: Treble, Single, Double and Miss count at once, the trebles on the tiles', async ({ page }) => {
     await start(page, 'trebles');
     await expect(page.locator('.rules-hero-target')).toHaveText('T20');
@@ -154,6 +170,8 @@ test('Bull practice to its last dart: the hit rate as the result, on the scorebo
     for (let dart = 0; dart < 30; dart++) await tap(page, dart % 2 ? 'Miss' : (dart % 4 ? 'Single' : 'Bullseye'));
     // saved once confirmed: the buttons of the darts make way for it
     await expect(page.locator('.rules-hitmiss')).toHaveCount(0);
+    // over: on a phone the tab bar is back on the result
+    if (test.info().project.name === 'phone') await expect(page.locator('.tab-bar')).toBeVisible();
     const save = page.getByRole('button', { name: 'Save the result' });
     await expect(save).toBeInViewport();
     await save.click();

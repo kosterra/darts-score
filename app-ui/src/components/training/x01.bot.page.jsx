@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
 import { SelectButton } from 'primereact/selectbutton';
@@ -67,7 +67,11 @@ const X01BotPage = () => {
 
     // set up like the last training, until the player starts fresh
     const [remembered, setRemembered] = useState(() => loadSetup(MEMORY));
-    const [players, setPlayers] = useState([]);
+    // Train again on All trainings: { startAs: the player } starts as soon as the bot is worked
+    // out, set up as last time; once only, so a reload or the way back does not start it again
+    const location = useLocation();
+    const [autoStart, setAutoStart] = useState(() => location.state?.startAs ?? null);
+    const [players, setPlayers] = useState(() => (autoStart ? [autoStart] : []));
     const [game, setGame] = useState(() => ({ ...X01Models.X01GameModel, ...DEFAULT_GAME, ...remembered?.settings?.game }));
     const [botStarts, setBotStarts] = useState(() => remembered?.settings?.botStarts ?? 'player');
     // a fixed bot ('easy' … 'pro') or one like the player ('me-easier', 'me-same', 'me-harder')
@@ -112,6 +116,17 @@ const X01BotPage = () => {
         setsLegsSummary(game),
         `${player?.nickname} vs Bot ${strength ? strength.average.toFixed(0) : ''}`.trim(),
     ].join(' · ');
+
+    useEffect(() => {
+        if (location.state?.startAs) navigate(location.pathname, { replace: true, state: null });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    useEffect(() => {
+        if (!autoStart || !strength || starting) return;
+        setAutoStart(null);
+        start();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [autoStart, strength]);
 
     const startFresh = () => {
         clearSetup(MEMORY);

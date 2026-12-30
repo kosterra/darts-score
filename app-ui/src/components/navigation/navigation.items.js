@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { MdSportsCricket } from "react-icons/md";
 import { FaBullseye, FaRobot, FaSitemap, FaListOl, FaTableCellsLarge } from "react-icons/fa6";
@@ -48,23 +48,33 @@ const KEEP_MS = 5 * 60 * 1000;
 const popularCache = new Map();
 
 /**
- * The user's two most trained trainings in the club as menu items ([] while
- * loading or without any), for the menu and the Train sheet of the tab bar.
+ * The user's favourites in the club (StatsService.loadFavourites: what they
+ * play and train most lately, with the settings), [] while loading; loaded
+ * once for the menu, the tab bar and All trainings.
  */
-export const usePopularTrainings = (clubId) => {
-    const [items, setItems] = useState([]);
+export const useFavourites = (clubId) => {
+    const [list, setList] = useState([]);
     useEffect(() => {
         if (!clubId) return undefined;
         let known = popularCache.get(clubId);
         if (!known || Date.now() - known.at > KEEP_MS) {
-            known = { at: Date.now(), promise: StatsService.loadFavourites().then(popularTrainings).catch(() => []) };
+            known = { at: Date.now(), promise: StatsService.loadFavourites().catch(() => []) };
             popularCache.set(clubId, known);
         }
         let cancelled = false;
-        known.promise.then(list => { if (!cancelled) setItems(list); });
+        known.promise.then(loaded => { if (!cancelled) setList(loaded ?? []); });
         return () => { cancelled = true; };
     }, [clubId]);
-    return items;
+    return list;
+};
+
+/**
+ * The user's two most trained trainings in the club as menu items ([] while
+ * loading or without any), for the menu and the Train sheet of the tab bar.
+ */
+export const usePopularTrainings = (clubId) => {
+    const favourites = useFavourites(clubId);
+    return useMemo(() => popularTrainings(favourites), [favourites]);
 };
 
 /**
