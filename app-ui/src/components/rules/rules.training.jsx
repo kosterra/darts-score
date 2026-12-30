@@ -204,8 +204,8 @@ const TrainingWaysOut = ({ ways }) => {
             {routes.length > 0 && profile?.doubleSource === 'set' &&
                 <span className="x01-ways-note">
                     {(profile.favouriteDoubles?.length ?? 0) > 1
-                    ? t('Your favourite doubles first: {{doubles}} (set in the profile).', { doubles: profile.favouriteDoubles.join(', ') })
-                    : <>{t('Your favourite double first:')}{' '}{profile.favouriteDouble}{' '}{t('(set in the profile).')}</>}
+                    ? t('Your favourite doubles first: {{doubles}} (set in your settings).', { doubles: profile.favouriteDoubles.join(', ') })
+                    : <>{t('Your favourite double first:')}{' '}{profile.favouriteDouble}{' '}{t('(set in your settings).')}</>}
                 </span>}
             {routes.length > 0 && profile?.doubleSource === 'history' && profile.doubles?.[0] &&
                 <span className="x01-ways-note">{t('Your best doubles first: {{double}} hit {{rate}} % of {{total}} darts in your games.', { double: profile.doubles[0].double, rate: profile.doubles[0].rate, total: profile.doubles[0].total })}</span>}

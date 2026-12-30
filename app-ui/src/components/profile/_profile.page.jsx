@@ -158,7 +158,7 @@ const ProfilePage = () => {
     return (
         <div className="container-fluid p-4 border-0">
             <Toast ref={toast} position="bottom-right" />
-            <Panel header={t('Profile')}>
+            <Panel header={t('Settings')}>
                 {sections.length > 1 &&
                     <SelectButton
                         value={section.value}
@@ -168,7 +168,7 @@ const ProfilePage = () => {
                         itemTemplate={(option) => <span className="d-inline-flex align-items-center gap-2"><i className={option.icon} aria-hidden="true" /><span className="p-button-label">{option.label}</span></span>}
                         onChange={(event) => event.value && navigate({ hash: event.value === 'account' ? '' : event.value }, { replace: true })}
                         className="p-selectbutton-pills pills-inline flex-wrap mb-3"
-                        aria-label={t('Part of the profile')}
+                        aria-label={t('Part of the settings')}
                     />}
                 <p className="text-subtle fs-7 mt-0 mb-3">
                     {section.intro}
@@ -186,7 +186,7 @@ const ProfilePage = () => {
                             <div className="col d-flex flex-wrap gap-3 pt-1 profile-name">
                                 {field('profile-firstname', t('First name'), <InputText id="profile-firstname" value={profile.firstname} onChange={(e) => changeProfile({ firstname: e.target.value })} onBlur={nameSave.flush} maxLength={25} invalid={!validName(profile.firstname)} required />)}
                                 {field('profile-lastname', t('Last name'), <InputText id="profile-lastname" value={profile.lastname} onChange={(e) => changeProfile({ lastname: e.target.value })} onBlur={nameSave.flush} maxLength={25} invalid={!validName(profile.lastname)} required />)}
-                                <span className={`fs-8 w-100 ${nameOk ? 'text-faint' : 'text-danger'}`}>{t('Your players in the clubs carry this name; their nickname you set on the profile. 2 to 25 characters each.')}</span>
+                                <span className={`fs-8 w-100 ${nameOk ? 'text-faint' : 'text-danger'}`}>{t('Your players in the clubs carry this name; their nickname you set in the settings. 2 to 25 characters each.')}</span>
                             </div>
                         </div>
                     </div>
@@ -234,7 +234,7 @@ const ProfilePage = () => {
                                     <div className="col d-flex flex-column gap-2">
                                         <SelectButton
                                             value={profile.startPage}
-                                            options={[{ label: t('Dashboard'), value: 'dashboard' }, { label: t('My statistics'), value: 'myStatistics' }]}
+                                            options={[{ label: t('Dashboard'), value: 'dashboard' }, { label: t('My profile'), value: 'myStatistics' }]}
                                             onChange={(e) => e.value && e.value !== profile.startPage && changeProfile({ startPage: e.value })}
                                             className="p-selectbutton-pills pills-inline flex-wrap"
                                             aria-label={t('Start page')}

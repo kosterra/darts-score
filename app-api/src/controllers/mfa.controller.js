@@ -103,7 +103,7 @@ export const loginCode = async (req, res) => {
         await user.save({ timestamps: false });
         notifySecurity(user, 'mfaDisabled', {
             title: 'Set up two-step login again',
-            body: 'The key of this installation changed, so your authenticator app no longer matches. Two-step login is off until you set it up again under Profile → Account.',
+            body: 'The key of this installation changed, so your authenticator app no longer matches. Two-step login is off until you set it up again under Settings → Account.',
             template: 'securityNotice',
         });
         return finishLogin(req, res, user, { extra: { mfaReset: true } });
@@ -225,7 +225,7 @@ export const forgetDevices = async (req, res) => {
 export const resetForUser = async (req, res) => {
     const user = await db.user.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found.' });
-    if (user._id.equals(req.user._id)) return res.status(409).json({ message: 'Change your own account in your profile.' });
+    if (user._id.equals(req.user._id)) return res.status(409).json({ message: 'Change your own account in your settings.' });
     if (!isMfaEnabled(user)) return res.status(409).json({ message: 'Two-step login is off for this account.' });
     user.mfa = { secret: null, pendingSecret: null, enabledAt: null, lastStep: null, recoveryHashes: [], trustSalt: null };
     user.sessionVersion += 1;
@@ -235,7 +235,7 @@ export const resetForUser = async (req, res) => {
     raiseAlert({ rule: 'mfaReset', message: `${req.user.email} reset the two-step login of ${user.email}`, subject: { type: 'Account', id: user._id, name: user.email }, user, ip: clientIp(req) }).catch(() => {});
     notifySecurity(user, 'mfaReset', {
         title: 'Your two-step login was reset',
-        body: 'A global admin turned it off, e.g. for a lost phone. Set it up again on your profile. If you did not ask for this, tell the admins of your club right away.',
+        body: 'A global admin turned it off, e.g. for a lost phone. Set it up again in your settings. If you did not ask for this, tell the admins of your club right away.',
         template: 'securityNotice',
     });
     res.json(user.toJSON());

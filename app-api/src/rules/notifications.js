@@ -2,7 +2,7 @@
  * What the app tells its users about, as topics: each topic covers one or
  * more kinds of notification, belongs to a group, and has a default for the
  * notification center (inApp) and for mail ('off', 'instant', 'daily' or
- * 'weekly'). Users change these on their profile.
+ * 'weekly'). Users change these in their settings.
  *
  * Plain data and functions without texts: the API keeps an identical copy
  * (see shared.js) to deliver the notifications. The texts of the settings are

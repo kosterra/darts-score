@@ -249,7 +249,7 @@ const ClubEditPage = () => {
                                             </button>
                                         ))}
                                     </div>
-                                    <span className="text-faint fs-8">{t('The accent colour of the app for the members who did not choose their own (Profile → Account → Display): buttons, highlights and the club\'s tablet.')}</span>
+                                    <span className="text-faint fs-8">{t('The accent colour of the app for the members who did not choose their own (Settings → Account → Display): buttons, highlights and the club\'s tablet.')}</span>
                                 </div>
                             </div>
                         </div>

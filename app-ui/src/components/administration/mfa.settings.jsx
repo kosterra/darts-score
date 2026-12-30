@@ -13,7 +13,7 @@ import { t } from '../../utils/i18n';
 
 const POLICIES = [
     { value: 'off', label: t('Off'), hint: t('Nobody uses it; accounts that set it up keep using it.') },
-    { value: 'optional', label: t('Optional'), hint: t('Everyone may turn it on for their account, on their profile.') },
+    { value: 'optional', label: t('Optional'), hint: t('Everyone may turn it on for their account, in their settings.') },
     { value: 'admins', label: t('Required for admins'), hint: t('The club admins and global admins have to use it; for the others it is optional.') },
     { value: 'everyone', label: t('Required for everyone'), hint: t('Every account has to use it.') },
 ];
@@ -70,7 +70,7 @@ const MfaSettings = () => {
                 {requiring && settings.requiredSince && settings.policy === policy &&
                     <span className="text-faint fs-8">{t('Required since {{date}}.', { date: formatDate(settings.requiredSince) })}</span>}
                 {requiring && !settings.ownEnabled &&
-                    <Message severity="warn" className="w-100 justify-content-start" content={<span>{t('Not saved: turn on two-step login for your own account first, so nobody locks out the installation:')}{' '}<Link to="/profile#two-step">{t('Profile → Account')}</Link></span>} />}
+                    <Message severity="warn" className="w-100 justify-content-start" content={<span>{t('Not saved: turn on two-step login for your own account first, so nobody locks out the installation:')}{' '}<Link to="/profile#two-step">{t('Settings → Account')}</Link></span>} />}
             </div>
         </Panel>
     );

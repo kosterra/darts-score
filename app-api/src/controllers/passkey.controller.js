@@ -95,7 +95,7 @@ export const register = async (req, res) => {
     logger.info(`${user.email} added a passkey (${name})`);
     notifySecurity(user, 'passkeyAdded', {
         title: 'A passkey was added',
-        body: 'Your account can now be opened with the fingerprint, face or PIN of a device. If that was not you, remove it under Profile → Account and change your password.',
+        body: 'Your account can now be opened with the fingerprint, face or PIN of a device. If that was not you, remove it under Settings → Account and change your password.',
         template: 'securityNotice',
     });
     res.status(201).json({ passkeys: passkeysOf(user) });
@@ -137,7 +137,7 @@ export const login = async (req, res) => {
     const user = credentialId ? await db.user.findOne({ 'passkeys.credentialId': credentialId }) : null;
     const passkey = user?.passkeys.find(entry => entry.credentialId === credentialId);
     // the same answer for an unknown passkey and one that does not check out
-    const refuse = () => res.status(401).json({ message: 'This passkey does not open an account here. Log in with your password, and add the passkey under Profile → Account.' });
+    const refuse = () => res.status(401).json({ message: 'This passkey does not open an account here. Log in with your password, and add the passkey under Settings → Account.' });
     if (!passkey) return refuse();
     let verification;
     try {

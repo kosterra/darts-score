@@ -8,7 +8,7 @@ import { currentLanguage, locale, t } from './i18n';
  * a finish requires. Spoken by the device's own voice in the language of the
  * app; off until switched on, on each device (the switch is in the game).
  * Male or female with the account, a voice of its own per device (both under
- * Profile → Playing).
+ * Settings → Playing).
  */
 
 const KEY = 'darts-score.caller';

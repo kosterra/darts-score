@@ -12,15 +12,15 @@ import { GAME_COLORS } from '../../../utils/palette';
 import { useMe } from './use.me';
 import { t } from '../../../utils/i18n';
 
-// the way to the whole of it, in My statistics
+// the way to the whole of it, in My profile
 const ToStatistics = ({ me }) => (
     <Link to={`/players/${me.id}`} className="d-inline-block fs-7 mt-3">
-        {t('My statistics')} <i className="pi pi-arrow-right fs-8 ms-1" aria-hidden="true" />
+        {t('My profile')} <i className="pi pi-arrow-right fs-8 ms-1" aria-hidden="true" />
     </Link>
 );
 
 /**
- * The user's head to head in the club, as in My statistics: the opponent
+ * The user's head to head in the club, as in My profile: the opponent
  * played most and least, the best record and the toughest.
  */
 export const MyHeadToHeadWidget = ({ widget }) => {
@@ -44,7 +44,7 @@ export const MyRatingWidget = ({ widget }) => {
 };
 
 /**
- * The user's current X01 form, as in My statistics: the last games against
+ * The user's current X01 form, as in My profile: the last games against
  * the ones before, with the figures that changed.
  */
 export const MyFormWidget = ({ widget }) => {

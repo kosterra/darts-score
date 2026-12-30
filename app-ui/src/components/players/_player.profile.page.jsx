@@ -29,10 +29,10 @@ const PlayerProfilePage = () => {
         PlayerService.getPlayer(id).then(setPlayer).catch(() => setFailed(true));
     }, [id]);
 
-    // one's own page is My statistics (opened from the dashboard, not from the players); the pages
+    // one's own page is My profile (opened from the dashboard, not from the players); the pages
     // opened from it lead back to it by its name
     const own = Boolean(player && player.user === user.id);
-    usePageTitle(own ? t('My statistics') : player?.nickname);
+    usePageTitle(own ? t('My profile') : player?.nickname);
 
     // A link to #badges (e.g. from the badges overview) or #hall-of-shame scrolls there once
     // the collection is shown. Charts above it are still loading and push it down, so it is

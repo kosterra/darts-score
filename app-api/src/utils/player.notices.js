@@ -85,7 +85,7 @@ export const progressNotices = (player, { fresh = [], shameBefore = [], shameAft
             title: `You are now a ${level.name}`,
             contactTitle: `${nickname} is now a ${level.name}`,
             body: shirts
-                ? 'Your level opens new shirts with your nickname on the back: choose yours on your profile under Player.'
+                ? 'Your level opens new shirts with your nickname on the back: choose yours in your settings under Player.'
                 : 'Your level grew with your games, wins, badges and skill.',
             link: shirts ? '/profile#player' : '/me',
             club,

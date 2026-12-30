@@ -259,7 +259,7 @@ http.createServer((req, res) => {
         if (path === '/api/auth/login/passkey/options') return send(res, 200, { challenge: challenge(), rpId: 'localhost', userVerification: 'required', timeout: 60000 });
         if (path === '/api/auth/login/passkey') {
             const known = globalThis.mockPasskeys.find(passkey => passkey.id === json.response?.id);
-            if (!known) return send(res, 401, { message: 'This passkey does not open an account here. Log in with your password, and add the passkey under Profile → Account.' });
+            if (!known) return send(res, 401, { message: 'This passkey does not open an account here. Log in with your password, and add the passkey under Settings → Account.' });
             known.lastUsedAt = new Date().toISOString();
             globalThis.mockLoggedOut = false;
             return send(res, 200, { ...user, mfa: { enabled: false, required: false } });
@@ -323,7 +323,7 @@ http.createServer((req, res) => {
             : send(res, 200, { sentTo: json.to, response: '250 2.0.0 Ok: queued as 4ZxY1q2Rk3', messageId: '<abc@example.com>', rejected: [], ms: 638 });
         if (path === '/api/admin/mail-templates') return send(res, 200, { language: url.searchParams.get('language') ?? 'en', languages: ['en', 'de', 'fr', 'it', 'es'], templates: [], limits: { subject: 150, body: 4000, button: 40 } });
         if (path === '/api/admin/mfa') {
-            if (req.method === 'PUT') { if ((json.policy === 'admins' || json.policy === 'everyone') && !mfa.enabled) return send(res, 409, { message: 'Turn on two-step login for your own account first (Profile → Account).' }); mfa.policy = json.policy; mfa.graceDays = json.graceDays; }
+            if (req.method === 'PUT') { if ((json.policy === 'admins' || json.policy === 'everyone') && !mfa.enabled) return send(res, 409, { message: 'Turn on two-step login for your own account first (Settings → Account).' }); mfa.policy = json.policy; mfa.graceDays = json.graceDays; }
             return send(res, 200, { policy: mfa.policy, graceDays: mfa.graceDays, requiredSince: mfa.policy === 'admins' || mfa.policy === 'everyone' ? ago(1) : null, policies: ['off', 'optional', 'admins', 'everyone'], graceLimits: { min: 0, max: 60, default: 14 }, ownEnabled: mfa.enabled });
         }
         if (globalThis.mockLoggedOut && path.startsWith('/api/auth/') && path !== '/api/auth/config') return send(res, 401, { message: 'Please log in.' });

@@ -99,8 +99,8 @@ const useSections = () => {
             visible: hasClub,
             items: [
                 { label: t('Dashboard'), icon: MdDashboard, to: '/', end: true, tour: 'dashboard' },
-                { label: t('My statistics'), icon: FaChartSimple, to: myPlayer ? `/players/${myPlayer.id}` : '/me', visible: Boolean(myPlayer) },
-                // the look back only in its season (as the note on the dashboard); else from My statistics
+                { label: t('My profile'), icon: FaChartSimple, to: myPlayer ? `/players/${myPlayer.id}` : '/me', visible: Boolean(myPlayer) },
+                // the look back only in its season (as the note on the dashboard); else from My profile
                 { label: t('Year in darts'), icon: FaStar, to: '/year', visible: Boolean(myPlayer) && yearInDartsSeason() },
             ],
         },
@@ -136,7 +136,7 @@ const useSections = () => {
                 {
                     label: t('Players'), icon: FaUserPen,
                     children: [
-                        // on the own player "My statistics" is the one that is marked
+                        // on the own player "My profile" is the one that is marked
                         { label: t('All players'), icon: FaUserPen, to: '/players', notActiveOn: myPlayer ? [`/players/${myPlayer.id}`] : [] },
                         { label: t('Compare'), icon: FaChartLine, to: '/stats/players' },
                     ],
@@ -536,7 +536,7 @@ const NavigationContent = ({ collapsed = false, onToggle, onNavigate }) => {
                     <div className="nav-group">
                         {/* the account, the player and playing: one page in three parts */}
                         <NavLink to="/profile" end className={linkClass} onClick={onNavigate}>
-                            <span className="nav-label">{t('Profile')}</span>
+                            <span className="nav-label">{t('Settings')}</span>
                             <Ripple />
                         </NavLink>
                         {!isGlobalAdmin && <>

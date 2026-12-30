@@ -212,7 +212,7 @@ const PlayersTable = ({ scope = 'club' }) => {
                             severity={isPublic(player) ? undefined : 'secondary'}
                             aria-label={isPublic(player) ? t('Hide the nickname of {{nickname}} on the public page', { nickname: player.nickname }) : t('Show the nickname of {{nickname}} on the public page', { nickname: player.nickname })}
                             tooltip={decidesThemselves(player)
-                                ? t('{{nickname}} has a login and decides this on their profile', { nickname: player.nickname })
+                                ? t('{{nickname}} has a login and decides this in their settings', { nickname: player.nickname })
                                 : isPublic(player) ? t('Nickname is public') : t('Nickname is hidden publicly')}
                             tooltipOptions={{ position: 'top', showOnDisabled: true }}
                             disabled={decidesThemselves(player)}

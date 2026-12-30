@@ -93,7 +93,7 @@ const Dashboard = () => {
             <header className="dashboard-header hero-header rounded-2 p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div className="d-flex align-items-center gap-3 min-w-0">
                     {me &&
-                        <Link to={`/players/${me.id}`} className="dashboard-header-avatar" aria-label={t('My statistics')}>
+                        <Link to={`/players/${me.id}`} className="dashboard-header-avatar" aria-label={t('My profile')}>
                             <Avatar
                                 image={me.profileImg ? resolvePlayerImg(me.profileImg) : undefined}
                                 label={me.profileImg ? undefined : resolvePlayerInitials(me.firstname, me.lastname)}
