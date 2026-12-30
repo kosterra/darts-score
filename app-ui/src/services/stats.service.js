@@ -111,6 +111,8 @@ const loadOpponents = (playerId) => requestJSON(`${API_URL}stats/compare/opponen
 const loadRivals = (playerId) => requestJSON(`${API_URL}stats/compare/rivals/${playerId}`);
 
 const loadPlayerGames = (playerId, limit = 5) => requestJSON(`${API_URL}stats/player/${playerId}/games?limit=${limit}`);
+// a player's latest trainings in the club, as the club's recentTrainings: { trainings }
+const loadPlayerTrainings = (playerId) => requestJSON(`${API_URL}stats/player/${playerId}/trainings`);
 // a player's club rating over time and the latest changes: { history: [{ at, rating }], lastChanges }
 const loadPlayerRating = (playerId) => requestJSON(`${API_URL}stats/player/${playerId}/rating`);
 
@@ -134,6 +136,7 @@ const StatsService = {
     startFavourite,
     loadPlayerStats,
     loadPlayerGames,
+    loadPlayerTrainings,
     loadPlayerRating,
     loadDuel,
     loadSideBySide,

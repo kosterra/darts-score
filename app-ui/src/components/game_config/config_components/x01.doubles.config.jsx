@@ -5,8 +5,9 @@ import { changePartners, teamsOfOrder } from '../../../utils/doubles';
 import { t } from '../../../utils/i18n';
 
 /**
- * Singles or doubles, offered from the start so it is found: doubles need
- * four players (the setup says so until there are four). two teams of two who share their
+ * Singles or doubles, offered once four players are chosen (doubles need four),
+ * and while doubles are on, so they can be switched off again (with a player
+ * fewer the setup says how many are missing): two teams of two who share their
  * score, legs and sets. The teams follow the throwing order (first and third
  * against second and fourth), so the teams and partners take turns.
  * players: the chosen players in their throwing order; doubles: on or off;
@@ -14,6 +15,7 @@ import { t } from '../../../utils/i18n';
  */
 const X01DoublesConfig = ({ players, doubles, onChange, onOrder }) => {
     const teams = teamsOfOrder(players);
+    if (players.length < 4 && !doubles) return null;
     const names = (team) => team.map(player => player.nickname).join(' & ');
     return (
         <div className="mt-3">

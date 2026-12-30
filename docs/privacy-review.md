@@ -65,6 +65,8 @@ against the express wish of the person. The GDPR column gives the Art. 6 basis.
 | In-app notifications | **365 days** | TTL | [`models/notification.model.js`](../app-api/src/models/notification.model.js) |
 | Notice-sent dedup keys | 90 days | TTL | [`models/notice.sent.model.js`](../app-api/src/models/notice.sent.model.js) |
 | Quick games and darts evenings | **30 days**; an unfinished quick game 3 days after its last visit | TTL | `QUICK_KEEP_DAYS`, `QUICK_UNFINISHED_DAYS`, [`utils/quick.games.js`](../app-api/src/utils/quick.games.js) |
+| Club games left running (X01, Cricket, Elimination, Around the Clock, the newer games; not tournament or league matches) | **30 days** after their last change; at least 10 days after the rule came in (setting `autoDeleteSince`) | hourly job, as a club admin's delete (badges, board, deletion requests) | `KEEP_DAYS`, `WARN_DAYS` in [`utils/abandoned.games.js`](../app-api/src/utils/abandoned.games.js) |
+| Trainings started and not finished, kept in the browser (`oche.rulesTraining.*`, `oche.atcRound.*`) | **30 days** after their last dart; at least 10 days after the rule came in on that device | removed when read (Up next, the training) | `KEEP_DAYS` in [`utils/unfinished.trainings.js`](../app-ui/src/utils/unfinished.trainings.js) |
 | Fair-play hits | 31 days | TTL | [`models/fair.play.hit.model.js`](../app-api/src/models/fair.play.hit.model.js) |
 | Player claim links | until `expiresAt` (30 days) | TTL | [`models/player.claim.model.js`](../app-api/src/models/player.claim.model.js) |
 | Screen pairings | until `expiresAt` | TTL | [`models/screen.pairing.model.js`](../app-api/src/models/screen.pairing.model.js) |

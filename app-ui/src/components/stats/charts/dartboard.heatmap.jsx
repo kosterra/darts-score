@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { heatOpacity } from '../../../utils/heat.scale';
+import { AXIS } from './chart.theme';
 
 // Sections clockwise from the top, as on a real board
 const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
@@ -103,7 +104,7 @@ const DartboardHeatmap = ({ valueOf, describe, tooltip, color = '#5fa883', onlyD
                 })}
                 {ORDER.map((section, index) => {
                     const [x, y] = polar(R.numbers, index * 18);
-                    return <text key={section} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="10" fill="#9a9a9a" pointerEvents="none">{section}</text>;
+                    return <text key={section} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="10" fill={AXIS.tick.fill} pointerEvents="none">{section}</text>;
                 })}
             </svg>
         {hoveredTip &&

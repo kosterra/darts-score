@@ -8,24 +8,15 @@ import GamePlayers from './game.players';
 import GameTypeTag from '../../elements/game.type.tag';
 import { formatBesideType } from '../../../utils/game.format';
 import GameTypeIcon from '../../elements/game.type.icon';
-import { playPath } from '../../../utils/game.paths';
-import GameStatusTag from '../../elements/game.status.tag';
 import { t } from '../../../utils/i18n';
+import { dayLabel } from './day.label';
 
 const INITIAL_GAMES = 8;
 
-const dayLabel = (date) => {
-    const day = dayjs(date).startOf('day');
-    const today = dayjs().startOf('day');
-    if (day.isSame(today)) return t('Today');
-    if (day.isSame(today.subtract(1, 'day'))) return t('Yesterday');
-    return day.format('dddd, DD.MM.YYYY');
-};
-
 /**
- * The club's latest games as a timeline, grouped by day.
+ * The club's latest finished games as a timeline, grouped by day.
  */
-const TimelineWidget = ({ widget, games, players }) => {
+const TimelineWidget = ({ widget, games, players, empty = t('No games played yet.') }) => {
     const navigate = useNavigate();
     const [showAll, setShowAll] = useState(false);
 
@@ -41,7 +32,7 @@ const TimelineWidget = ({ widget, games, players }) => {
     return (
         <Panel header={widget.title} className="h-100 dashboard-widget">
             {games.length === 0
-                ? <p className="text-subtle fs-7 m-0 p-2">{t('No games played yet.')}</p>
+                ? <p className="text-subtle fs-7 m-0 p-2">{empty}</p>
                 : (
                     <div className="d-flex flex-column gap-3">
                         {days.map(day => (
@@ -49,7 +40,7 @@ const TimelineWidget = ({ widget, games, players }) => {
                                 <h3 className="fs-7 fw-semibold text-subtle text-uppercase mb-2" style={{ letterSpacing: '0.05em' }}>{day.label}</h3>
                                 <ol className="timeline list-unstyled m-0">
                                     {day.games.map(game => (
-                                        <li key={game.id} className={`timeline-entry ${game.running ? 'timeline-running' : ''}`}>
+                                        <li key={game.id} className="timeline-entry">
                                             <span className="timeline-time text-faint fs-8">{dayjs(game.playedAt).format('HH:mm')}</span>
                                             <GameTypeIcon type={game.type} />
                                             <div className="timeline-body">
@@ -59,14 +50,10 @@ const TimelineWidget = ({ widget, games, players }) => {
                                                 </div>
                                                 <GamePlayers game={game} players={players} />
                                             </div>
-                                            {/* the status at the top; the icon buttons of the lists, green to continue, grey for the statistics, at the bottom */}
+                                            {/* finished games only (running ones wait in Up next and Running games): the way to the statistics */}
                                             <div className="timeline-side">
-                                                <GameStatusTag running={game.running} />
                                                 <div className="row-actions">
-                                                    {game.running
-                                                        ? <Button type="button" icon="pi pi-play" aria-label={t('Continue this game')} title={t('Continue playing')} onClick={() => navigate(playPath(game.type, game.id))} />
-                                                        : <Button type="button" icon="pi pi-chart-bar" severity="secondary" aria-label={t('Statistics of this game')} title={t('Show statistics')} onClick={() => navigate(`/stats/games/${game.type}/${game.id}`)} />
-                                                    }
+                                                    <Button type="button" icon="pi pi-chart-bar" severity="secondary" aria-label={t('Statistics of this game')} title={t('Show statistics')} onClick={() => navigate(`/stats/games/${game.type}/${game.id}`)} />
                                                 </div>
                                             </div>
                                         </li>

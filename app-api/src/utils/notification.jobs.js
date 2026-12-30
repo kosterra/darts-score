@@ -16,6 +16,7 @@ import { runLeagueJobs } from './leagues.js';
 import { runEveningJobs } from './evenings.js';
 import { clubNightsBetween } from '../rules/calendar.js';
 import { dayKeyIn, instantIn, zoneOf } from '../rules/zones.js';
+import { deleteAbandonedGames } from './abandoned.games.js';
 import { closePracticeWeeks, lastWeekGoals, nudgeOf, weekProgress } from './practice.goals.js';
 
 /**
@@ -453,6 +454,8 @@ export const runNotificationJobs = async (now = new Date()) => {
     for (const [name, job] of Object.entries({
         remindRunningGames, remindUnusedInvites, remindEndingGoals, remindErrorSpike, remindClubNights, remindPracticeGoals,
         sendDigests, closePracticeWeeksDue, sendWeeklySummaries, runTournamentJobs, runLeagueJobs, runEveningJobs,
+        // games left running for 30 days go (see abandoned.games.js)
+        deleteAbandonedGames: (at) => deleteAbandonedGames(GAMES, at),
     })) {
         try {
             await job(now);

@@ -1,5 +1,6 @@
 import logger from '../models/logger.model.js';
-import { RULES_GAMES } from '../utils/rules.kinds.js';
+import { RULES_GAMES, RULES_TRAININGS } from '../utils/rules.kinds.js';
+import { boardCondition } from '../utils/rules.stats.js';
 import db from '../models/db.model.js';
 import { knownInClub } from '../models/player.model.js';
 import { clubKpis, headToHead, clubRecords, gameLog } from '../utils/club.insights.js';
@@ -12,10 +13,14 @@ import { gamesOverview } from '../utils/games.overview.js';
 import { CLUB_BADGES, latestClubBadges } from '../utils/club.badges.js';
 import { clubRatingBoard } from '../utils/compare.js';
 import { zoneOf } from '../rules/zones.js';
+import { deletesAt, deletionSince } from '../utils/abandoned.games.js';
+import { podiumPlace, rankConditions, recentTrainings } from '../utils/recent.trainings.js';
+import { hiddenTrainingPlayers } from '../utils/training.privacy.js';
 
 const LEADERBOARD_SIZE = 5;
 const RECENT_GAMES = 20;
 const RUNNING_GAMES = 10;
+const RECENT_TRAININGS = 10;
 // A win rate only means something after a few games
 const MIN_GAMES_FOR_WIN_RATE = 5;
 
@@ -139,6 +144,36 @@ const summarizeGame = (type, game, levels = levelsOf(game)) => ({
 });
 
 /**
+ * The newest trainings of each kind in the club (of one player: playerId),
+ * twice as many as shown, so enough are left without the hidden players.
+ */
+const newestTrainings = async (clubId, playerId = null) => {
+    const newest = (model, fields, extra = {}) => model.find({ club: clubId, ...extra }, fields).sort({ createdAt: -1 }).limit(RECENT_TRAININGS * 2).lean();
+    const [atc, bots, rules] = await Promise.all([
+        newest(db.atc, 'player timeMs darts dartsPerTarget scoring mode createdAt', playerId ? { 'player.id': playerId } : {}),
+        newest(db.x01Training, 'players playerModels hasWinner createdAt', { hasWinner: true, ...(playerId && { players: playerId }) }),
+        newest(db.rulesTraining, 'kind player score settings darts result createdAt', playerId ? { 'player.id': playerId } : {}),
+    ]);
+    return { atc, bots, rules };
+};
+
+/**
+ * The latest trainings with their place on the club's podium (place: 1 to 3)
+ * among the trainings of the same kind and board, those of the players who
+ * keep their trainings to themselves left out here too.
+ */
+const withPodium = (entries, clubId, hidden) => Promise.all(entries.map(async (entry) => {
+    const rules = RULES_TRAININGS[entry.kind];
+    const conditions = rankConditions(entry, rules ? { boardCondition: boardCondition(entry.kind, entry.settings), higherIsBetter: rules.higherIsBetter } : {});
+    if (!conditions) return entry;
+    const model = entry.kind === 'atc' ? db.atc : db.rulesTraining;
+    const board = { club: clubId, ...conditions.board, ...(hidden.length && { 'player.id': { $nin: hidden.map(String) } }) };
+    const [total, better] = await Promise.all([model.countDocuments(board), model.countDocuments({ ...board, ...conditions.better })]);
+    const place = podiumPlace(total, better);
+    return place ? { ...entry, place } : entry;
+}));
+
+/**
  * Everything the club dashboard shows: facts about the club, leaderboards
  * over all finished games and the most recent games.
  */
@@ -147,11 +182,14 @@ export const getClubStats = async (req, res) => {
     const club = req.club;
     const filter = { club: club._id };
 
-    const [players, gamesByType, { board: ratingBoard }] = await Promise.all([
+    const [players, gamesByType, { board: ratingBoard }, { atc, bots, rules }, hidden] = await Promise.all([
         // former members too: their games still count in the club's leaderboards
         db.player.find(knownInClub(club._id), 'firstname lastname nickname profileImg guest activity').lean(),
         Promise.all(GAME_TYPES.map(async ({ type, model }) => ({ type, games: await model().find(filter).lean() }))),
         clubRatingBoard(club._id),
+        // the latest trainings, without those of players who keep theirs to themselves
+        newestTrainings(club._id),
+        hiddenTrainingPlayers(req),
     ]);
 
     const finishedByType = gamesByType.map(({ type, games }) => ({ type, games: games.filter(game => game.hasWinner) }));
@@ -164,6 +202,9 @@ export const getClubStats = async (req, res) => {
     const newestFirst = allGames.sort((a, b) => b.game.updatedAt - a.game.updatedAt);
     const recent = newestFirst.slice(0, RECENT_GAMES);
     const running = newestFirst.filter(({ game }) => game.gameIsRunning && !game.hasWinner);
+    // when a game left running goes on its own (see utils/abandoned.games.js)
+    const since = running.length ? await deletionSince() : null;
+    const latestTrainings = await withPodium(recentTrainings({ atc, bots, rules, hidden, limit: RECENT_TRAININGS }), club._id, hidden);
 
     res.json({
         club: {
@@ -205,7 +246,8 @@ export const getClubStats = async (req, res) => {
             rating: ratingBoard.slice(0, LEADERBOARD_SIZE),
         },
         recentGames: recent.map(({ type, game }) => summarizeGame(type, game)),
-        runningGames: running.slice(0, RUNNING_GAMES).map(({ type, game }) => summarizeGame(type, game)),
+        recentTrainings: latestTrainings,
+        runningGames: running.slice(0, RUNNING_GAMES).map(({ type, game }) => ({ ...summarizeGame(type, game), deletesAt: deletesAt(game, since) })),
         // key figures, who beats whom, records and when the club plays
         kpis: clubKpis({ finishedByType, allGames, members, zone: zoneOf(club) }),
         headToHead: headToHead(finishedByType, new Set(members.map(player => String(player._id)))),
@@ -267,6 +309,19 @@ export const getPlayerGames = async (req, res) => {
         games: latest.map(({ type, game }) => summarizeGame(type, game)),
         players: players.map(({ _id, ...player }) => ({ id: String(_id), ...player })),
     });
+};
+
+/**
+ * A player's latest trainings in the club, newest first, as the club's
+ * (recentTrainings): with their place on the club's podium. Nothing for
+ * someone else when the player keeps their trainings to themselves.
+ */
+export const getPlayerTrainings = async (req, res) => {
+    logger.debug('player trainings called');
+    const playerId = String(req.params.id);
+    const [{ atc, bots, rules }, hidden] = await Promise.all([newestTrainings(req.club._id, playerId), hiddenTrainingPlayers(req)]);
+    const trainings = recentTrainings({ atc, bots, rules, hidden, limit: RECENT_TRAININGS });
+    res.json({ trainings: await withPodium(trainings, req.club._id, hidden) });
 };
 
 /**

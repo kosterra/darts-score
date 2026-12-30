@@ -6,7 +6,7 @@ import { getX01Stats } from '../controllers/x01.stats.controller.js';
 import { getPlayersX01Stats } from '../controllers/players.x01.stats.controller.js';
 import { getHeadToHead } from '../controllers/head.to.head.controller.js';
 import { getDuel, getOpponents, getRivals, getSideBySide } from '../controllers/compare.controller.js';
-import { getClubStats, getGamesOverview, getPlayerGames, getPlayerLevels, getPlayersForm } from '../controllers/club.stats.controller.js';
+import { getClubStats, getGamesOverview, getPlayerGames, getPlayerTrainings, getPlayerLevels, getPlayersForm } from '../controllers/club.stats.controller.js';
 import { getClubBadges, getClubOwnBadges, getClubShame, getPlayerBadges, getGameBadges } from '../controllers/badge.controller.js';
 import { playersKnownInClub } from '../controllers/game.controller.js';
 import db from '../models/db.model.js';
@@ -61,6 +61,8 @@ export default (app) => {
     // Retrieve stats for a player
     router.get('/player/:id', playerInClub, getPlayerStats);
     router.get('/player/:id/games', playerInClub, getPlayerGames);
+    // a player's latest trainings (none for others while they keep them to themselves)
+    router.get('/player/:id/trainings', playerInClub, getPlayerTrainings);
     // the club rating of a player over time, for the chart on their page
     router.get('/player/:id/rating', playerInClub, getPlayerRating);
     // "Your year in darts": a look back at a year (?year)

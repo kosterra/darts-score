@@ -68,3 +68,24 @@
     text-decoration: underline;
     cursor: pointer;
 }
+
+// the way up above a page (UpLink): back to the page it was opened from, named after it ("‹ Anna"), else
+// to its parent ("‹ Players"). Small to look at, but 40px tall to tap: the extra height reaches into the
+// space above it, so it sits where it did. Only as wide as its words, also in a column of flex items.
+.up-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.2rem;
+    min-height: 2.5rem;
+    margin: -0.6rem 0 calc(#{$space-3} - 0.6rem);
+    padding-inline-end: $space-2;
+    color: var(--text-subtle);
+    font-size: $text-sm;
+    font-weight: $weight-semibold;
+    text-decoration: none;
+
+    i { font-size: 0.8rem; }
+
+    &:hover { color: var(--text-default); }
+}

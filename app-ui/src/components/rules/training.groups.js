@@ -1,0 +1,79 @@
+import { trainingOf } from '../../rules/trainings';
+import { formatTrainingTime } from '../../utils/training.time';
+import { relativeDay } from '../../utils/relative.time';
+import { t, tn } from '../../utils/i18n';
+
+/**
+ * The trainings by what they train, in this order on All trainings. A
+ * training that is in no group (a new one) goes into the last one.
+ */
+export const TRAINING_GROUPS = () => [
+    { id: 'doubles', title: t('Doubles'), kinds: ['bobs27', 'doublesaround'] },
+    { id: 'checkout', title: t('Checkout'), kinds: ['checkout121', 'randomcheckouts', 'catch40', 'ladder'] },
+    { id: 'scoring', title: t('Scoring'), kinds: ['scoring', 'trebles'] },
+    { id: 'accuracy', title: t('Accuracy'), kinds: ['singles', 'bulls', 'atc'] },
+    { id: 'match', title: t('Match practice'), kinds: ['x01', 'shortleg'] },
+];
+
+// the cards ({ id, … }) in their groups, each group in its own order; groups without a card left out
+export const groupTrainings = (cards) => {
+    const groups = TRAINING_GROUPS();
+    const known = new Set(groups.flatMap(group => group.kinds));
+    const byId = new Map(cards.map(card => [card.id, card]));
+    const grouped = groups.map(group => ({ ...group, cards: group.kinds.map(kind => byId.get(kind)).filter(Boolean) }));
+    const rest = cards.filter(card => !known.has(card.id));
+    grouped.at(-1).cards.push(...rest);
+    return grouped.filter(group => group.cards.length);
+};
+
+const average = (value) => (value == null ? null : `${value.toFixed(1)} ${t('avg')}`);
+
+/**
+ * What the player did in a training, from trainingSummary of their
+ * statistics: { count, last, best, lastAt } with the results as words
+ * ("1:38.42", "34 darts", "52.3 avg", "1437 points"), count 0 when never.
+ * Around the Clock: the latest attempt and the best of the same scoring
+ * (time or darts); X01 against the bot: the averages of the finished games;
+ * the others: those of the settings played most.
+ */
+export const trainingResult = (id, summary) => {
+    if (!summary) return null;
+    if (id === 'atc') {
+        const { count = 0, last = null, fastest = null, fewestDarts = null, lastAt = null } = summary.atc ?? {};
+        const darts = (value) => (value == null ? null : tn(value, '{{count}} dart', '{{count}} darts'));
+        const byTime = last ? last.timeMs != null : Boolean(fastest);
+        return {
+            count,
+            last: last ? (byTime ? formatTrainingTime(last.timeMs) : darts(last.darts)) : null,
+            best: byTime ? (fastest ? formatTrainingTime(fastest.timeMs) : null) : darts(fewestDarts?.darts),
+            lastAt,
+        };
+    }
+    if (id === 'x01') {
+        const { finished = 0, recent = [], bestAverage = null, lastAt = null } = summary.bot ?? {};
+        return { count: finished, last: average(recent.at(-1)), best: average(bestAverage), lastAt };
+    }
+    const definition = trainingOf(id);
+    const entry = summary.rules?.[id];
+    if (!definition || !entry?.count) return { count: 0, last: null, best: null, lastAt: null };
+    const last = entry.latest?.at(-1);
+    return {
+        count: entry.count,
+        last: last == null ? null : definition.format(last),
+        best: entry.best == null ? null : definition.format(entry.best),
+        lastAt: entry.lastAt ?? null,
+    };
+};
+
+// the two lines of a card: "last 85 · best 210" and "trained 9 times · yesterday" ([] while unknown)
+export const resultLines = (result, now = Date.now()) => {
+    if (!result) return [];
+    if (!result.count) return [t('Not trained yet')];
+    const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
+    return [
+        result.last != null && result.best != null && result.last !== result.best
+            ? t('last {{last}} · best {{best}}', { last: result.last, best: result.best })
+            : result.best != null ? t('best {{best}}', { best: result.best }) : null,
+        [tn(result.count, 'trained {{count}} time', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · '),
+    ].filter(Boolean);
+};

@@ -17,6 +17,11 @@ import UpNextWidget from './widgets/up.next.widget';
 import FavouritesWidget from './widgets/favourites.widget';
 import PracticeGoalsWidget from './widgets/practice.goals.widget';
 import ErrorBoundary from '../elements/error.boundary';
+import { finishedGames } from './finished.games';
+import RecentTrainingsWidget from './widgets/recent.trainings.widget';
+import { MyGamesWidget, MyTrainingsWidget } from './widgets/my.recent.widgets';
+import { MyFormWidget, MyHeadToHeadWidget, MyRatingWidget } from './widgets/my.stats.widgets';
+import { MyAverageWidget, MyBadgesWidget, MyDoublesWidget, MyX01Widget } from './widgets/my.figures.widgets';
 import { t } from '../../utils/i18n';
 
 /**
@@ -44,7 +49,17 @@ const WidgetContent = ({ widget, stats, players, shownIds }) => {
         case 'training': return <TrainingWidget widget={widget} />;
         case 'coach': return <CoachWidget widget={widget} />;
         case 'practiceGoals': return <PracticeGoalsWidget widget={widget} />;
-        case 'timeline': return <TimelineWidget widget={widget} games={stats.recentGames} players={players} />;
+        case 'timeline': return <TimelineWidget widget={widget} games={finishedGames(stats)} players={players} />;
+        case 'recentTrainings': return <RecentTrainingsWidget widget={widget} trainings={stats.recentTrainings ?? []} players={players} />;
+        case 'myGames': return <MyGamesWidget widget={widget} />;
+        case 'myTrainings': return <MyTrainingsWidget widget={widget} />;
+        case 'myHeadToHead': return <MyHeadToHeadWidget widget={widget} />;
+        case 'myRating': return <MyRatingWidget widget={widget} />;
+        case 'myForm': return <MyFormWidget widget={widget} />;
+        case 'myX01': return <MyX01Widget widget={widget} />;
+        case 'myBadges': return <MyBadgesWidget widget={widget} />;
+        case 'myAverage': return <MyAverageWidget widget={widget} />;
+        case 'myDoubles': return <MyDoublesWidget widget={widget} />;
         case 'leaderboard': return <LeaderboardWidget widget={widget} entries={stats.leaderboards[widget.board]} players={players} />;
         default: return null;
     }

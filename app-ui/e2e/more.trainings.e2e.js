@@ -23,14 +23,20 @@ const start = async (page, kind) => {
 };
 const tap = (page, name) => page.locator('.rules-hitmiss').getByRole('button', { name, exact: true }).click();
 
-test('all trainings to choose from: X01 against the bot and Around the Clock first, then the others', async ({ page }) => {
+test('all trainings by what they train, each with your last and best, how often and when', async ({ page }) => {
     await page.goto('/training/more');
-    const cards = page.locator('.rules-card');
     await expect(page.getByText('All trainings', { exact: true })).toBeVisible();
-    await expect(cards.nth(0)).toContainText('X01 against the bot');
-    await expect(cards.nth(1)).toContainText('Around the Clock');
-    await expect(cards.filter({ hasText: 'Singles practice' })).toHaveCount(1);
-    await cards.nth(1).click();
+    await expect(page.locator('section > h2.stats-section-title')).toHaveText(['Doubles', 'Checkout', 'Scoring', 'Accuracy', 'Match practice']);
+    const card = (title) => page.locator('.rules-card').filter({ hasText: title });
+    // the last differs from the best: both; the same: the best alone; never: Not trained yet
+    await expect(card('121 Checkout')).toContainText('last 4 · best 7');
+    await expect(card('121 Checkout')).toContainText('trained 9 times · 2 days ago');
+    await expect(card('Bob\'s 27')).toContainText(/best 1,?437 points/);
+    await expect(card('Catch 40')).toContainText('Not trained yet');
+    await expect(card('X01 against the bot')).toContainText('best 58.2 avg');
+    await expect(card('X01 against the bot')).toContainText('trained 5 times · yesterday');
+    await page.screenshot({ path: `test-results/all-trainings-${test.info().project.name}.png`, fullPage: true });
+    await card('Around the Clock').click();
     await expect(page).toHaveURL(/\/training\/atc$/);
 });
 
@@ -56,6 +62,61 @@ test('Treble practice: Treble, Single, Double and Miss count at once, the treble
     await expect(tiles).toContainText('4 / 30Darts');
     // the darts of the visit by the names of the buttons
     await expect(page.locator('.rules-visit-dart').first()).toContainText('Miss');
+});
+
+test('a training not finished last time says so when it comes back, and a new one starts from the setup', async ({ page }) => {
+    await start(page, 'trebles');
+    // a fresh training says nothing
+    await expect(page.locator('.rules-resumed')).toHaveCount(0);
+    await tap(page, 'Treble');
+    // the page opened again later: the training is back, and says when it was started
+    await page.goto('/training/more');
+    await page.goto('/training/trebles');
+    const note = page.locator('.rules-resumed');
+    await expect(note).toContainText('You are going on with the training you started');
+    await expect(page.locator('.rules-hero-figures')).toContainText('1 / 30Darts');
+    // a new one: asked first, as a dart was thrown, then the setup
+    await note.getByRole('button', { name: 'Start a new one' }).click();
+    await page.locator('.p-confirm-dialog').getByRole('button', { name: 'Stop' }).click();
+    await expect(page.getByRole('button', { name: 'Start training' })).toBeVisible();
+    // going on with it instead: the note goes with the next dart
+    await page.getByRole('button', { name: 'Start training' }).click();
+    await tap(page, 'Miss');
+    await page.reload();
+    await expect(note).toBeVisible();
+    await tap(page, 'Treble');
+    await expect(note).toHaveCount(0);
+});
+
+test('a training not finished waits under Up next, with the days until it goes on its own', async ({ page }) => {
+    // one from long ago, kept on this device before the rule came in: it gets its 10 days
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        localStorage.removeItem('darts-score.autoDeleteSince');
+        localStorage.setItem('oche.rulesTraining.randomcheckouts', JSON.stringify({ player: { id: 'p1', nickname: 'Anna' }, settings: { attempts: 10 }, darts: ['T20', 'S10'], startedAt: new Date(Date.now() - 53 * 864e5).toISOString() }));
+    });
+    await start(page, 'trebles');
+    await tap(page, 'Treble');
+    await page.goto('/');
+    const upNext = page.locator('.p-panel').filter({ has: page.getByText('Up next', { exact: true }) });
+    const trebles = upNext.locator('.up-next').filter({ hasText: 'Treble practice, not finished' });
+    await expect(trebles).toContainText('Deleted automatically in 30 days');
+    const checkouts = upNext.locator('.up-next').filter({ hasText: 'Random checkouts, not finished' });
+    await expect(checkouts).toContainText('Training · started 53 days ago');
+    await expect(checkouts).toContainText('Deleted automatically in 10 days');
+    await page.screenshot({ path: `test-results/up-next-trainings-${test.info().project.name}.png`, fullPage: true });
+    // a game left running says it too (the API's deletesAt)
+    await expect(upNext.locator('.up-next').filter({ hasText: 'Cricket against Ben' })).toContainText('Deleted automatically in 10 days');
+    // the old one deleted, asked first
+    await checkouts.getByRole('button', { name: 'Delete the training' }).click();
+    await page.locator('.p-confirm-dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(checkouts).toHaveCount(0);
+    await expect(trebles).toBeVisible();
+    // Go on: back in the training, which says when it goes
+    await trebles.getByRole('button', { name: 'Go on' }).click();
+    await expect(page.locator('.rules-resumed')).toContainText('Deleted automatically in 30 days.');
+    await expect(page.locator('.rules-hero-figures')).toContainText('1 / 30Darts');
 });
 
 test('Singles practice: Single, Treble, Double and Miss count at once, the singles on the tiles', async ({ page }) => {

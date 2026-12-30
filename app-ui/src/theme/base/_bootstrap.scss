@@ -123,6 +123,45 @@ $utilities: map-merge(
 
 @import "bootstrap/scss/utilities/api";
 
+// a page on a phone: a 16px gutter (the style guide) instead of p-4's 24px, so the panels get the room;
+// here in Bootstrap's layer, where p-4's !important can be outdone
+@media (max-width: 575.98px) {
+  .container-fluid.p-4,
+  .hero-header.p-4 { padding: 1rem !important; }
+
+  // the facts of a header (a player, the club, a year, a tournament) in two columns, so a label
+  // starts where the one above it does, whatever the length of the values
+  .hero-facts.d-flex {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem !important;
+  }
+
+  // a player's header: only the name beside the picture; the level and its links from under the
+  // picture across the whole width, close together; the facts, the shirt and the darts, the badges
+  // and the filters each with more room above; the latest badges and the Hall of Shame side by side
+  .player-hero.gap-4 { row-gap: 0.5rem !important; column-gap: 1rem !important; }
+  .player-hero-name.d-flex { display: contents !important; }
+  .player-hero-name > div:first-child { flex: 1 1 0; min-width: 0; align-self: center; }
+  .player-hero-name > .player-level,
+  .player-hero-name > a { flex: 1 1 100%; }
+  .player-hero-name > a { margin-right: auto; }
+  .player-hero > .hero-facts.m-0,
+  .player-hero > .player-hero-shirt,
+  .player-hero > .player-hero-dart,
+  .player-hero > .player-hero-badges,
+  .player-hero > .w-100:last-child { margin-top: 1rem !important; }
+  // the club's header in the same way: its name, public or private and the description beside the
+  // logo, the facts and the club's year under both across the whole width
+  .club-header-main.gap-4 { row-gap: 1rem !important; column-gap: 1rem !important; flex-wrap: wrap !important; }
+  .club-header-info.d-flex { display: contents !important; }
+  .club-header-name { flex: 1 1 0; min-width: 0; align-self: center; gap: 0.5rem !important; }
+  .club-header-name h1.fs-2 { font-size: 1.5rem !important; }
+  .club-header-info > .hero-facts { flex: 1 1 100%; }
+
+  .player-hero-badges.flex-column { flex: 1 1 100%; flex-direction: row !important; flex-wrap: wrap; column-gap: 2rem !important; }
+}
+
 
 // Semantic colour roles (see "Semantic roles" in the theme variables)
 .text-default { color: $textDefaultColor !important; }

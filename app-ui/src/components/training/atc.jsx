@@ -360,6 +360,7 @@ const ATC = () => {
                     onUndo={roundState.undo}
                     onStop={cancelRound}
                     standing={standing}
+                    resumed={roundState.resumed}
                 />
                 {celebration && <Celebration {...celebration} onClose={() => setCelebration(null)} />}
                 <ClockMoment moment={clockMoment} onDone={endClockMoment} mode={active.mode} />

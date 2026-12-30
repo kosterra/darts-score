@@ -13,6 +13,7 @@ import PlayerService from '../../services/player.service';
 import { useAuth } from '../../utils/auth.context';
 import { formatDate } from '../../utils/dates';
 import { t, tn } from '../../utils/i18n';
+import UpLink from '../elements/up.link';
 import { EVERY_DAYS, MAX_LEAGUE_PLAYERS, MEETINGS, leagueSetupError, matchdayCount, matchdayDates } from '../../rules/leagues';
 import { rulesError } from '../../rules/tournaments';
 import { RoundRules } from '../tournaments/tournament.editor';
@@ -98,6 +99,9 @@ const LeagueEditor = () => {
 
     return (
         <div className="container-fluid p-4">
+            <div className="page-narrow">
+                {stored ? <UpLink to={`/leagues/${stored.id}`} label={stored.name} /> : <UpLink to="/leagues" label={t('Leagues')} />}
+            </div>
             <Panel header={stored ? t('Change the league') : t('New league')} className="page-narrow">
                 <div className="d-flex flex-column gap-3">
                     <div className="row g-3">

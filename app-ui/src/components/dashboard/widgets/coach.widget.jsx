@@ -1,20 +1,11 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
 
-import RulesService from '../../../services/rules.service';
-import StatsService from '../../../services/stats.service';
-import { useAuth } from '../../../utils/auth.context';
-import { useMyPlayers, playerInClub } from '../../../utils/use.my.players';
 import { Lines } from '../../elements/skeletons';
-import CoachAdvice from '../../coach/coach.advice';
-import { AIM_KINDS, DOUBLE_KINDS, coachOf } from '../../coach/coach';
-import { tipOf } from '../../coach/coach.tips';
+import CoachTalk from '../../coach/coach.talk';
+import { useCoach } from '../../coach/use.coach';
 import { t } from '../../../utils/i18n';
-
-// the newest trainings of each kind the coach looks at
-const PER_KIND = 20;
 
 /**
  * "Your coach" on the dashboard: the one thing to work on now, from the
@@ -25,26 +16,7 @@ const PER_KIND = 20;
  */
 const CoachWidget = ({ widget }) => {
     const navigate = useNavigate();
-    const { activeClub, isGlobalAdmin } = useAuth();
-    const player = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
-    const [coach, setCoach] = useState(null);
-
-    useEffect(() => {
-        if (!player?.id) return undefined;
-        let current = true;
-        const trainings = (kind) => RulesService.loadTrainings(kind, null, { player: player.id, limit: PER_KIND }).catch(() => []);
-        Promise.all([
-            Promise.all(AIM_KINDS.map(trainings)),
-            Promise.all(DOUBLE_KINDS.map(trainings)),
-            StatsService.loadPlayerStats(player.id).catch(() => null),
-        ]).then(([aim, doubles, stats]) => {
-            if (!current) return;
-            // newest first across the kinds
-            const newest = (lists) => lists.flat().filter(Boolean).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-            setCoach(coachOf({ aim: newest(aim), doubles: newest(doubles), bot: stats?.trainingSummary?.bot ?? null }));
-        });
-        return () => { current = false; };
-    }, [player?.id]);
+    const { player, coach } = useCoach();
 
     if (!player) return null;
 
@@ -58,18 +30,7 @@ const CoachWidget = ({ widget }) => {
                 </>
             );
         }
-        return (
-            <>
-                <CoachAdvice finding={coach.focus} progress={coach.progress} compact />
-                {coach.others.length > 0 &&
-                    <div className="coach-others">
-                        <p className="coach-advice-label">{t('Also noticed')}</p>
-                        <ul>
-                            {coach.others.map(finding => <li key={`${finding.id}-${finding.params?.kind ?? ''}-${finding.params?.number ?? ''}`}>{tipOf(finding).title}</li>)}
-                        </ul>
-                    </div>}
-            </>
-        );
+        return <CoachTalk finding={coach.focus} progress={coach.progress} others={coach.others} compact />;
     };
 
     return (

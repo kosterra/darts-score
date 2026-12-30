@@ -251,6 +251,9 @@ export const WAYS_OUT = ['all', 'turn', 'off'];
 const MAX_SETUP_CLUBS = 10;
 const isId = (value) => typeof value === 'string' && /^[A-Za-z0-9._-]{1,60}$/.test(value);
 const plain = (value) => value && typeof value === 'object' && !Array.isArray(value);
+// a dashboard section's title: one line of at most 40 characters ('' for none)
+// eslint-disable-next-line no-control-regex
+const sectionTitle = (value) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '');
 
 // the looks of the app (see utils/appearance.js)
 export const THEMES = ['dark', 'light', 'auto', 'black', 'contrast'];
@@ -284,9 +287,12 @@ export const normalizeGamePreferences = (raw = {}) => {
         }
     }
     const training = plain(raw?.training) ? raw.training : {};
-    // the personal dashboard as arranged: [{ id, size }], null for the usual one
+    // the personal dashboard as arranged: [{ id, size }] (a section with its title), null for the usual one
     const dashboard = Array.isArray(raw?.dashboard)
-        ? raw.dashboard.filter(item => plain(item) && isId(item.id) && ['S', 'M', 'L', 'F'].includes(item.size)).slice(0, 40).map(({ id, size }) => ({ id, size }))
+        ? raw.dashboard.filter(item => plain(item) && isId(item.id) && ['S', 'M', 'L', 'F'].includes(item.size)).slice(0, 40).map(({ id, size, title }) => {
+            const heading = /^section[A-Za-z0-9]{1,33}$/.test(id) ? sectionTitle(title) : '';
+            return heading ? { id, size, title: heading } : { id, size };
+        })
         : null;
     return {
         waysOut: WAYS_OUT.includes(raw?.waysOut) ? raw.waysOut : 'all',

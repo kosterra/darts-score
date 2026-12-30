@@ -70,7 +70,7 @@ describe('setting the goals', () => {
     it('starts without any, for the week from Monday', async () => {
         const res = await as(state.ann).get('/api/goals');
         expect(res.status).toBe(200);
-        expect(res.body).toMatchObject({ goals: [], streak: 0, maxGoals: 3 });
+        expect(res.body).toMatchObject({ goals: [], streak: 0, maxGoals: 5 });
         // Monday at midnight in Zurich (Sunday evening in UTC), whatever the server's time zone
         expect(partsIn(res.body.week.from).weekday).toBe(1);
         expect(timeIn(res.body.week.from)).toBe('00:00');
@@ -91,9 +91,9 @@ describe('setting the goals', () => {
         expect((await db.user.findById(state.annId, 'practiceGoals').lean()).practiceGoals).toHaveLength(2);
     });
 
-    it('refuses a fourth goal, an unknown kind, a missing training and a number out of range', async () => {
-        const four = await as(state.ann).put('/api/goals', { goals: Array.from({ length: 4 }, () => ({ kind: 'games', target: 1 })) });
-        expect(four.status).toBe(422);
+    it('refuses a sixth goal, an unknown kind, a missing training and a number out of range', async () => {
+        const six = await as(state.ann).put('/api/goals', { goals: Array.from({ length: 6 }, () => ({ kind: 'games', target: 1 })) });
+        expect(six.status).toBe(422);
         expect((await as(state.ann).put('/api/goals', { goals: [{ kind: 'darts', target: 100 }] })).status).toBe(422);
         const noTraining = await as(state.ann).put('/api/goals', { goals: [{ kind: 'trainingScore', target: 100 }] });
         expect(noTraining.status).toBe(422);
@@ -169,5 +169,17 @@ describe('the past weeks', () => {
         expect(overview.streak).toBe(2);
         expect(overview.recent.slice(-2).map(entry => entry.state)).toEqual(['reached', 'reached']);
         expect((await as(state.ann).get('/api/goals/history?weeks=99')).status).toBe(422);
+    });
+});
+
+describe('the goals of a club', () => {
+    it('takes up to five, set by a club admin, and refuses a sixth', async () => {
+        const goals = (count) => Array.from({ length: count }, (_, index) => ({ metric: 'games', target: index + 1 }));
+        const five = await as(state.ben, state.club).put(`/api/clubs/${state.club}/goals`, { goals: goals(5) });
+        expect(five.status).toBe(200);
+        expect(five.body).toHaveLength(5);
+        const six = await as(state.ben, state.club).put(`/api/clubs/${state.club}/goals`, { goals: goals(6) });
+        expect(six.status).toBe(422);
+        expect(six.body.errors).toEqual(['A club has at most five goals.']);
     });
 });

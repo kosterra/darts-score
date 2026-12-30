@@ -3,9 +3,8 @@ import { Panel } from 'primereact/panel';
 
 import DartBoard from '../games/common/dartboard';
 import RulesService from '../../services/rules.service';
-import CoachAdvice from './coach.advice';
+import CoachTalk from './coach.talk';
 import { aimFiguresOf, aimFindings, isDirected, progressOf } from './coach';
-import { tipOf } from './coach.tips';
 import { t } from '../../utils/i18n';
 
 // how many earlier trainings the coach compares with
@@ -77,14 +76,7 @@ const CoachCard = ({ kind, training, playerId }) => {
                         <span className="visually-hidden">{t('Where the misses went: {{sides}}', { sides: SIDES().map(([side, label]) => `${label} ${figures.sides[side]}`).join(', ') })}</span>
                     </div>}
                 <div className="coach-card-advice">
-                    <CoachAdvice finding={focus} progress={progress} />
-                    {others.length > 0 &&
-                        <div className="coach-others">
-                            <p className="coach-advice-label">{t('Also noticed')}</p>
-                            <ul>
-                                {others.map(finding => <li key={finding.id}><strong>{tipOf(finding).title}</strong>{' · '}{tipOf(finding).finding}</li>)}
-                            </ul>
-                        </div>}
+                    <CoachTalk finding={focus} progress={progress} others={others} />
                 </div>
             </div>
         </Panel>

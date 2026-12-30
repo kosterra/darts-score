@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { groupTrainings, resultLines, trainingResult } from './training.groups';
+
+const now = new Date('2026-12-29T12:00:00Z').getTime();
+const daysAgo = (days) => new Date(now - days * 864e5).toISOString();
+
+describe('All trainings', () => {
+    it('groups the trainings by what they train, a new one in the last group', () => {
+        const groups = groupTrainings(['atc', 'x01', 'bobs27', 'scoring', 'newone', 'checkout121'].map(id => ({ id })));
+        expect(groups.map(group => [group.id, group.cards.map(card => card.id)])).toEqual([
+            ['doubles', ['bobs27']], ['checkout', ['checkout121']], ['scoring', ['scoring']], ['accuracy', ['atc']], ['match', ['x01', 'newone']],
+        ]);
+    });
+
+    it('says your last and best, how often and when, or that you never trained it', () => {
+        const summary = {
+            atc: { count: 3, fastest: { timeMs: 9000 }, fewestDarts: { darts: 30 }, last: { darts: 34, mode: 'All' }, lastAt: daysAgo(0) },
+            bot: { finished: 2, recent: [40, 52.34], bestAverage: 52.3, lastAt: daysAgo(1) },
+            rules: { checkout121: { count: 9, best: 7, latest: [5, 4], lastAt: daysAgo(3) } },
+        };
+        expect(resultLines(trainingResult('checkout121', summary), now)).toEqual(['last 4 · best 7', 'trained 9 times · 3 days ago']);
+        // Around the Clock: the best of the same scoring as the latest attempt (darts here)
+        expect(resultLines(trainingResult('atc', summary), now)).toEqual(['last 34 darts · best 30 darts', 'trained 3 times · today']);
+        expect(resultLines(trainingResult('x01', summary), now)[0]).toBe('best 52.3 avg');
+        expect(resultLines(trainingResult('bobs27', summary), now)).toEqual(['Not trained yet']);
+        // nothing while the statistics load, or for someone without a player
+        expect(resultLines(trainingResult('bobs27', null), now)).toEqual([]);
+    });
+});

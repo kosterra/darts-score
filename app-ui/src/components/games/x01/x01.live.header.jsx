@@ -25,6 +25,7 @@ import { houseRuleLines } from '../../../utils/club.rules.labels';
 import BotFace from '../../training/bot.face';
 import useBotMood from '../../../utils/use.bot.mood';
 import { t } from '../../../utils/i18n';
+import usePlaying from '../../../utils/use.playing';
 
 // "3 games" in the language of the app (the word in English, as the key of its texts)
 const plural = (count, word) => t(count === 1 ? `{{count}} ${word}` : `{{count}} ${word}s`, { count });
@@ -55,6 +56,8 @@ const WonCount = ({ label, won, mode, count }) => {
  * the key figures are in a panel below, so the board stays in view.
  */
 const X01LiveHeader = () => {
+    // while it is played the tab bar of a phone steps aside
+    usePlaying();
     const { game, players, checkoutProfiles = {}, getCurrentThrowScore, checkIfScoreIsBusted, training, quick } = useContext(X01Context);
     // the shame badges each player holds in the club, shown small next to the tags:
     // only those an X01 game is about (got or washed off in it)

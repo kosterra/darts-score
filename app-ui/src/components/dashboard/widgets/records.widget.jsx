@@ -31,18 +31,21 @@ const RecordsWidget = ({ widget, records, players }) => {
                     return (
                         <div key={key} className="record-card">
                             <span className="record-icon" aria-hidden="true"><Icon /></span>
-                            <div className="d-flex flex-column min-w-0">
+                            <div className="d-flex flex-column min-w-0 flex-grow-1">
                                 <span className="text-faint fs-8">{label}</span>
                                 <span className="record-value">{format(record.value)}</span>
-                                <span className="d-flex align-items-center gap-2 mt-1 min-w-0">
+                                {/* who set it, with the date on a line of its own under the name */}
+                                <span className="record-holder">
                                     <Avatar
                                         label={resolvePlayerInitials(player?.firstname, player?.lastname)}
                                         image={resolvePlayerImg(player?.profileImg)}
                                         shape="circle"
                                         className="avatar-xs bg-surface-high flex-shrink-0"
                                     />
-                                    <Link to={`/players/${record.player}`} className="text-default fs-8 fw-semibold text-truncate">{player?.nickname ?? t('Unknown')}</Link>
-                                    <Link to={`/stats/games/x01/${record.gameId}`} className="text-faint fs-9 text-nowrap">{formatDate(record.date)}</Link>
+                                    <span className="d-flex flex-column min-w-0">
+                                        <Link to={`/players/${record.player}`} className="text-default fs-8 fw-semibold text-truncate">{player?.nickname ?? t('Unknown')}</Link>
+                                        <Link to={`/stats/games/x01/${record.gameId}`} className="text-faint fs-9 text-nowrap">{formatDate(record.date)}</Link>
+                                    </span>
                                 </span>
                             </div>
                         </div>

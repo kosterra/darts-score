@@ -16,7 +16,7 @@ const current = () => {
 const overview = () => {
     const now = current();
     const { streak, recent } = streakOf(past, now);
-    return { goals: now.goals, week: { from: now.week.from, until: now.week.until, key: now.week.key }, streak, recent, maxGoals: 3 };
+    return { goals: now.goals, week: { from: now.week.from, until: now.week.until, key: now.week.key }, streak, recent, maxGoals: 5 };
 };
 
 /**
@@ -55,7 +55,7 @@ export const goalsAfterTraining = (training) => {
 export const goalsMock = (req, res, path, json, send, { url }) => {
     if (path === '/api/goals' && req.method === 'PUT') {
         const list = json.goals ?? [];
-        if (!Array.isArray(list) || list.length > 3) return send(res, 422, { errors: ['You can set at most three goals.'] });
+        if (!Array.isArray(list) || list.length > 5) return send(res, 422, { errors: ['You can set at most five goals.'] });
         const problem = list.map(goalError).find(Boolean);
         if (problem) return send(res, 422, { errors: [problem] });
         goals = normalizeGoals(list, goals, () => `goal${++seq}`);

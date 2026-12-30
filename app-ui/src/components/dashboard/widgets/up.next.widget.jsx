@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Panel } from 'primereact/panel';
+import { ConfirmDialog } from 'primereact/confirmdialog';
 
 import TournamentService from '../../../services/tournament.service';
 import DeletionRequestService from '../../../services/deletion.request.service';
@@ -17,13 +18,17 @@ import { playPath } from '../../../utils/game.paths';
 import { gameTitle } from '../../admin/kind.titles';
 import { roundName } from '../../tournaments/tournament.words';
 import { formatDateTime } from '../../../utils/dates';
+import { relativeTime } from '../../../utils/relative.time';
+import { deletedIn, forgetTraining, unfinishedTrainings } from '../../../utils/unfinished.trainings';
+import { trainingOf } from '../../../rules/trainings';
 import { t, tn } from '../../../utils/i18n';
 
 /**
  * What waits for the player: their match called to a board (first, across
  * their clubs), tonight's club night (whether they come, right
  * here, and the way to the club evening), a tournament to enter or a match
- * of theirs to play, their games left running, deletion requests waiting for
+ * of theirs to play, their games left running and the trainings they did not finish on this device
+ * (each with when it goes on its own), deletion requests waiting for
  * their answer; for the club's admins also new requests to join and what fair
  * play found. Nothing waiting: a short word saying so.
  * runningGames and players: from the club's statistics.
@@ -31,12 +36,16 @@ import { t, tn } from '../../../utils/i18n';
 const UpNextWidget = ({ widget, runningGames = [], players }) => {
     const navigate = useNavigate();
     const { activeClub, isClubAdmin } = useAuth();
-    const myPlayer = playerInClub(useMyPlayers(), activeClub?.id);
+    const myPlayers = useMyPlayers();
+    const myPlayer = playerInClub(myPlayers, activeClub?.id);
     const me = myPlayer?.id ?? null;
     const [tournaments, setTournaments] = useState([]);
     const [requests, setRequests] = useState([]);
     const [fairPlay, setFairPlay] = useState(null);
     const [busy, setBusy] = useState('');
+    // an unfinished training to delete, asked first; kept: the list again after one went
+    const [dropping, setDropping] = useState(null);
+    const [, setKept] = useState(0);
     const [tonight, setTonight] = useState(null);
     // today on the club's clock: its club night
     const today = dayKeyIn(new Date(), zoneOf(activeClub));
@@ -159,8 +168,26 @@ const UpNextWidget = ({ widget, runningGames = [], players }) => {
         items.push({
             key: `g-${game.id}`, icon: 'pi-play-circle',
             title: others.length ? t('{{game}} against {{names}}', { game: gameTitle(game.type), names: others.map(nameOf).join(', ') }) : gameTitle(game.type),
-            detail: t('Still running · started {{date}}', { date: formatDateTime(game.playedAt) }),
+            detail: t('Still running · started {{when}}', { when: relativeTime(game.playedAt) }),
+            deletes: game.deletesAt ? deletedIn(game.deletesAt) : null,
             actions: <Button type="button" icon="pi pi-play" label={t('Go on')} size="small" onClick={() => navigate(playPath(game.type, game.id))} />,
+        });
+    }
+    // the trainings started on this device and not finished, of the user's own players
+    const mine = new Set((myPlayers ?? []).map(player => String(player.id)));
+    for (const training of unfinishedTrainings().filter(entry => entry.playerIds.some(id => mine.has(String(id))))) {
+        const title = training.kind === 'atc' ? t('Around the Clock') : (trainingOf(training.kind)?.title ?? training.kind);
+        items.push({
+            key: `u-${training.key}`, icon: 'pi-history',
+            title: t('{{training}}, not finished', { training: title }),
+            detail: training.startedAt ? t('Training · started {{when}}', { when: relativeTime(training.startedAt) }) : t('Training'),
+            deletes: deletedIn(training.deletesAt),
+            actions: (
+                <>
+                    <Button type="button" icon="pi pi-play" label={t('Go on')} size="small" onClick={() => navigate(`/training/${training.kind}`)} />
+                    <Button type="button" icon="pi pi-trash" size="small" severity="danger" text aria-label={t('Delete the training')} tooltip={t('Delete the training')} tooltipOptions={{ position: 'top' }} onClick={() => setDropping({ key: training.key, title })} />
+                </>
+            ),
         });
     }
     for (const request of requests.filter(entry => me && entry.players?.some(player => player.player === me && !player.answer))) {
@@ -198,11 +225,25 @@ const UpNextWidget = ({ widget, runningGames = [], players }) => {
                         <span className="d-flex flex-column min-w-0 flex-grow-1">
                             <span className="text-default fw-semibold">{item.title}</span>
                             {item.detail && <span className="text-faint fs-8">{item.detail}</span>}
+                            {item.deletes && <span className="up-next-deletes fs-8"><i className="pi pi-clock" aria-hidden="true" />{item.deletes}</span>}
                         </span>
                         <span className="d-flex flex-wrap align-items-center gap-1 flex-shrink-0">{item.actions}</span>
                     </li>
                 ))}
             </ul>
+            <ConfirmDialog
+                visible={Boolean(dropping)}
+                onHide={() => setDropping(null)}
+                header={t('Delete the training?')}
+                message={dropping ? t('{{training}}: the darts so far are not saved.', { training: dropping.title }) : ''}
+                icon="pi pi-exclamation-triangle"
+                acceptLabel={t('Delete')}
+                rejectLabel={t('Keep it')}
+                acceptClassName="p-button-danger p-button-sm"
+                rejectClassName="p-button-secondary p-button-sm"
+                defaultFocus="reject"
+                accept={() => { forgetTraining(dropping.key); setKept(count => count + 1); }}
+            />
         </Panel>
     );
 };

@@ -10,7 +10,7 @@ export default (app) => {
 
     router.get('/', PracticeGoalsController.findMine);
     router.put('/',
-        body('goals').isArray({ max: MAX_GOALS }).withMessage('You can set at most three goals.'),
+        body('goals').isArray({ max: MAX_GOALS }).withMessage('You can set at most five goals.'),
         body('goals.*.id').optional({ values: 'null' }).isString().isLength({ max: 40 }).withMessage('The id of a goal is a short text.'),
         body('goals.*.kind').isIn(Object.keys(GOAL_KINDS)).withMessage('A goal needs what it counts.'),
         body('goals.*.target').isInt({ min: 1, max: 10000 }).withMessage('A goal needs a number from 1 to 10,000.'),

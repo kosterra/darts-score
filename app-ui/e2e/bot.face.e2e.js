@@ -19,7 +19,12 @@ test('the bot\'s face: idle at the player\'s turn, throwing at its own, on a pho
     const cards = page.locator('.player-pick-card');
     await expect(cards.first()).toBeVisible();
     await page.waitForLoadState('networkidle');
-    if (!(await page.locator('.player-pick-card.is-chosen').count())) await cards.first().click();
+    // the setup may restore the last player just after the check: until exactly one is chosen
+    const chosen = page.locator('.player-pick-card.is-chosen');
+    await expect(async () => {
+        if (!(await chosen.count())) await cards.first().click();
+        await expect(chosen).toHaveCount(1, { timeout: 1000 });
+    }).toPass();
     await page.getByRole('button', { name: 'Start training' }).click();
 
     const face = page.locator('.x01-bot-avatar .bot-face');

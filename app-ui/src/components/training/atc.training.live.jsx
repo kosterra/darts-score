@@ -8,6 +8,8 @@ import LiveHero from '../games/common/live.hero';
 import PlayLevelTag from '../elements/play.level.tag';
 import UpLink from '../elements/up.link';
 import ATCTargetBoard from './atc.target.board';
+import ResumedNote from '../rules/resumed.note';
+import { deletesAt } from '../../utils/unfinished.trainings';
 import { t, tn } from '../../utils/i18n';
 
 const percent = (part, whole) => (whole ? `${Math.round(part / whole * 100)} %` : '–');
@@ -23,7 +25,7 @@ const percent = (part, whole) => (whole ? `${Math.round(part / whole * 100)} %` 
  * active: the round as useAtcRound keeps it ({ players, mode, round, past })
  * standing: { best, usual, level, attempts } of the player with this mode, or null
  */
-const ATCTrainingLive = ({ active, onDart, onUndo, onStop, standing, title }) => {
+const ATCTrainingLive = ({ active, onDart, onUndo, onStop, standing, title, resumed = false }) => {
     const { players, mode, round } = active;
     const currentId = round.order[round.current];
     const current = round.players[currentId];
@@ -70,6 +72,7 @@ const ATCTrainingLive = ({ active, onDart, onUndo, onStop, standing, title }) =>
             <div className="row justify-content-center">
                 <div className="col-12"><UpLink to="/training/more" label={t('All trainings')} /></div>
             </div>
+            {resumed && <ResumedNote startedAt={active.startedAt} deletesAt={deletesAt(active)} onNew={askToStop} />}
             <LiveHero
                 rulesId="clock"
                 title={title}

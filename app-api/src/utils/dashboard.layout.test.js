@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layoutFromWidgets, normalizeLayout, personalFromOwn, MAX_WIDGETS } from './dashboard.layout.js';
+import { layoutFromWidgets, normalizeLayout, personalFromOwn, MAX_WIDGETS, sectionTitle } from './dashboard.layout.js';
 
 describe('dashboard layout', () => {
     it('keeps valid widgets in their order, each once, with a known width', () => {
@@ -35,5 +35,22 @@ describe('personalFromOwn', () => {
         expect(personalFromOwn([])).toBeNull();
         expect(personalFromOwn(undefined)).toBeNull();
         expect(personalFromOwn([{ club: 'c1', layout: [] }])).toBeNull();
+    });
+});
+
+describe('the titles of sections', () => {
+    it('keeps a section\'s typed title, one line of at most 40 characters, and no title on a widget', () => {
+        expect(normalizeLayout([
+            { id: 'sectionk2x9', size: 'F', title: '  Liga-\nAbend  ' },
+            { id: 'sectionLong', size: 'F', title: 'x'.repeat(60) },
+            { id: 'sectionNow', size: 'F', title: '' },
+            { id: 'records', size: 'M', title: 'Not a section' },
+        ])).toEqual([
+            { id: 'sectionk2x9', size: 'F', title: 'Liga- Abend' },
+            { id: 'sectionLong', size: 'F', title: 'x'.repeat(40) },
+            { id: 'sectionNow', size: 'F' },
+            { id: 'records', size: 'M' },
+        ]);
+        expect(sectionTitle(42)).toBe('');
     });
 });

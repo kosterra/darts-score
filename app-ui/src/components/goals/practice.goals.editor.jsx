@@ -18,7 +18,7 @@ import { Lines } from '../elements/skeletons';
 import { t } from '../../utils/i18n';
 import FigureValue from '../elements/figure.value';
 
-const MAX_GOALS = 3;
+const MAX_GOALS = 5;
 
 /**
  * The user's own goals for each week, on the profile (Playing): up to three,
@@ -151,7 +151,7 @@ const PracticeGoalsEditor = ({ onError }) => {
                         <div>
                             {drafts.length < MAX_GOALS
                                 ? <Button type="button" label={t('Add a goal')} icon="pi pi-plus" size="small" outlined onClick={add} />
-                                : <span className="text-faint fs-8">{t('You can set at most three goals.')}</span>}
+                                : <span className="text-faint fs-8">{t('You can set at most five goals.')}</span>}
                         </div>
                     </div>
                 </>}

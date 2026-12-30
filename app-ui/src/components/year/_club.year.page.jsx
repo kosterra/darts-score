@@ -20,6 +20,7 @@ import { gameTitle } from '../admin/kind.titles';
 import { Lines } from '../elements/skeletons';
 import { ACCENT, GAME_COLORS } from '../../utils/palette';
 import usePageTitle from '../../utils/use.page.title';
+import UpLink from '../elements/up.link';
 import { defaultYear } from '../../utils/year.in.darts';
 
 const number = (value, digits = 0) => (value == null ? '–' : new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value));
@@ -92,6 +93,7 @@ const ClubYearPage = () => {
         <div className="container-fluid p-4">
             <Toast ref={toast} position="bottom-right" />
             <div className="d-flex flex-column gap-4">
+                <UpLink to="/club" label={t('My club')} />
                 <header className="dashboard-header hero-header rounded-2 p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div className="d-flex flex-column gap-3 min-w-0">
                         <div className="d-flex flex-column gap-1">

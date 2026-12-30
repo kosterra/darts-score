@@ -76,10 +76,10 @@ const botFigures = (bots, finished, playerId) => {
  * atc: Around the Clock entries; bots: X01 trainings against the bot (finished
  * or not: only the finished ones count as trainings); rules: the trainings of
  * the rules engine (Bob's 27, …).
- * → { total, last30Days, lastAt, streak, atc: { count, fastest: { timeMs, mode }, fewestDarts: { darts, mode } },
- *     bot: { count, finished, wins, average, bestAverage, recent: [average], checkout: { hit, total, rate },
+ * → { total, last30Days, lastAt, streak, atc: { count, fastest: { timeMs, mode }, fewestDarts: { darts, mode }, last: { timeMs | darts, mode }, lastAt },
+ *     bot: { count, finished, wins, average, bestAverage, recent: [average], lastAt, checkout: { hit, total, rate },
  *            bestDouble: { section, hit, total, rate }, oneEighties, tonPlus, highestCheckout, scoring, finishing },
- *     rules: { [kind]: { count, best, latest } } }
+ *     rules: { [kind]: { count, best, latest, board, lastAt } } }
  */
 export const trainingSummary = ({ atc = [], bots = [], rules = [], playerId, now = new Date() }) => {
     const finished = bots.filter(training => training.hasWinner);
@@ -93,6 +93,10 @@ export const trainingSummary = ({ atc = [], bots = [], rules = [], playerId, now
     const fastest = timed.reduce((best, entry) => (!best || entry.timeMs < best.timeMs ? entry : best), null);
     const fewest = darted.reduce((best, entry) => (!best || entry.darts < best.darts ? entry : best), null);
 
+    // the newest of a list (oldest first, as the controller loads them) and when it was
+    const newestAt = (list) => list.reduce((last, entry) => (entry.createdAt && (!last || new Date(entry.createdAt) >= new Date(last)) ? entry.createdAt : last), null);
+    const lastAtc = atc.reduce((last, entry) => (!last || new Date(entry.createdAt ?? 0) >= new Date(last.createdAt ?? 0) ? entry : last), null);
+
     const averageOf = (training) => Number(training.playerModels?.[playerId]?.averages?.game?.overall ?? 0);
     const averages = finished.map(averageOf).filter(value => value > 0);
 
@@ -105,6 +109,9 @@ export const trainingSummary = ({ atc = [], bots = [], rules = [], playerId, now
             count: atc.length,
             fastest: fastest ? { timeMs: fastest.timeMs, mode: fastest.mode ?? 'All' } : null,
             fewestDarts: fewest ? { darts: fewest.darts, mode: fewest.mode ?? 'All' } : null,
+            // the latest attempt: its time, or its darts when counted in darts
+            last: lastAtc ? (lastAtc.scoring === 'Darts' ? { darts: lastAtc.darts ?? null, mode: lastAtc.mode ?? 'All' } : { timeMs: lastAtc.timeMs ?? null, mode: lastAtc.mode ?? 'All' }) : null,
+            lastAt: newestAt(atc),
         },
         bot: {
             count: bots.length,
@@ -114,6 +121,8 @@ export const trainingSummary = ({ atc = [], bots = [], rules = [], playerId, now
             bestAverage: averages.length ? Math.round(Math.max(...averages) * 10) / 10 : null,
             // the last ten averages, oldest first
             recent: averages.slice(-10).map(value => Math.round(value * 10) / 10),
+            // when a game against the bot was last finished
+            lastAt: newestAt(finished),
             ...botFigures(bots, finished, playerId),
         },
         rules: rulesTrainingBests(rules),

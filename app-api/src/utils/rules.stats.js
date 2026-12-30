@@ -30,8 +30,10 @@ export const rulesTrainingBests = (trainings) => {
         const rules = RULES_TRAININGS[training.kind];
         if (!rules) continue;
         const definition = trainingOf(training.kind);
-        const kind = kinds[training.kind] ?? (kinds[training.kind] = { count: 0, boards: new Map() });
+        const kind = kinds[training.kind] ?? (kinds[training.kind] = { count: 0, boards: new Map(), lastAt: null });
         kind.count += 1;
+        // when the kind was last trained, whatever the settings (the trainings come oldest first)
+        if (training.createdAt) kind.lastAt = training.createdAt;
         const key = boardKeyOf(definition, training.settings);
         const board = kind.boards.get(key) ?? { count: 0, best: null, latest: [], board: boardOf(definition, training.settings) };
         // the board played last goes last, so it wins a tie
@@ -41,9 +43,9 @@ export const rulesTrainingBests = (trainings) => {
         if (board.best === null || (rules.higherIsBetter ? training.score > board.best : training.score < board.best)) board.best = training.score;
         board.latest = [...board.latest, training.score].slice(-10);
     }
-    return Object.fromEntries(Object.entries(kinds).map(([kind, { count, boards }]) => {
+    return Object.fromEntries(Object.entries(kinds).map(([kind, { count, boards, lastAt }]) => {
         const most = [...boards.values()].reduce((top, board) => (!top || board.count >= top.count ? board : top), null);
-        return [kind, { count, best: most.best, latest: most.latest, board: most.board }];
+        return [kind, { count, best: most.best, latest: most.latest, board: most.board, lastAt }];
     }));
 };
 
