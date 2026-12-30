@@ -101,9 +101,9 @@ export const createGameController = (Model, gameName, type = null) => {
             // the club's own rules: its games, its locked settings, its handicap policy
             const problems = ruleViolations(type ?? req.body.kind, req.club.gameRules, req.body);
             if (problems.length) return res.status(422).json({ errors: problems });
-            // a tournament match is only ever started by the tournament (see utils/tournaments.js)
+            // a tournament or league match is only ever started by the tournament or league (see utils/tournaments.js)
             // eslint-disable-next-line no-unused-vars
-            const { tournament, ...sent } = req.body;
+            const { tournament, league, ...sent } = req.body;
             const doc = new Model(withLevels(withRulesResult({ ...toStore(sent), club: req.club._id })));
             const data = await doc.save();
             checkLater(() => noteCreated(req, 'game', { id: data._id, name: label, names: [] }));

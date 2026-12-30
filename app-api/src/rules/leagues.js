@@ -85,12 +85,12 @@ export const seasonOver = (matches) => matches.length > 0 && matches.every(isDec
 /**
  * Why a league cannot be set up like this, or null.
  */
-export const leagueSetupError = ({ players = [], meetings, rules, first, everyDays }) => {
+export const leagueSetupError = ({ players = [], meetings, rules, first, everyDays, game = 'x01' }) => {
     if (new Set(players).size !== players.length) return 'Every player plays once in a league.';
     if (players.length < MIN_LEAGUE_PLAYERS) return `A league needs at least ${MIN_LEAGUE_PLAYERS} players.`;
     if (players.length > MAX_LEAGUE_PLAYERS) return `A league has at most ${MAX_LEAGUE_PLAYERS} players.`;
     if (!MEETINGS.includes(Number(meetings))) return 'Choose whether they meet once or twice.';
     if (!EVERY_DAYS.includes(Number(everyDays))) return 'Choose how often a matchday is.';
     if (!first || Number.isNaN(new Date(first).getTime())) return 'Choose the day of the first matchday.';
-    return rulesError(rules);
+    return rulesError(rules, game);
 };

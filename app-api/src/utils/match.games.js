@@ -6,12 +6,15 @@ import db from '../models/db.model.js';
  * at (playLevels, as the game keeps them; [] when none was judged) and, for
  * a match going on, the score so far (live: the legs, and the sets when
  * played in sets, in the order of the match's players). A match without a
- * game (to come, a walkover, a bye) is left as it is.
+ * game (to come, a walkover, a bye) is left as it is. kind: the game of the
+ * tournament or league; only X01 has legs to show live.
  */
-export const withMatchGames = async (matches = []) => {
+const MODELS = { x01: () => db.x01, cricket: () => db.cricket, elimination: () => db.elimination, clock: () => db.clock };
+
+export const withMatchGames = async (matches = [], kind = 'x01') => {
     const ids = [...new Set(matches.filter(match => match.game).map(match => String(match.game)))];
     if (!ids.length) return matches;
-    const games = await db.x01.find({ _id: { $in: ids } }, 'playLevels playerModels numberOfSets').lean();
+    const games = await (MODELS[kind] ?? MODELS.x01)().find({ _id: { $in: ids } }, 'playLevels playerModels numberOfSets').lean();
     const byId = new Map(games.map(game => [String(game._id), game]));
     return matches.map(match => {
         const game = match.game ? byId.get(String(match.game)) : null;
@@ -19,7 +22,7 @@ export const withMatchGames = async (matches = []) => {
         const playLevels = (game.playLevels ?? [])
             .filter(entry => match.players.includes(String(entry.player)))
             .map(entry => ({ player: String(entry.player), level: entry.level }));
-        if (match.status !== 'running') return { ...match, playLevels };
+        if (match.status !== 'running' || kind !== 'x01') return { ...match, playLevels };
         const models = game.playerModels ?? {};
         const inSets = game.numberOfSets > 1;
         const live = {

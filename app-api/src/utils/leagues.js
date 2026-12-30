@@ -1,8 +1,8 @@
 import logger from '../models/logger.model.js';
 import db from '../models/db.model.js';
 import { dueOf, leagueMatches, leagueSetupError, leagueTable, matchdayCount, matchdayDates, seasonOver } from '../rules/leagues.js';
-import { cleanRules, isDecided } from '../rules/tournaments.js';
-import { storedOf } from './game.view.js';
+import { EVENT_GAMES, cleanRules, gameOfEvent, isDecided } from '../rules/tournaments.js';
+import { matchGameOf, matchModelOf, scoreOf as matchScoreOf } from './tournaments.js';
 import { deliverQuietly } from './notify.js';
 import { untilSaved } from './retry.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
@@ -69,12 +69,15 @@ export const checkSetup = async (body, clubId, stored = null) => {
     const everyDays = Number(body.everyDays ?? stored?.everyDays ?? 7);
     const firstDay = body.firstDay ? new Date(body.firstDay) : stored?.firstDay ?? null;
     const rules = body.rules ?? stored?.rules;
-    const problem = leagueSetupError({ players, meetings, rules, first: firstDay, everyDays });
+    // the game of every match (X01 by default)
+    const game = body.game ?? stored?.game ?? 'x01';
+    if (!EVENT_GAMES.includes(game)) return { error: 'Choose the game.' };
+    const problem = leagueSetupError({ players, meetings, rules, first: firstDay, everyDays, game });
     if (problem) return { error: problem };
     if (!players.every(id => db.mongoose.isValidObjectId(id))) return { error: 'Only players of the club play in its league.' };
     const known = await db.player.countDocuments({ _id: { $in: players }, clubs: clubId });
     if (known !== players.length) return { error: 'Only players of the club play in its league.' };
-    return { setup: { name, description, players, meetings, everyDays, firstDay, rules: cleanRules(rules) } };
+    return { setup: { name, description, game, players, meetings, everyDays, firstDay, rules: cleanRules(rules, game) } };
 };
 
 /**
@@ -84,7 +87,7 @@ export const checkSetup = async (body, clubId, stored = null) => {
  */
 export const startLeague = async (league) => {
     if (league.status !== 'draft') throw failure('The league has started already.', 409);
-    const problem = leagueSetupError({ players: league.players, meetings: league.meetings, rules: league.rules, first: league.firstDay, everyDays: league.everyDays });
+    const problem = leagueSetupError({ players: league.players, meetings: league.meetings, rules: league.rules, first: league.firstDay, everyDays: league.everyDays, game: gameOfEvent(league) });
     if (problem) throw failure(problem, 422);
     const players = league.players.map(String);
     const matches = leagueMatches(players, league.meetings);
@@ -119,8 +122,8 @@ export const startLeague = async (league) => {
 const plainMatches = (league) => league.matches.map(match => (typeof match.toObject === 'function' ? match.toObject() : { ...match })).map(match => ({ ...match, players: [...match.players] }));
 
 /**
- * Starts a match as an X01 game with the league's rules, the given player
- * throwing first. A match already running answers with its game.
+ * Starts a match as a game of the league (X01 by default) with its rules, the
+ * given player throwing first. A match already running answers with its game.
  */
 export const startMatch = async (league, matchKey, { first = null } = {}) => {
     if (league.status !== 'running') throw failure('The league is not running.', 409);
@@ -128,22 +131,14 @@ export const startMatch = async (league, matchKey, { first = null } = {}) => {
     const match = matches.find(entry => entry.id === matchKey);
     if (!match) throw failure('There is no such match.', 404);
     if (match.status === 'running' && match.game) {
-        const running = await db.x01.findById(match.game);
+        const running = await matchModelOf(league).findById(match.game);
         if (running) return running;
     }
     if (match.status !== 'ready') throw failure('This match is decided.', 409);
     const [a, b] = match.players;
     const players = first === b ? [b, a] : [a, b];
-    const stored = storedOf('x01', {
-        ...cleanRules(league.rules),
-        isSoloGame: false,
-        players,
-        currentPlayerTurn: players[0],
-        startingPlayerSet: players[0],
-        startingPlayerLeg: players[0],
-        visits: [],
-    });
-    const game = await db.x01.create({ ...stored, club: league.club, friendly: false, league: { id: league._id, match: match.id } });
+    const stored = matchGameOf(league, league.rules, players);
+    const game = await matchModelOf(league).create({ ...stored, club: league.club, friendly: false, league: { id: league._id, match: match.id } });
     match.status = 'running';
     match.game = game._id;
     league.matches = matches;
@@ -151,13 +146,8 @@ export const startMatch = async (league, matchKey, { first = null } = {}) => {
     return game;
 };
 
-// legs (and sets) of a decided game, in the order of the match's players
-const scoreOf = (view, match, rules) => {
-    const models = view?.playerModels ?? {};
-    const score = { legs: match.players.map(id => models[id]?.legsWon?.game ?? 0) };
-    if (rules?.numberOfSets > 1) score.sets = match.players.map(id => models[id]?.setsWon ?? 0);
-    return score;
-};
+// legs (and sets) of a decided X01 game, in the order of the match's players; null in the other games
+const scoreOf = (view, match, rules, game = 'x01') => matchScoreOf(view, match, rules ?? {}, game);
 
 // a match decided: the table counts it; the last one ends the season with its winner
 const decide = async (league, matches, match, winner, extra = {}) => {
@@ -194,7 +184,7 @@ export const leagueGameFinished = async (game, view) => {
             if (!match || isDecided(match) || String(match.game) !== String(game._id)) return;
             const winner = match.players.find(id => view?.playerModels?.[id]?.hasWonGame);
             if (!winner) return;
-            await decide(league, matches, match, winner, { status: 'done', score: scoreOf(view, match, league.rules) });
+            await decide(league, matches, match, winner, { status: 'done', score: scoreOf(view, match, league.rules, gameOfEvent(league)) });
         });
     } catch (err) {
         logger.error(err, `Failed to count the league game ${game._id}`);
@@ -234,7 +224,7 @@ export const setResult = async (league, matchKey, winner, { by = null } = {}) =>
     if (!match) throw failure('There is no such match.', 404);
     if (!match.players.includes(String(winner))) throw failure('The winner has to be a player of the match.', 422);
     if (match.status === 'running' && match.game) {
-        await db.x01.updateOne({ _id: match.game }, { $unset: { league: '' } });
+        await matchModelOf(league).updateOne({ _id: match.game }, { $unset: { league: '' } });
         match.game = null;
     }
     await decide(league, matches, match, String(winner), { status: 'walkover', score: null, decidedBy: by });
@@ -301,7 +291,7 @@ export const cancelLeague = async (league) => {
  */
 export const leagueView = async (league, { playerId = null, games = false } = {}) => {
     const plainJson = typeof league.toJSON === 'function' ? league.toJSON() : league;
-    const json = games ? { ...plainJson, matches: await withMatchGames(plainJson.matches ?? []) } : plainJson;
+    const json = games ? { ...plainJson, matches: await withMatchGames(plainJson.matches ?? [], gameOfEvent(plainJson)) } : plainJson;
     const players = await db.player.find({ _id: { $in: (json.players ?? []).map(String) } }, 'nickname firstname lastname profileImg country shirt').lean();
     return {
         ...json,

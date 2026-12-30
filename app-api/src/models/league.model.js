@@ -1,4 +1,5 @@
 import { LEAGUE_STATUSES, MEETINGS } from '../rules/leagues.js';
+import { EVENT_GAMES } from '../rules/tournaments.js';
 
 // A league of a club (see rules/leagues.js and utils/leagues.js): its players,
 // how often they meet, the rules of every match, the matchdays with their
@@ -8,12 +9,16 @@ export default (mongoose) => {
     _id: false,
     startingScore: Number, legInMode: String, legOutMode: String,
     setMode: String, numberOfSets: Number, legMode: String, numberOfLegs: Number,
+    // the other games: Cricket's variant, Elimination's target and modes, Around the Clock's ring
+    variant: String, targetScore: Number, gameInMode: String, gameOutMode: String, mode: String,
   };
   const schema = mongoose.Schema(
     {
       club:        { type: mongoose.Schema.Types.ObjectId, ref: 'club', required: true, index: true },
       name:        { type: String, required: true, trim: true },
       description: { type: String, default: '', trim: true },
+      // the game every match is played in (one game a match, X01 in legs and sets), chosen once
+      game:        { type: String, enum: EVENT_GAMES, default: 'x01' },
       status:      { type: String, enum: LEAGUE_STATUSES, default: 'draft', index: true },
       players:     { type: [String], default: [] },
       meetings:    { type: Number, enum: MEETINGS, default: 1 },

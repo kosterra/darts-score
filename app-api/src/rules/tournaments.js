@@ -20,6 +20,20 @@ export const STATUSES = ['draft', 'registration', 'closed', 'drawn', 'running', 
 // a tournament the club sees on its dashboard: from the registration until a week after the final
 export const SHOWN_DAYS_AFTER = 7;
 
+// the game a tournament or league is played in, chosen once for all its matches;
+// X01 counts legs and sets, the others are one game a match
+export const EVENT_GAMES = ['x01', 'cricket', 'elimination', 'clock'];
+export const gameOfEvent = (event) => (EVENT_GAMES.includes(event?.game) ? event.game : 'x01');
+const CRICKET_VARIANTS = ['Standard', 'Cut-throat', 'No-score'];
+const CLOCK_MODES = ['All', 'Single', 'Double', 'Triple'];
+export const ELIMINATION_TARGETS = [101, 170, 201, 301, 401, 501, 701, 1001];
+// the rules a round starts with in each game (X01's from the presets)
+export const DEFAULT_GAME_RULES = {
+    cricket: { variant: 'Standard' },
+    elimination: { targetScore: 301, gameInMode: 'Straight In', gameOutMode: 'Double Out' },
+    clock: { mode: 'All' },
+};
+
 const SET_LEG_MODES = ['Best of', 'First to'];
 const IN_MODES = ['Straight In', 'Double In', 'Master In'];
 const OUT_MODES = ['Straight Out', 'Double Out', 'Master Out'];
@@ -85,10 +99,19 @@ export const maxLegs = (rules) => {
 };
 
 /**
- * Why the rules of a round cannot be played, or null.
+ * Why the rules of a round cannot be played, or null; game: the game of the
+ * tournament or league (X01 when left out).
  */
-export const rulesError = (rules) => {
+export const rulesError = (rules, game = 'x01') => {
     if (!rules || typeof rules !== 'object') return 'The rules of a round are missing.';
+    if (game === 'cricket') return CRICKET_VARIANTS.includes(rules.variant) ? null : 'Choose the variant of Cricket.';
+    if (game === 'clock') return CLOCK_MODES.includes(rules.mode) ? null : 'Choose which ring counts in Around the Clock.';
+    if (game === 'elimination') {
+        if (!ELIMINATION_TARGETS.includes(Number(rules.targetScore))) return 'Choose the target score.';
+        if (!IN_MODES.includes(rules.gameInMode) || !OUT_MODES.includes(rules.gameOutMode)) return 'Choose how the game starts and ends.';
+        return null;
+    }
+    if (!EVENT_GAMES.includes(game)) return 'Choose the game.';
     if (!STARTING_SCORES.includes(Number(rules.startingScore))) return 'Choose the starting score of every round.';
     if (!IN_MODES.includes(rules.legInMode) || !OUT_MODES.includes(rules.legOutMode)) return 'Choose how every round starts and ends a leg.';
     if (!SET_LEG_MODES.includes(rules.setMode) || !SET_LEG_MODES.includes(rules.legMode)) return 'Choose Best of or First to for every round.';
@@ -102,8 +125,14 @@ export const rulesError = (rules) => {
     return null;
 };
 
-// only what a round's rules are made of, as numbers where they are numbers
-export const cleanRules = (rules) => ({
+// only what a round's rules are made of in the game, as numbers where they are numbers
+export const cleanRules = (rules, game = 'x01') => {
+    if (game === 'cricket') return { variant: rules.variant };
+    if (game === 'clock') return { mode: rules.mode };
+    if (game === 'elimination') return { targetScore: Number(rules.targetScore), gameInMode: rules.gameInMode, gameOutMode: rules.gameOutMode };
+    return cleanX01Rules(rules);
+};
+const cleanX01Rules = (rules) => ({
     startingScore: Number(rules.startingScore),
     legInMode: rules.legInMode,
     legOutMode: rules.legOutMode,

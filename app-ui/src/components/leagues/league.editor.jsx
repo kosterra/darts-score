@@ -15,9 +15,10 @@ import { formatDate } from '../../utils/dates';
 import { t, tn } from '../../utils/i18n';
 import UpLink from '../elements/up.link';
 import { EVERY_DAYS, MAX_LEAGUE_PLAYERS, MEETINGS, leagueSetupError, matchdayCount, matchdayDates } from '../../rules/leagues';
-import { rulesError } from '../../rules/tournaments';
+import { DEFAULT_GAME_RULES, rulesError } from '../../rules/tournaments';
+import { EventGameChoice, EventGameRules } from '../tournaments/event.game';
 import { RoundRules } from '../tournaments/tournament.editor';
-import { rulesText } from '../tournaments/tournament.words';
+import { EVENT_GAME_WORDS, rulesText } from '../tournaments/tournament.words';
 import { Lines } from '../elements/skeletons';
 import DateTimeField from '../elements/date.time.field';
 import SetupBox from '../elements/setup.box';
@@ -58,12 +59,12 @@ const LeagueEditor = () => {
     useEffect(() => {
         if (isClubAdmin) PlayerService.searchPlayers('').then(list => setMembers(list.filter(member => !member.guest))).catch(() => setMembers([]));
         if (!id) {
-            setForm({ name: '', description: '', players: [], meetings: 1, everyDays: 7, firstDay: defaultFirst(), rules: DEFAULT_RULES });
+            setForm({ name: '', description: '', game: 'x01', players: [], meetings: 1, everyDays: 7, firstDay: defaultFirst(), rules: DEFAULT_RULES });
             return;
         }
         LeagueService.loadLeague(id).then(loaded => {
             setStored(loaded);
-            setForm({ name: loaded.name, description: loaded.description ?? '', players: loaded.players, meetings: loaded.meetings, everyDays: loaded.everyDays, firstDay: loaded.firstDay ? new Date(loaded.firstDay) : defaultFirst(), rules: loaded.rules ?? DEFAULT_RULES });
+            setForm({ name: loaded.name, description: loaded.description ?? '', game: loaded.game ?? 'x01', players: loaded.players, meetings: loaded.meetings, everyDays: loaded.everyDays, firstDay: loaded.firstDay ? new Date(loaded.firstDay) : defaultFirst(), rules: loaded.rules ?? DEFAULT_RULES });
         }).catch(err => setError(err.message));
     }, [id, isClubAdmin]);
 
@@ -72,7 +73,7 @@ const LeagueEditor = () => {
 
     const draft = !stored || stored.status === 'draft';
     const set = (changes) => setForm(current => ({ ...current, ...changes }));
-    const problem = draft ? leagueSetupError({ players: form.players, meetings: form.meetings, rules: form.rules, first: form.firstDay, everyDays: form.everyDays }) : null;
+    const problem = draft ? leagueSetupError({ players: form.players, meetings: form.meetings, rules: form.rules, first: form.firstDay, everyDays: form.everyDays, game: form.game }) : null;
     const days = form.players.length >= 2 ? matchdayCount(form.players.length, form.meetings) : 0;
     const last = days ? matchdayDates(form.firstDay, form.everyDays, days, zoneOf(activeClub))[days - 1] : null;
     const matchesEach = (form.players.length - 1) * form.meetings;
@@ -81,7 +82,7 @@ const LeagueEditor = () => {
         setError('');
         setBusy(start ? 'start' : 'save');
         const setup = draft
-            ? { name: form.name, description: form.description, players: form.players, meetings: form.meetings, everyDays: form.everyDays, firstDay: form.firstDay, rules: form.rules }
+            ? { name: form.name, description: form.description, game: form.game, players: form.players, meetings: form.meetings, everyDays: form.everyDays, firstDay: form.firstDay, rules: form.rules }
             : { name: form.name, description: form.description };
         try {
             let saved;
@@ -148,13 +149,22 @@ const LeagueEditor = () => {
                                     <DateTimeField value={form.firstDay} onChange={(value) => value && set({ firstDay: value })} minDate={new Date()} ariaLabel={t('First matchday')} />
                                 </SetupBox>
                             </div>
+                            <div className="col-12">
+                                <SetupBox title={t('Game')} hint={EVENT_GAME_WORDS[form.game].hint}>
+                                    <EventGameChoice value={form.game} onChange={(game) => { set({ game, rules: game === 'x01' ? DEFAULT_RULES : { ...DEFAULT_GAME_RULES[game] } }); setRulesOpen(false); }} disabled={!draft} />
+                                </SetupBox>
+                            </div>
                             <div className="col-12 col-md-6">
-                                <SetupBox title={t('Every match')} hint={rulesError(form.rules) ? <span className="text-danger">{t(rulesError(form.rules))}</span> : null}>
-                                    <div className="d-flex align-items-center justify-content-center gap-2 w-100">
-                                        <span className="text-default fs-7 min-w-0">{rulesText(form.rules)}</span>
-                                        <Button label={rulesOpen ? t('Done') : t('Change')} size="small" text onClick={() => setRulesOpen(!rulesOpen)} />
-                                    </div>
-                                    {rulesOpen && <div className="w-100 text-start"><RoundRules rules={form.rules} onChange={(rules) => set({ rules })} /></div>}
+                                <SetupBox title={t('Every match')} hint={rulesError(form.rules, form.game) ? <span className="text-danger">{t(rulesError(form.rules, form.game))}</span> : null}>
+                                    {form.game === 'x01'
+                                        ? <>
+                                            <div className="d-flex align-items-center justify-content-center gap-2 w-100">
+                                                <span className="text-default fs-7 min-w-0">{rulesText(form.rules)}</span>
+                                                <Button label={rulesOpen ? t('Done') : t('Change')} size="small" text onClick={() => setRulesOpen(!rulesOpen)} />
+                                            </div>
+                                            {rulesOpen && <div className="w-100 text-start"><RoundRules rules={form.rules} onChange={(rules) => set({ rules })} /></div>}
+                                        </>
+                                        : <EventGameRules game={form.game} rules={form.rules} onChange={(rules) => set({ rules })} disabled={!draft} />}
                                 </SetupBox>
                             </div>
                             {form.players.length >= 3 &&

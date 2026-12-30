@@ -30,7 +30,7 @@ export const NIGHT_MAX_PLAYERS = 40;
 // what the big screen shows of the queue
 export const SCREEN_QUEUE = 8;
 
-const MODELS = { x01: db.x01, cricket: db.cricket, elimination: db.elimination };
+const MODELS = { x01: db.x01, cricket: db.cricket, elimination: db.elimination, clock: db.clock };
 const failure = (message, status) => Object.assign(new Error(message), { status });
 const newEntryId = () => randomBytes(12).toString('hex');
 
@@ -360,7 +360,7 @@ export const myBoards = async (userId, now = new Date()) => {
         db.tournament.find({
             status: { $in: ['drawn', 'running'] }, 'boards.count': { $gt: 0 },
             matches: { $elemMatch: { players: { $in: own }, board: { $ne: null }, status: { $in: ['ready', 'running'] } } },
-        }, 'club name matches').lean(),
+        }, 'club name matches game').lean(),
         db.boardNight.find({
             day: { $gte: addDays(dayKeyIn(now), -1) },
             entries: { $elemMatch: { players: { $in: own }, board: { $ne: null }, status: { $in: ['called', 'playing'] } } },
@@ -372,7 +372,7 @@ export const myBoards = async (userId, now = new Date()) => {
             .map(match => ({
                 source: 'tournament', id: String(tournament._id), key: match.id, club: String(tournament.club), title: tournament.name, link: `/tournaments/${tournament._id}`,
                 board: match.board, status: match.status === 'running' ? 'playing' : 'called', players: match.players.map(String),
-                game: match.game ? { kind: 'x01', id: String(match.game) } : null, calledAt: match.calledAt ?? null,
+                game: match.game ? { kind: tournament.game ?? 'x01', id: String(match.game) } : null, calledAt: match.calledAt ?? null,
             }))),
         ...nights.flatMap(night => night.entries
             .filter(entry => entry.board && ['called', 'playing'].includes(entry.status) && entry.players.some(id => own.includes(String(id))))
@@ -427,7 +427,7 @@ export const boardsScreen = async (kind, id) => {
     if (!host) return null;
     const tournament = kind === 'tournamentBoards';
     const sources = tournament
-        ? new Map(host.matches.map(match => [match.id, { players: match.players.map(String), game: match.game ? { kind: 'x01', id: match.game } : null, calledAt: match.calledAt, round: roundName(match.group != null ? 0 : match.size) }]))
+        ? new Map(host.matches.map(match => [match.id, { players: match.players.map(String), game: match.game ? { kind: host.game ?? 'x01', id: match.game } : null, calledAt: match.calledAt, round: roundName(match.group != null ? 0 : match.size) }]))
         : new Map(plainEntries(host).map(entry => [entry.id, { players: entry.players, game: entry.game?.id ? entry.game : null, calledAt: entry.calledAt, round: null }]));
     const view = boardsView(boardsOf(host), tournament ? tournamentItems(host) : nightItems(host));
     const queue = view.queue.slice(0, SCREEN_QUEUE).map(key => sources.get(key));

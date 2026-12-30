@@ -1,4 +1,4 @@
-import { FORMATS, INVITE_CHANNELS, MAX_PLAYERS_CHOICES, SEEDINGS, STATUSES } from '../rules/tournaments.js';
+import { EVENT_GAMES, FORMATS, INVITE_CHANNELS, MAX_PLAYERS_CHOICES, SEEDINGS, STATUSES } from '../rules/tournaments.js';
 
 // A knockout tournament of a club (see rules/tournaments.js and
 // utils/tournaments.js): set up by its admins, the members invited to enter,
@@ -10,6 +10,8 @@ export default (mongoose) => {
     _id: false,
     startingScore: Number, legInMode: String, legOutMode: String,
     setMode: String, numberOfSets: Number, legMode: String, numberOfLegs: Number,
+    // the other games: Cricket's variant, Elimination's target and modes, Around the Clock's ring
+    variant: String, targetScore: Number, gameInMode: String, gameOutMode: String, mode: String,
   };
   const schema = mongoose.Schema(
     {
@@ -20,6 +22,8 @@ export default (mongoose) => {
       invitedClubs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'club' }], default: [], index: true },
       name:        { type: String, required: true, trim: true },
       description: { type: String, default: '', trim: true },
+      // the game every match is played in (one game a match, X01 in legs and sets), chosen once
+      game:        { type: String, enum: EVENT_GAMES, default: 'x01' },
       status:      { type: String, enum: STATUSES, default: 'draft', index: true },
       // knockout, or groups first and then a knockout bracket of the best of each group
       format:      { type: String, enum: FORMATS, default: 'knockout' },

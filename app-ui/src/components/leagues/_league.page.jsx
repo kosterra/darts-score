@@ -17,9 +17,9 @@ import { shareCard } from '../../utils/share.card';
 import { calendarFormat, formatDate, formatDateTime } from '../../utils/dates';
 import { t } from '../../utils/i18n';
 import { dueOf, leagueTable } from '../../rules/leagues';
-import { isDecided } from '../../rules/tournaments';
+import { gameOfEvent, isDecided } from '../../rules/tournaments';
 import { MatchCard, MatchResult } from '../tournaments/tournament.bracket';
-import { rulesText } from '../tournaments/tournament.words';
+import { matchGamePath, matchStatsPath, rulesText } from '../tournaments/tournament.words';
 import WalkOn from '../tournaments/tournament.walkon';
 import { leagueMatchActions } from '../tournaments/match.actions';
 import { LEAGUE_STATUS_WORDS, asTournament, leagueName } from './league.words';
@@ -31,6 +31,8 @@ import usePageTitle from '../../utils/use.page.title';
 // the table of the league: points (2 a win), then leg difference, legs won, the match between them
 const LeagueTable = ({ league }) => {
     const table = leagueTable(league.players, league.matches);
+    // legs only in X01: in the other games a match is one game
+    const legs = gameOfEvent(league) === 'x01';
     return (
         <table className="tournament-group-table league-table">
             <thead>
@@ -40,7 +42,7 @@ const LeagueTable = ({ league }) => {
                     <th title={t('Played')}>{t('P')}</th>
                     <th title={t('Won')}>{t('W')}</th>
                     <th title={t('Lost')}>{t('L')}</th>
-                    <th title={t('Leg difference')}>{t('+/−')}</th>
+                    {legs && <th title={t('Leg difference')}>{t('+/−')}</th>}
                     <th title={t('Points')}>{t('Pts')}</th>
                 </tr>
             </thead>
@@ -54,7 +56,7 @@ const LeagueTable = ({ league }) => {
                             <td>{row.played}</td>
                             <td>{row.won}</td>
                             <td>{row.lost}</td>
-                            <td>{difference > 0 ? `+${difference}` : difference}</td>
+                            {legs && <td>{difference > 0 ? `+${difference}` : difference}</td>}
                             <td className="fw-bold">{row.points}</td>
                         </tr>
                     );
@@ -99,7 +101,7 @@ const MatchDialog = ({ league, match, isAdmin, onHide, onStart, onResult, onMove
         <Dialog header={`${t('Matchday {{day}}', { day: match.day })} · ${options.map(option => option.label).join(' – ')}`} visible onHide={onHide} className="tournament-dialog" dismissableMask>
             <div className="d-flex flex-column gap-3">
                 {walkOn && <WalkOn tournament={view} match={match} club={activeClub} />}
-                <span className="text-subtle fs-7">{rulesText(league.rules)}{league.status === 'running' && !isDecided(match) ? ` · ${t('by {{date}}', { date: formatDate(dueOf(league, match)) })}` : ''}</span>
+                <span className="text-subtle fs-7">{rulesText(league.rules, league.game)}{league.status === 'running' && !isDecided(match) ? ` · ${t('by {{date}}', { date: formatDate(dueOf(league, match)) })}` : ''}</span>
                 {isDecided(match) &&
                     <Message severity="success" className="w-100 justify-content-start" text={match.status === 'walkover'
                         ? t('{{name}} wins (decided by an admin).', { name: leagueName(league, match.winner) })
@@ -113,9 +115,9 @@ const MatchDialog = ({ league, match, isAdmin, onHide, onStart, onResult, onMove
                         <Button label={t('Start the match')} icon="pi pi-play" size="small" loading={busy === 'start'} onClick={() => onStart(match, first)} />
                     </div>}
                 {match.status === 'running' && match.game &&
-                    <Link to={`/x01/${match.game}`} className="p-button p-button-sm text-decoration-none justify-content-center"><i className="pi pi-play me-2" />{mine || isAdmin ? t('Go on with the match') : t('Watch the match')}</Link>}
+                    <Link to={matchGamePath(league, match.game)} className="p-button p-button-sm text-decoration-none justify-content-center"><i className="pi pi-play me-2" />{mine || isAdmin ? t('Go on with the match') : t('Watch the match')}</Link>}
                 {match.status === 'done' && match.game &&
-                    <Link to={`/stats/games/x01/${match.game}`} className="p-button p-button-sm p-button-secondary text-decoration-none justify-content-center"><i className="pi pi-chart-bar me-2" />{t('Statistics of the match')}</Link>}
+                    <Link to={matchStatsPath(league, match.game)} className="p-button p-button-sm p-button-secondary text-decoration-none justify-content-center"><i className="pi pi-chart-bar me-2" />{t('Statistics of the match')}</Link>}
                 {startHint && <span className="text-faint fs-8">{t('The players of the match or a club admin start it.')}</span>}
                 {canMove &&
                     <div className="d-flex flex-column gap-2 border-top pt-3">
@@ -240,7 +242,7 @@ const LeaguePage = () => {
     });
     const start = async (match, first) => {
         const result = await run('start', () => LeagueService.startMatch(league.id, match.id, first));
-        if (result?.game) navigate(`/x01/${result.game}`);
+        if (result?.game) navigate(matchGamePath(league, result.game));
     };
     const decide = async (match, winner) => {
         if (await run('result', () => LeagueService.setResult(league.id, match.id, winner), t('{{name}} wins.', { name: leagueName(league, winner) }))) setSelected(null);
@@ -273,7 +275,7 @@ const LeaguePage = () => {
                         <div><dt className="text-faint fs-8 fw-normal">{t('Everyone plays everyone')}</dt><dd className="text-default fw-semibold m-0">{league.meetings === 2 ? t('Twice') : t('Once')}</dd></div>
                         {started && <div><dt className="text-faint fs-8 fw-normal">{t('Played')}</dt><dd className="text-default fw-semibold m-0">{t('{{played}} of {{count}} matches', { played, count: league.matches.length })}</dd></div>}
                         {!started && league.firstDay && <div><dt className="text-faint fs-8 fw-normal">{t('First matchday')}</dt><dd className="text-default fw-semibold m-0">{formatDateTime(league.firstDay)}</dd></div>}
-                        <div><dt className="text-faint fs-8 fw-normal">{t('Every match')}</dt><dd className="text-default fw-semibold m-0">{rulesText(league.rules)}</dd></div>
+                        <div><dt className="text-faint fs-8 fw-normal">{t('Every match')}</dt><dd className="text-default fw-semibold m-0">{rulesText(league.rules, league.game)}</dd></div>
                     </dl>
                     {league.status === 'finished' &&
                         <div className="tournament-champion">
@@ -315,7 +317,7 @@ const LeaguePage = () => {
                 <div className="league-columns">
                     <Panel header={t('Table')}>
                         <LeagueTable league={league} />
-                        <p className="text-faint fs-8 mt-3 mb-0">{t('2 points for a win; then leg difference, legs won and the match between them.')}</p>
+                        <p className="text-faint fs-8 mt-3 mb-0">{gameOfEvent(league) === 'x01' ? t('2 points for a win; then leg difference, legs won and the match between them.') : t('2 points for a win; then the match between them.')}</p>
                     </Panel>
 
                     <Panel header={t('Matchdays')}>

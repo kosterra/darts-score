@@ -7565,12 +7565,16 @@ paths:
                   type: string
                   enum: [mail, notification, banner]
                   description: 'How the members hear of the registration: in the app and by mail as each chose (mail), only in the app (notification), or only from the banner on the dashboard (banner)'
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 preset:
                   type: string
                   description: clubNight, clubClassic, miniWorld, playersChampionship, europeanTour, worldMatchplay or worldChampionship
                 rounds:
                   type: array
-                  description: Each round by how many players are left in it (size 64 … 2), with its day and its X01 rules
+                  description: Each round by how many players are left in it (size 64 … 2), with its day and the rules of the game
                   items:
                     type: object
                     properties:
@@ -7581,7 +7585,7 @@ paths:
                         format: date-time
                       rules:
                         type: object
-                        description: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs
+                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple)'
                 open:
                   type: boolean
                   description: Open the registration at once (new tournaments only)
@@ -7660,12 +7664,16 @@ paths:
                   type: string
                   enum: [mail, notification, banner]
                   description: 'How the members hear of the registration: in the app and by mail as each chose (mail), only in the app (notification), or only from the banner on the dashboard (banner)'
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 preset:
                   type: string
                   description: clubNight, clubClassic, miniWorld, playersChampionship, europeanTour, worldMatchplay or worldChampionship
                 rounds:
                   type: array
-                  description: Each round by how many players are left in it (size 64 … 2), with its day and its X01 rules
+                  description: Each round by how many players are left in it (size 64 … 2), with its day and the rules of the game
                   items:
                     type: object
                     properties:
@@ -7676,7 +7684,7 @@ paths:
                         format: date-time
                       rules:
                         type: object
-                        description: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs
+                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple)'
       responses:
         '200':
           description: 'The tournament as the app shows it: setup, status, rounds, entries, matches, the names of its players (players), counts of the registration, and the entry of the player asking (me)'
@@ -8286,9 +8294,13 @@ paths:
                 firstDay:
                   type: string
                   format: date-time
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 rules:
                   type: object
-                  description: 'The rules of every match: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs'
+                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock)'
                 start:
                   type: boolean
       responses:
@@ -8361,9 +8373,13 @@ paths:
                 firstDay:
                   type: string
                   format: date-time
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 rules:
                   type: object
-                  description: 'The rules of every match: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs'
+                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock)'
                 start:
                   type: boolean
       responses:

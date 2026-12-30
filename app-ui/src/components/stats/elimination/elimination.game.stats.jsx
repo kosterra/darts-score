@@ -21,7 +21,7 @@ import { PLAYER_COLORS } from '../charts/chart.theme';
 import {
     replayElimination, eliminationFigures, eliminationRace, eliminationScoreRanges, eliminationHits, eliminationMoments,
 } from '../../../utils/elimination.game.summary';
-import UpLink from '../../elements/up.link';
+import { MatchUpLink, ToTheBracket } from '../common/match.links';
 import { eliminationRematch } from '../../../utils/elimination.rematch';
 import { t } from '../../../utils/i18n';
 import { ELIMINATION_LEVEL, judgeLevel } from '../../../rules/levels.play';
@@ -108,7 +108,8 @@ const EliminationGameStats = ({ quick = false }) => {
     };
 
     // a game of a darts evening goes back to it; others offer a rematch
-    const actions = quick && game.evening
+    // a tournament match: on to its bracket, no rematch
+    const actions = game.tournament?.id ? <ToTheBracket tournamentId={game.tournament.id} /> : quick && game.evening
         ? <EveningGameActions eveningId={game.evening} />
         : !quick && game.hasWinner && nightOfGame(game.id)
             ? <EveningGameActions clubNight={nightOfGame(game.id)} />
@@ -124,7 +125,7 @@ const EliminationGameStats = ({ quick = false }) => {
     return (
         <div className="container-fluid p-4 border-0">
             <div className="game-stats-page">
-                {!quick && <UpLink to="/games" label={t('Games')} />}
+                {!quick && <MatchUpLink game={game} to="/games" label={t('Games')} />}
                 <GameResultHeader
                     celebrate={justFinished && game.hasWinner}
                     game={game}

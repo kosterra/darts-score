@@ -11,7 +11,7 @@ import { currentRound, roundSizes } from '../../rules/tournaments';
 import { matchLevel, matchScore } from './match.actions';
 import { t } from '../../utils/i18n';
 import { formatDate } from '../../utils/dates';
-import { nameOf, roundName } from './tournament.words';
+import { matchStatsPath, nameOf, roundName } from './tournament.words';
 
 // what a match says next to its players; one called to a board says which
 const stateOf = (match) => (match.status === 'ready' && match.board ? { label: t('Board {{number}}', { number: match.board }), className: 'is-ready' } : null) ?? ({
@@ -73,7 +73,7 @@ export const MatchCard = ({ tournament, match, onSelect }) => {
     const state = stateOf(match);
     // once it is all over a played match opens its statistics, a walkover nothing (no dialog to only read)
     const over = ['finished', 'cancelled'].includes(tournament.status);
-    const stats = over && match.game ? `/stats/games/x01/${match.game}` : null;
+    const stats = over && match.game ? matchStatsPath(tournament, match.game) : null;
     const clickable = !over && onSelect && !match.bye && (match.players[0] || match.players[1]);
     const Tag = stats ? Link : clickable ? 'button' : 'div';
     const action = stats ? { to: stats, 'aria-label': t('Statistics of the match') } : clickable ? { type: 'button', onClick: () => onSelect(match) } : {};

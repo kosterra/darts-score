@@ -24,6 +24,9 @@ export default (mongoose) => {
       flyingDarts:       { type: String, enum: ['players', 'on', 'off'], default: 'players' },
       // a friendly game: left out of the club's leaderboards, records and Hall of Shame
       friendly:          { type: Boolean, default: false },
+      // a match of a tournament or a league: set by the server when the match is started, never by the app
+      tournament:        { id: { type: mongoose.Schema.Types.ObjectId, ref: 'tournament' }, match: String },
+      league:            { id: { type: mongoose.Schema.Types.ObjectId, ref: 'league' }, match: String },
       // doubles: the first and third player against the second and fourth, sharing their score
       doubles:           { type: Boolean, default: undefined },
       // the club format it was started from, when one

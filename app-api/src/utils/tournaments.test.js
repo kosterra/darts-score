@@ -684,3 +684,27 @@ describe('the words of a round', () => {
         expect(service.rulesText({ startingScore: 301, legInMode: 'Double In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'First to', numberOfLegs: 3 })).toBe('301 Double In / Double Out, First to 3 legs');
     });
 });
+
+describe('another game than X01', () => {
+    it('names the game and its settings in the rules of a round', () => {
+        expect(service.rulesText({ variant: 'Standard' }, 'en', 'cricket')).toBe('Cricket');
+        expect(service.rulesText({ variant: 'Cut-throat' }, 'en', 'cricket')).toBe('Cricket, Cut-throat');
+        expect(service.rulesText({ mode: 'Double' }, 'en', 'clock')).toBe('Around the Clock, Double');
+        expect(service.rulesText({ targetScore: 301, gameInMode: 'Straight In', gameOutMode: 'Double Out' }, 'en', 'elimination')).toBe('Elimination 301, Double Out');
+        expect(service.rulesText({ targetScore: 501, gameInMode: 'Double In', gameOutMode: 'Straight Out' }, 'en', 'elimination')).toBe('Elimination 501, Double In / Straight Out');
+    });
+
+    it('starts a match as one game with only the settings of the game', () => {
+        const cricket = service.matchGameOf({ game: 'cricket' }, { variant: 'No-score', numberOfLegs: 5 }, ['a', 'b']);
+        expect(cricket).toMatchObject({ variant: 'No-score', players: ['a', 'b'], currentPlayerTurn: 'a', numberOfPlayers: 2 });
+        expect(cricket).not.toHaveProperty('numberOfLegs');
+        expect(cricket).not.toHaveProperty('startingPlayerLeg');
+        const elimination = service.matchGameOf({ game: 'elimination' }, { targetScore: 101, gameInMode: 'Straight In', gameOutMode: 'Straight Out' }, ['b', 'a']);
+        expect(elimination).toMatchObject({ targetScore: 101, players: ['b', 'a'], currentPlayerTurn: 'b' });
+    });
+
+    it('has no score of legs', () => {
+        expect(service.scoreOf({ playerModels: { a: { legsWon: { game: 1 } } } }, { players: ['a', 'b'] }, {}, 'cricket')).toBeNull();
+        expect(service.scoreOf({ playerModels: { a: { legsWon: { game: 1 } } } }, { players: ['a', 'b'] }, { numberOfSets: 1 })).toEqual({ legs: [1, 0] });
+    });
+});

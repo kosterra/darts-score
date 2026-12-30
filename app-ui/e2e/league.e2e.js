@@ -33,6 +33,28 @@ test('an admin sets up a league and starts it', async ({ page }) => {
     await expect(page.locator('.league-matches').last().locator('.bracket-match')).toHaveCount(2);
 });
 
+test('a league of Cricket: the game once, its variant, no legs in the table', async ({ page }) => {
+    await post('/__test/leagues', { scenario: 'none' });
+    await page.goto('/leagues/new');
+    await page.locator('#league-name').fill('Cricket League');
+    await page.locator('.p-multiselect').click();
+    const items = page.locator('.p-multiselect-item');
+    for (let index = 0; index < 4; index += 1) await items.nth(index).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('group', { name: 'Game' }).getByText('Cricket').click();
+    await page.getByRole('group', { name: 'Variant' }).getByText('Cut-throat').click();
+    await page.screenshot({ path: `test-results/league-editor-cricket-${test.info().project.name}.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Start the league' }).click();
+
+    await expect(page).toHaveURL(/\/leagues\/l\d+$/);
+    const { leagues } = await (await fetch(`${MOCK}/api/leagues`)).json();
+    expect(leagues[0]).toMatchObject({ game: 'cricket', rules: { variant: 'Cut-throat' } });
+    await expect(page.locator('.league-table thead')).not.toContainText('+/−');
+    await expect(page.locator('.hero-facts')).toContainText('Cricket, Cut-throat');
+    await expect(page.locator('.league-columns')).toContainText('2 points for a win; then the match between them.');
+    await page.screenshot({ path: `test-results/league-cricket-${test.info().project.name}.png`, fullPage: true });
+});
+
 test('the admins move matches and matchdays and decide matches', async ({ page }) => {
     await post('/__test/leagues', { scenario: 'running' });
     const { leagues } = await (await fetch(`${MOCK}/api/leagues`)).json();

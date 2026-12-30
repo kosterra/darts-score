@@ -18,7 +18,7 @@ import CricketBoardPanel from './cricket.board.panel';
 import RoundsLineChart from '../charts/rounds.line.chart';
 import { CRICKET_NUMBERS, replayCricket, cricketFigures, cricketProgress, cricketMoments, hitsBySection } from '../../../utils/cricket.game.summary';
 import { cricketRematch } from '../../../utils/cricket.rematch';
-import UpLink from '../../elements/up.link';
+import { MatchUpLink, ToTheBracket } from '../common/match.links';
 import { variantOf } from '../../../utils/cricket.variants';
 import { t } from '../../../utils/i18n';
 import { CRICKET_LEVEL, judgeLevel } from '../../../rules/levels.play';
@@ -99,7 +99,8 @@ const CricketGameStats = ({ quick = false }) => {
     };
 
     // a game of a darts evening goes back to it; others offer a rematch
-    const actions = quick && game.evening
+    // a tournament match: on to its bracket, no rematch
+    const actions = game.tournament?.id ? <ToTheBracket tournamentId={game.tournament.id} /> : quick && game.evening
         ? <EveningGameActions eveningId={game.evening} />
         : !quick && game.hasWinner && nightOfGame(game.id)
             ? <EveningGameActions clubNight={nightOfGame(game.id)} />
@@ -108,7 +109,7 @@ const CricketGameStats = ({ quick = false }) => {
     return (
         <div className="container-fluid p-4 border-0">
             <div className="game-stats-page">
-                {!quick && <UpLink to="/games" label={t('Games')} />}
+                {!quick && <MatchUpLink game={game} to="/games" label={t('Games')} />}
                 <GameResultHeader
                     celebrate={justFinished && game.hasWinner}
                     game={game}

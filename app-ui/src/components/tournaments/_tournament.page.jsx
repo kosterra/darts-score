@@ -16,10 +16,10 @@ import PlayerService from '../../services/player.service';
 import { useAuth } from '../../utils/auth.context';
 import { formatDate, formatDateTime } from '../../utils/dates';
 import { t, tn } from '../../utils/i18n';
-import { GROUP_SIZES, MIN_PLAYERS, groupSetupError, groupSizesOf, isDecided, knockoutOfGroups, suggestGroups } from '../../rules/tournaments';
+import { GROUP_SIZES, MIN_PLAYERS, gameOfEvent, groupSetupError, groupSizesOf, isDecided, knockoutOfGroups, suggestGroups } from '../../rules/tournaments';
 import TournamentBracket, { MatchResult } from './tournament.bracket';
 import TournamentGroups from './tournament.groups';
-import { INVITE_WORDS, STATUS_WORDS, groupName, nameOf, roundName, rulesText } from './tournament.words';
+import { INVITE_WORDS, STATUS_WORDS, groupName, matchGamePath, matchStatsPath, nameOf, roundName, rulesText } from './tournament.words';
 import WalkOn from './tournament.walkon';
 import { tournamentMatchActions } from './match.actions';
 import { Lines } from '../elements/skeletons';
@@ -62,7 +62,7 @@ const MatchDialog = ({ tournament, match, isAdmin, canManage, onHide, onStart, o
             <div className="d-flex flex-column gap-3">
                 {walkOn &&
                     <WalkOn tournament={tournament} match={match} club={activeClub} />}
-                <span className="text-subtle fs-7">{rulesText(round?.rules)}{round?.date ? ` · ${formatDateTime(round.date)}` : ''}</span>
+                <span className="text-subtle fs-7">{rulesText(round?.rules, tournament.game)}{round?.date ? ` · ${formatDateTime(round.date)}` : ''}</span>
                 {isDecided(match) &&
                     <Message severity="success" className="w-100 justify-content-start" text={match.status === 'walkover'
                         ? t('{{name}} goes on (decided by an admin).', { name: nameOf(tournament, match.winner) })
@@ -76,9 +76,9 @@ const MatchDialog = ({ tournament, match, isAdmin, canManage, onHide, onStart, o
                         <Button label={t('Start the match')} icon="pi pi-play" size="small" loading={busy === 'start'} onClick={() => onStart(match, first)} />
                     </div>}
                 {match.status === 'running' && match.game &&
-                    <Link to={`/x01/${match.game}`} className="p-button p-button-sm text-decoration-none justify-content-center"><i className="pi pi-play me-2" />{mine || isAdmin ? t('Go on with the match') : t('Watch the match')}</Link>}
+                    <Link to={matchGamePath(tournament, match.game)} className="p-button p-button-sm text-decoration-none justify-content-center"><i className="pi pi-play me-2" />{mine || isAdmin ? t('Go on with the match') : t('Watch the match')}</Link>}
                 {match.status === 'done' && match.game &&
-                    <Link to={`/stats/games/x01/${match.game}`} className="p-button p-button-sm p-button-secondary text-decoration-none justify-content-center"><i className="pi pi-chart-bar me-2" />{t('Statistics of the match')}</Link>}
+                    <Link to={matchStatsPath(tournament, match.game)} className="p-button p-button-sm p-button-secondary text-decoration-none justify-content-center"><i className="pi pi-chart-bar me-2" />{t('Statistics of the match')}</Link>}
                 {startHint && <span className="text-faint fs-8">{t('The players of the match or a club admin start it.')}</span>}
                 {canDecide &&
                     <div className="d-flex flex-column gap-2 border-top pt-3 tournament-decide">
@@ -197,7 +197,7 @@ const TournamentPage = () => {
     };
     const start = async (match, first) => {
         const result = await run('start', () => TournamentService.startMatch(tournament.id, match.id, first));
-        if (result?.game) navigate(`/x01/${result.game}`);
+        if (result?.game) navigate(matchGamePath(tournament, result.game));
     };
     // the win as a picture: the final's score, the field, the matches and legs won
     const shareWin = () => {
@@ -420,7 +420,7 @@ const TournamentPage = () => {
             {drawn && withGroups &&
                 <Panel header={t('Group stage')}>
                     <TournamentGroups tournament={tournament} onSelect={setSelected} />
-                    <p className="text-faint fs-8 mt-3 mb-0">{tn(tournament.draw?.advance ?? 2, 'Everyone plays everyone of their group once; the best of each group goes on to the knockout rounds. Ranked by points (2 for a win), then leg difference, legs won and the match between them.', 'Everyone plays everyone of their group once; the best {{count}} of each group go on to the knockout rounds. Ranked by points (2 for a win), then leg difference, legs won and the match between them.')}</p>
+                    <p className="text-faint fs-8 mt-3 mb-0">{gameOfEvent(tournament) === 'x01' ? tn(tournament.draw?.advance ?? 2, 'Everyone plays everyone of their group once; the best of each group goes on to the knockout rounds. Ranked by points (2 for a win), then leg difference, legs won and the match between them.', 'Everyone plays everyone of their group once; the best {{count}} of each group go on to the knockout rounds. Ranked by points (2 for a win), then leg difference, legs won and the match between them.') : tn(tournament.draw?.advance ?? 2, 'Everyone plays everyone of their group once; the best of each group goes on to the knockout rounds. Ranked by points (2 for a win), then the match between them.', 'Everyone plays everyone of their group once; the best {{count}} of each group go on to the knockout rounds. Ranked by points (2 for a win), then the match between them.')}</p>
                 </Panel>}
 
             {drawn &&
@@ -461,7 +461,7 @@ const TournamentPage = () => {
                                 icon={round.size === 2 ? FaTrophy : FaSitemap}
                                 value={roundName(round.size)}
                                 label={round.date ? formatDateTime(round.date) : t('Day open')}
-                                detail={rulesText(round.rules)}
+                                detail={rulesText(round.rules, tournament.game)}
                                 color={round.size === 2 ? 'var(--c-game-cricket)' : ACCENT.green}
                             />
                         </li>

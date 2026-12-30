@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUP_ROUND, MATCH_ID, PRESETS, advance, bracketMatches, bracketSize, currentRound, drawBracket, drawGroups, groupMatches, groupSetupError, groupSizesOf, groupTable, groupsDone, knockoutDraw, knockoutOfGroups, maxLegs, presetById, presetRules, retract, roundSizes, roundsOfPreset, rulesError, seedOrder, suggestGroups } from './tournaments';
+import { DEFAULT_GAME_RULES, EVENT_GAMES, GROUP_ROUND, cleanRules, gameOfEvent, MATCH_ID, PRESETS, advance, bracketMatches, bracketSize, currentRound, drawBracket, drawGroups, groupMatches, groupSetupError, groupSizesOf, groupTable, groupsDone, knockoutDraw, knockoutOfGroups, maxLegs, presetById, presetRules, retract, roundSizes, roundsOfPreset, rulesError, seedOrder, suggestGroups } from './tournaments';
 
 // a fixed "random" that keeps the order, for draws that can be checked
 const noShuffle = () => 0.999;
@@ -84,6 +84,36 @@ describe('the rules of the rounds', () => {
     it('know how many legs a round lasts at most', () => {
         expect(maxLegs(presetRules(presetById('clubNight'), 8))).toBe(3);
         expect(maxLegs(presetRules(presetById('worldChampionship'), 2))).toBe(65);
+    });
+});
+
+describe('the game of a tournament or league', () => {
+    it('is X01 unless another game was chosen', () => {
+        expect(gameOfEvent({})).toBe('x01');
+        expect(gameOfEvent({ game: 'cricket' })).toBe('cricket');
+        expect(gameOfEvent({ game: 'shanghai' })).toBe('x01');
+    });
+
+    it('starts every other game with playable rules', () => {
+        for (const game of EVENT_GAMES.filter(entry => entry !== 'x01')) expect(rulesError(DEFAULT_GAME_RULES[game], game), game).toBeNull();
+    });
+
+    it('checks the rules of the game, not those of X01', () => {
+        const x01 = presetRules(presetById('clubNight'), 2);
+        expect(rulesError(x01, 'cricket')).toMatch(/variant of Cricket/);
+        expect(rulesError({ variant: 'Cut-throat' }, 'cricket')).toBeNull();
+        expect(rulesError({ mode: 'Quadruple' }, 'clock')).toMatch(/Around the Clock/);
+        expect(rulesError({ targetScore: 102, gameInMode: 'Straight In', gameOutMode: 'Double Out' }, 'elimination')).toMatch(/target score/);
+        expect(rulesError({ targetScore: 301, gameInMode: 'Sideways', gameOutMode: 'Double Out' }, 'elimination')).toMatch(/starts and ends/);
+        expect(rulesError(x01, 'darts')).toBe('Choose the game.');
+    });
+
+    it('keeps only the settings of the game', () => {
+        const x01 = presetRules(presetById('clubNight'), 2);
+        expect(cleanRules({ ...x01, variant: 'No-score' }, 'cricket')).toEqual({ variant: 'No-score' });
+        expect(cleanRules({ mode: 'Double', numberOfLegs: 5 }, 'clock')).toEqual({ mode: 'Double' });
+        expect(cleanRules({ targetScore: '501', gameInMode: 'Double In', gameOutMode: 'Straight Out', startingScore: 501 }, 'elimination')).toEqual({ targetScore: 501, gameInMode: 'Double In', gameOutMode: 'Straight Out' });
+        expect(cleanRules({ ...x01, variant: 'Standard' })).toEqual(x01);
     });
 });
 
