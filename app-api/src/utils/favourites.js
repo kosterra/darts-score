@@ -130,6 +130,21 @@ export const favouritesOf = async (clubId, playerId, now = new Date()) => {
 };
 
 /**
+ * The favourite of each game, for Play again on All games: of the favourite
+ * games (the most played first), the first of every game (X01, Cricket, …,
+ * each game of the rules engine by its kind).
+ */
+export const favouritePerGame = (games) => {
+    const seen = new Set();
+    return games.filter(game => {
+        const key = game.type === 'rules' ? `rules:${game.kind}` : game.type;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};
+
+/**
  * Starts a favourite game again: the same game and settings against the same
  * opponents, the player who threw first last time now last. Refused when the
  * club's rules no longer allow it (the setup is the way then).

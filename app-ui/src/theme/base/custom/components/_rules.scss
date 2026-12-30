@@ -113,6 +113,19 @@
         font-weight: $weight-semibold;
     }
 
+    // All games: how many play it, small beside the title
+    .rules-card-players {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        margin-top: 0.45rem;
+        color: $textFaintColor;
+        font-size: $text-sm;
+        font-weight: $weight-semibold;
+        white-space: nowrap;
+    }
+
     // All trainings: the figures as tiles, a small label over each value; the club's best in gold
     .rules-card-figures {
         display: flex;

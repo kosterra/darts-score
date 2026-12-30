@@ -17,7 +17,7 @@ import { rulesIcon } from './rules.icons';
 import { t } from '../../utils/i18n';
 import { useAuth } from '../../utils/auth.context';
 import { isEnabled } from '../../rules/club.rules';
-import { clubBest, gameLines, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
+import { clubBest, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
 import StatsService from '../../services/stats.service';
 import { useMyPlayers, playerInClub } from '../../utils/use.my.players';
 import { usePlayerStats } from '../dashboard/widgets/use.player.stats';
@@ -25,6 +25,18 @@ import { loadSetup, saveSetup } from '../../utils/setup.memory';
 import { useCoach } from '../coach/use.coach';
 import CoachFace from '../coach/coach.face';
 import { drillLine, tipOf } from '../coach/coach.tips';
+
+// how many play it, short beside the title ("2–4"), the words on hover
+const PlayersChip = ({ definition }) => {
+    const words = playersLine(definition);
+    const max = Math.min(definition.maxPlayers, 4);
+    return (
+        <span className="rules-card-players" title={words} aria-label={words}>
+            <i className="pi pi-users" aria-hidden="true" />
+            <span aria-hidden="true">{definition.minPlayers === max ? max : `${definition.minPlayers}–${max}`}</span>
+        </span>
+    );
+};
 
 const playersLine = (definition) => definition.minPlayers === definition.maxPlayers
     ? t('{{count}} players', { count: definition.minPlayers })
@@ -90,14 +102,6 @@ const FigureTiles = ({ tiles }) => tiles.length > 0 && (
             </div>
         ))}
     </dl>
-);
-
-// the lines under a card, the first emphasised when there are two
-const CardLines = ({ lines: [first, second] }) => first && (
-    <span className="rules-card-foot d-flex flex-column">
-        <span className={second ? 'rules-card-result' : ''}>{first}</span>
-        {second && <span>{second}</span>}
-    </span>
 );
 
 // the exercise the coach gives now, from the player's trainings, to start with one tap
@@ -194,6 +198,26 @@ const GameCatalogue = ({ activeClub }) => {
     // the player's own figures in each game: how many won of how many, when last
     const player = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
     const stats = usePlayerStats(player?.id);
+    const navigate = useNavigate();
+    // Play again: the most played settings and opponents of each game (last 90 days), started at once
+    const [favourites, setFavourites] = useState([]);
+    const [starting, setStarting] = useState(null);
+    useEffect(() => {
+        if (!player?.id) return undefined;
+        let current = true;
+        StatsService.loadFavourites({ per: 'game' }).then(list => { if (current) setFavourites(list ?? []); }).catch(() => {});
+        return () => { current = false; };
+    }, [player?.id]);
+    const playAgain = async (definition, favourite) => {
+        setStarting(definition.id);
+        try {
+            const game = await StatsService.startFavourite(favourite.id);
+            navigate(game.path);
+        } catch {
+            // the club's rules no longer allow it, or it is gone: its setup instead
+            navigate(definition.to);
+        }
+    };
     const groups = [
         {
             id: 'classics', title: t('The classics'),
@@ -210,7 +234,22 @@ const GameCatalogue = ({ activeClub }) => {
                 <section key={group.id}>
                     <h2 className="stats-section-title">{group.title}</h2>
                     <div className={`rules-cards ${group.cards.length % 2 === 0 ? 'is-pairs' : ''}`}>
-                        {group.cards.map(definition => <RulesCard key={definition.id} definition={definition} foot={<CardLines lines={gameLines(gameResult(definition.id, player ? stats : null), playersLine(definition))} />} />)}
+                        {group.cards.map(definition => {
+                            const figures = gameFigures(gameResult(definition.id, player ? stats : null));
+                            const favourite = favouriteOf(favourites, definition.id);
+                            return (
+                                <RulesCard
+                                    key={definition.id}
+                                    definition={definition}
+                                    tag={<PlayersChip definition={definition} />}
+                                    figures={figures && <FigureTiles tiles={figures.tiles} />}
+                                    foot={figures?.meta && <span className="rules-card-foot">{figures.meta}</span>}
+                                    action={favourite && (
+                                        <Button type="button" icon="pi pi-replay" label={t('Play again')} size="small" outlined loading={starting === definition.id} onClick={() => playAgain(definition, favourite)} aria-label={`${t('Play again')}: ${definition.title}`} />
+                                    )}
+                                />
+                            );
+                        })}
                     </div>
                 </section>
             ))}

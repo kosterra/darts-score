@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubBest, gameLines, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
+import { clubBest, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
 
 const now = new Date('2026-12-29T12:00:00Z').getTime();
 const daysAgo = (days) => new Date(now - days * 864e5).toISOString();
@@ -32,10 +32,19 @@ describe('All trainings', () => {
         expect(figures('ladder', ladder)).toEqual([['Best 61'], 'trained once · 3 days ago']);
         // the games: how many won of how many and when last, never played the players alone
         const stats = { playedGames: { x01: 12 }, wonGames: { x01: 5 }, kpis: { rules: { killer: { games: 1, wins: 1 } } }, lastPlayed: { x01: daysAgo(1), rules: { killer: daysAgo(3) } } };
-        expect(gameLines(gameResult('x01', stats), '2 to 4 players', now)).toEqual(['5 of 12 won', '2 to 4 players · played yesterday']);
-        expect(gameLines(gameResult('killer', stats), '2 to 4 players', now)).toEqual(['1 of 1 won', '2 to 4 players · played 3 days ago']);
-        expect(gameLines(gameResult('cricket', stats), '2 to 4 players', now)).toEqual(['2 to 4 players']);
-        expect(gameLines(gameResult('x01', null), '2 to 4 players', now)).toEqual(['2 to 4 players']);
+        const game = (id, data = stats) => {
+            const shown = gameFigures(gameResult(id, data), now);
+            return shown && [shown.tiles.map(tile => `${tile.label} ${tile.value}`), shown.meta];
+        };
+        expect(game('x01')).toEqual([['Won 5 of 12', 'Win rate 42 %'], 'played yesterday']);
+        expect(game('killer')).toEqual([['Won 1 of 1', 'Win rate 100 %'], 'played 3 days ago']);
+        expect(game('cricket')).toEqual([[], 'Not played yet']);
+        expect(game('x01', null)).toBeNull();
+        // Play again: the favourite of the card's game
+        const favourites = [{ id: 'f1', type: 'x01' }, { id: 'f2', type: 'rules', kind: 'killer' }];
+        expect(favouriteOf(favourites, 'killer').id).toBe('f2');
+        expect(favouriteOf(favourites, 'x01').id).toBe('f1');
+        expect(favouriteOf(favourites, 'golf')).toBeNull();
         // the club's records: asked for on the boards the player trains most
         expect(recordsQuery({ rules: { checkout121: { board: { attempts: 20, darts: 9 } }, bobs27: { board: {} } }, atc: { last: { darts: 34, mode: 'All' } } }))
             .toEqual({ boards: 'checkout121/attempts:20|darts:9,bobs27/', atc: 'All/Darts' });

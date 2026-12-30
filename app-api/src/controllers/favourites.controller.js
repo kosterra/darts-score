@@ -1,6 +1,6 @@
 import logger from '../models/logger.model.js';
 import db from '../models/db.model.js';
-import { favouritesOf, startFavourite } from '../utils/favourites.js';
+import { favouriteGamesOf, favouritePerGame, favouritesOf, startFavourite } from '../utils/favourites.js';
 
 /**
  * The favourites of the user's player in the selected club, for their
@@ -12,7 +12,10 @@ const myPlayer = (req) => db.player.findOne({ user: req.user._id, clubs: req.clu
 export const list = async (req, res) => {
     try {
         const player = await myPlayer(req);
-        res.json(player ? await favouritesOf(req.club._id, player._id) : []);
+        if (!player) return res.json([]);
+        // ?per=game: the favourite of every game the player plays (Play again on All games)
+        if (req.query.per === 'game') return res.json(favouritePerGame(await favouriteGamesOf(req.club._id, player._id)));
+        res.json(await favouritesOf(req.club._id, player._id));
     } catch (err) {
         logger.error(err, 'Failed to load the favourites');
         res.status(500).json({ message: 'Could not load the favourites.' });

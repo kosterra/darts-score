@@ -399,7 +399,7 @@ const NavigationContent = ({ collapsed = false, onToggle, onNavigate }) => {
 
     const renderChild = (child) => child.to
         ? (
-            <NavLink key={child.label} to={child.to} end className={linkClass} onClick={onNavigate}>
+            <NavLink key={child.label} to={child.to} end className={linkClass} onClick={onNavigate} title={child.label}>
                 {child.icon && <child.icon className="nav-icon nav-child-icon" aria-hidden="true" />}
                 <span className="nav-label">{child.label}</span>
                 {child.tag && <span className="nav-tag">{child.tag}</span>}

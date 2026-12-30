@@ -25,7 +25,7 @@ vi.mock('../models/db.model.js', () => ({
     },
 }));
 
-const { favouritesOf, startFavourite } = await import('./favourites.js');
+const { favouritePerGame, favouritesOf, startFavourite } = await import('./favourites.js');
 
 const now = new Date(2026, 9, 24, 20, 0);
 const daysAgo = (days) => new Date(now - days * 24 * 60 * 60 * 1000);
@@ -109,5 +109,15 @@ describe('the favourite trainings', () => {
         trainings.rules = [training('bobs27', 1)];
         const [favourite] = await favouritesOf('club', 'me', now);
         await expect(startFavourite({ _id: 'club' }, 'me', favourite.id)).rejects.toMatchObject({ status: 404 });
+    });
+});
+
+describe('the favourite of each game', () => {
+    it('keeps the most played of every game, each game of the rules engine by its kind', () => {
+        const games = [
+            { id: 'a', type: 'x01', kind: null }, { id: 'b', type: 'rules', kind: 'killer' }, { id: 'c', type: 'x01', kind: null },
+            { id: 'd', type: 'rules', kind: 'golf' }, { id: 'e', type: 'rules', kind: 'killer' }, { id: 'f', type: 'cricket', kind: null },
+        ];
+        expect(favouritePerGame(games).map(game => game.id)).toEqual(['a', 'b', 'd', 'f']);
     });
 });

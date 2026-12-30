@@ -84,15 +84,26 @@ export const gameResult = (id, stats) => {
     return { games: entry?.games ?? 0, wins: entry?.wins ?? 0, lastAt: lastPlayed.rules?.[id] ?? null };
 };
 
-// the lines of a game's card: "5 of 12 won" over "2 to 4 players · played yesterday"; never played: the players alone
-export const gameLines = (result, players, now = Date.now()) => {
-    if (!result?.games) return [players];
+/**
+ * The figures under a game's card, as the trainings' tiles: Won "5 of 12"
+ * and the Win rate, and a quiet line when last ("played yesterday", or Not
+ * played yet). null while the player's statistics are unknown.
+ */
+export const gameFigures = (result, now = Date.now()) => {
+    if (!result) return null;
+    if (!result.games) return { tiles: [], meta: t('Not played yet') };
     const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
-    return [
-        t('{{wins}} of {{games}} won', { wins: result.wins, games: result.games }),
-        [players, when && t('played {{when}}', { when: when.charAt(0).toLocaleLowerCase() + when.slice(1) })].filter(Boolean).join(' · '),
-    ];
+    return {
+        tiles: [
+            { key: 'won', label: t('Won'), value: t('{{wins}} of {{games}}', { wins: result.wins, games: result.games }) },
+            { key: 'rate', label: t('Win rate'), value: `${Math.round(result.wins / result.games * 100)} %` },
+        ],
+        meta: when ? t('played {{when}}', { when: when.charAt(0).toLocaleLowerCase() + when.slice(1) }) : null,
+    };
 };
+
+// whether a favourite (StatsService.loadFavourites) is of the game of a card: X01, … by type, the rules games by kind
+export const favouriteOf = (favourites, id) => (favourites ?? []).find(entry => (entry.type === 'rules' ? entry.kind === id : entry.type === id)) ?? null;
 
 /**
  * What the club's records are asked for, from the player's summary: each
