@@ -11,6 +11,7 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('Shared tournaments count for every club taking part: a match your players played in a connected club\'s tournament is now in your club\'s games, head to head, comparison, club figures and records and in the club view of a profile, with the other club\'s players by name; it stays the host\'s to delete, and each club\'s records and figures count only its own players.'),
             t('My statistics is now called My profile, and Profile under your name at the bottom of the menu is now Settings: your account, your player, how you play and your notifications.'),
             t('Tournaments and leagues in Cricket, Elimination or Around the Clock: choose the game once when setting one up, with its settings (the variant of Cricket, the target and how a game of Elimination starts and ends, the ring that counts in Around the Clock); every match is one game of it, decided by its winner, and the table ranks by wins.'),
             t('Cricket and Elimination in doubles: with four players, two teams of two, the first and third against the second and fourth, as in X01. In Cricket partners share their marks and score, in Elimination one score (landing on the other team\'s score sends both back to zero); each keeps their own darts and figures, and both partners win. The game, the big screen and the result show the teams; a rematch and Play again keep them.'),

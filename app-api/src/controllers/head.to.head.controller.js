@@ -2,6 +2,7 @@ import logger from '../models/logger.model.js';
 import db from '../models/db.model.js';
 import { createGameFilterQuery, findFilteredGames } from '../utils/game.utils.js';
 import { cricketKpis, eliminationKpis } from '../utils/kpi.data.js';
+import { inClubGames } from '../utils/club.games.js';
 
 const MODELS = { cricket: () => db.cricket, elimination: () => db.elimination };
 
@@ -17,7 +18,7 @@ export const getHeadToHead = async (req, res) => {
 
     // starting score and format belong to X01 only
     const filters = { ...req.body, startingScore: undefined, format: undefined };
-    const query = { ...createGameFilterQuery(filters), club: req.club._id };
+    const query = inClubGames(createGameFilterQuery(filters), req.club._id);
     const games = await findFilteredGames(MODELS[type](), query, filters, true);
     const playerIds = req.body.playerIds;
 

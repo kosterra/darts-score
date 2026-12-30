@@ -16,6 +16,7 @@ import { getClubYear, getYearReview } from '../controllers/year.review.controlle
 import { getTrainingRecords } from '../controllers/training.records.controller.js';
 import { getGameLeaders } from '../controllers/game.leaders.controller.js';
 import { param } from 'express-validator';
+import { inClubGames } from '../utils/club.games.js';
 
 // Statistics are only given for players and games of the request's club,
 // also for former members, whose games stay in the club
@@ -35,7 +36,8 @@ const playersInClub = async (req, res, next) => {
 
 const x01GameInClub = async (req, res, next) => {
     const { id } = req.params;
-    const found = db.mongoose.isValidObjectId(id) && await db.x01.exists({ _id: id, club: req.club._id });
+    // also a match its players played in a connected club's shared tournament
+    const found = db.mongoose.isValidObjectId(id) && await db.x01.exists(inClubGames({ _id: id }, req.club._id));
     if (!found) return res.status(404).json({ message: 'X01 game not found.' });
     next();
 };

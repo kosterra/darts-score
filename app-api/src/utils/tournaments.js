@@ -19,6 +19,7 @@ import { untilSaved } from './retry.js';
 import { shirtOf } from './shirts.js';
 import { withMatchGames } from './match.games.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
+import { guestClubsOf } from './club.games.js';
 
 /**
  * The tournaments of a club (knockout, see rules/tournaments.js): the
@@ -109,6 +110,28 @@ export const participatesInTournament = async (clubId, tournamentId) => {
     const tournament = await db.tournament.findById(tournamentId, 'club invitedClubs').lean();
     if (!tournament) return false;
     return [String(tournament.club), ...(tournament.invitedClubs ?? []).map(String)].includes(String(clubId));
+};
+
+/**
+ * Players of other clubs a club met in its shared tournaments (hosted or
+ * joined), among the given ids: with what the tournament page shows of them
+ * already (names, picture, country, shirt), never more. → [{ id, … }]
+ */
+export const playersMetInSharedTournaments = async (clubId, ids) => {
+    const wanted = [...new Set(ids.map(String))].filter(id => db.mongoose.isValidObjectId(id));
+    if (!wanted.length) return [];
+    const tournaments = await db.tournament.find({
+        'invitedClubs.0': { $exists: true },
+        $or: [{ club: clubId }, { invitedClubs: clubId }],
+        'entries.player': { $in: wanted },
+    }, 'entries.player entries.status').lean();
+    const met = new Set(tournaments.flatMap(tournament => tournament.entries.filter(entry => entry.status === 'in').map(entry => String(entry.player))).filter(id => wanted.includes(id)));
+    if (!met.size) return [];
+    const players = await db.player.find({ _id: { $in: [...met] } }, 'nickname firstname lastname profileImg country shirt bestLevel').lean();
+    return players.map(player => ({
+        id: String(player._id), nickname: player.nickname, firstname: player.firstname, lastname: player.lastname,
+        profileImg: player.profileImg, country: player.country, shirt: shirtOf(player), otherClub: true,
+    }));
 };
 
 // ---------------------------------------------------------------------------
@@ -531,7 +554,8 @@ export const startMatch = async (tournament, matchKey, { first = null } = {}) =>
     const players = first === b ? [b, a] : [a, b];
     const { rules } = roundOf(tournament, match.size);
     const stored = matchGameOf(tournament, rules, players);
-    const game = await matchModelOf(tournament).create({ ...stored, club: tournament.club, friendly: false, tournament: { id: tournament._id, match: match.id } });
+    const guestClubs = guestClubsOf(tournament, players);
+    const game = await matchModelOf(tournament).create({ ...stored, club: tournament.club, ...(guestClubs.length && { guestClubs }), friendly: false, tournament: { id: tournament._id, match: match.id } });
     match.status = 'running';
     match.game = game._id;
     tournament.matches = matches;

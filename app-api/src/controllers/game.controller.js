@@ -13,6 +13,7 @@ import { leagueGameDeleted, leagueGameFinished } from '../utils/leagues.js';
 import { boardGameDeleted, boardGameFinished } from '../utils/boards.js';
 import { STALE_SAVE, saveConflict, unchangedFinish } from '../utils/game.saves.js';
 import { levelFilterOf, levelKindOf, withPlayLevels } from '../utils/play.levels.js';
+import { inClubGames } from '../utils/club.games.js';
 
 /**
  * A game of the rules engine with its results worked out here from its visits,
@@ -30,7 +31,7 @@ const DEFAULT_LIMIT = 100;
 
 // what a game was set up with, and stays with: its settings, the handicap, doubles, whether it is
 // friendly, and the tournament match it decides
-const SET_UP = ['handicap', 'doubles', 'friendly', 'format', 'tournament', 'league'];
+const SET_UP = ['handicap', 'doubles', 'friendly', 'format', 'tournament', 'league', 'guestClubs'];
 const keepSetUp = (game, stored, changes) => {
     const keys = RULES_KINDS.includes(game) ? ['settings', 'kind', ...SET_UP] : [...(GAME_SETTINGS[game] ?? []).map(setting => setting.key), ...SET_UP];
     const plain = typeof stored.toObject === 'function' ? stored.toObject() : stored;
@@ -103,7 +104,7 @@ export const createGameController = (Model, gameName, type = null) => {
             if (problems.length) return res.status(422).json({ errors: problems });
             // a tournament or league match is only ever started by the tournament or league (see utils/tournaments.js)
             // eslint-disable-next-line no-unused-vars
-            const { tournament, league, ...sent } = req.body;
+            const { tournament, league, guestClubs, ...sent } = req.body;
             const doc = new Model(withLevels(withRulesResult({ ...toStore(sent), club: req.club._id })));
             const data = await doc.save();
             checkLater(() => noteCreated(req, 'game', { id: data._id, name: label, names: [] }));
@@ -117,7 +118,7 @@ export const createGameController = (Model, gameName, type = null) => {
     const findByFilters = async (req, res) => {
         logger.debug(`${label} findByFilters called`);
         try {
-            const query = { ...createGameFilterQuery(req.body), club: req.club._id };
+            const query = inClubGames(createGameFilterQuery(req.body), req.club._id);
             const data = await findFilteredGames(Model, query, req.body);
             res.json(data);
         } catch (err) {
@@ -132,7 +133,7 @@ export const createGameController = (Model, gameName, type = null) => {
         const skip  = Math.max(parseInt(req.query.skip)  || 0, 0);
         try {
             // ?level (and ?player): only the games played at that level, by that player or anyone
-            const data = await Model.find({ ...levelFilterOf(req.query), club: req.club._id }).sort({ createdAt: -1 }).skip(skip).limit(limit);
+            const data = await Model.find(inClubGames(levelFilterOf(req.query), req.club._id)).sort({ createdAt: -1 }).skip(skip).limit(limit);
             res.json(data);
         } catch (err) {
             logger.error(err, `Failed to load all ${label} games`);

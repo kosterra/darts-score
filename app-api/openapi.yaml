@@ -4363,6 +4363,7 @@ paths:
       tags:
         - Players
       summary: Find players by IDs
+      description: The games of a shared tournament name players of other clubs; this answers their names too.
       requestBody:
         required: true
         content:
@@ -4381,7 +4382,7 @@ paths:
                     - 64a2e...
       responses:
         '200':
-          description: Matched players
+          description: 'The matched players of the club; besides them the players of connected clubs met in a shared tournament the club hosted or joined, with only { id, nickname, firstname, lastname, profileImg, country, shirt, otherClub: true }'
           content:
             application/json:
               schema:
@@ -6009,7 +6010,7 @@ paths:
         - $ref: '#/components/parameters/LevelPlayer'
       responses:
         '200':
-          description: Array of X01 games (newest first, max 100)
+          description: 'Array of X01 games of the club (newest first, max 100): also the matches its players played in a connected club''s shared tournament, which carry guestClubs (the clubs besides the host whose players played it) and stay the host''s to change or delete'
           content:
             application/json:
               schema:

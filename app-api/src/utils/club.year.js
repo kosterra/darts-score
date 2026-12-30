@@ -3,6 +3,7 @@ import { knownInClub } from '../models/player.model.js';
 import { viewOf } from './game.view.js';
 import { reviewYears, yearSpan } from './year.review.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
+import { countedPlayers, inClubGames } from './club.games.js';
 
 /**
  * "The club's year": what a club played in one calendar year, and its
@@ -58,11 +59,12 @@ export const clubYear = async (club, year, now = new Date()) => {
     const { from, to } = yearSpan(year, zone);
     const [players, found, firsts] = await Promise.all([
         db.player.find(knownInClub(club._id), 'nickname guest').lean(),
-        Promise.all(GAME_TYPES.map(type => type.model().find({ club: club._id, gameIsRunning: false, hasWinner: true, createdAt: { $gte: from, $lt: to } }).lean()
-            .then(list => list.map(game => ({ kind: type.kind === 'rules' ? game.kind : type.kind, x01: type.kind === 'x01', friendly: Boolean(game.friendly), createdAt: game.createdAt, view: viewOf(type.kind === 'rules' ? game.kind : type.kind, game) }))))),
+        Promise.all(GAME_TYPES.map(type => type.model().find(inClubGames({ gameIsRunning: false, hasWinner: true, createdAt: { $gte: from, $lt: to } }, club._id)).lean()
+            .then(list => list.map(game => ({ kind: type.kind === 'rules' ? game.kind : type.kind, x01: type.kind === 'x01', friendly: Boolean(game.friendly), createdAt: game.createdAt, guestClubs: game.guestClubs, view: viewOf(type.kind === 'rules' ? game.kind : type.kind, game) }))))),
         Promise.all(GAME_TYPES.map(type => type.model().findOne({ club: club._id, hasWinner: true }, 'createdAt').sort({ createdAt: 1 }).lean())),
     ]);
     const games = found.flat();
+    const known = new Set(players.map(player => String(player._id)));
     const members = new Map(players.filter(player => !player.guest).map(player => [String(player._id), player]));
     const rows = new Map([...members.keys()].map(id => [id, { id, games: 0, wins: 0, x01Games: 0, points: 0, darts: 0, oneEighties: 0, highestCheckout: 0, clubNights: 0 }]));
 
@@ -75,7 +77,8 @@ export const clubYear = async (club, year, now = new Date()) => {
     for (const game of games) {
         byType[game.kind] = (byType[game.kind] ?? 0) + 1;
         days.add(dayKeyIn(game.createdAt, zone));
-        const ids = (game.view.players ?? []).map(String);
+        // a match of a shared tournament: only the club's own players count
+        const ids = countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known);
         ids.forEach(id => active.add(id));
         for (const id of ids) {
             const model = game.view.playerModels?.[id] ?? {};

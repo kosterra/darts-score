@@ -10,6 +10,7 @@ import { seesTrainingsOf } from '../utils/training.privacy.js';
 import { RATING_MIN_GAMES, RATING_START, RIVAL_MIN_GAMES, clubRatings, duelRecord, ratingTallies, opponentsOf, rivalsOf, rulesFigures, winChances, x01Highlights } from '../utils/compare.js';
 import { calculateX01PlayersStats } from './players.x01.stats.controller.js';
 import { calculatePlayerStats } from './player.stats.controller.js';
+import { inClubGames } from '../utils/club.games.js';
 
 const MODELS = {
     x01: () => db.x01,
@@ -129,7 +130,7 @@ export const getDuel = async (req, res) => {
     const rules = isRulesGame(type);
     // starting score and format belong to X01 only
     const filters = x01 ? req.body : { ...req.body, startingScore: undefined, format: undefined };
-    const query = { ...createGameFilterQuery(filters), club: req.club._id, ...(rules && { kind: type }) };
+    const query = inClubGames({ ...createGameFilterQuery(filters), ...(rules && { kind: type }) }, req.club._id);
     const Model = rules ? db.rulesGame : MODELS[type]();
 
     try {
@@ -137,7 +138,7 @@ export const getDuel = async (req, res) => {
             findFilteredGames(Model, query, filters, true),
             loadRatings(req.club._id),
             // the X01 formats played together, whatever the other filters
-            x01 ? db.x01.find({ ...createGameFilterQuery({ playerIds, includeOthers: req.body.includeOthers }), club: req.club._id }, 'setMode numberOfSets legMode numberOfLegs').lean() : [],
+            x01 ? db.x01.find(inClubGames(createGameFilterQuery({ playerIds, includeOthers: req.body.includeOthers }), req.club._id), 'setMode numberOfSets legMode numberOfLegs').lean() : [],
         ]);
         // X01 with its legs and sets, worked out from the visits
         const games = x01 ? found.map(game => viewOf('x01', game)) : found;

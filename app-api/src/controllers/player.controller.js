@@ -17,6 +17,7 @@ import { relocateHistory } from '../utils/history.relocation.js';
 import { removeProfileImageIfUnused } from '../utils/player.images.js';
 import { ownBirthChange, selfBirthAge } from '../utils/birth.rules.js';
 import { NO_CLUB_FOR_GLOBAL_ADMINS, isGlobalAdminAccount } from '../utils/global.admins.js';
+import { playersMetInSharedTournaments } from '../utils/tournaments.js';
 
 const Player = db.player;
 
@@ -154,7 +155,10 @@ export const findByIds = async (req, res) => {
     logger.debug('players find by ids called!');
     const ids = req.body.playerIds.filter(id => db.mongoose.isValidObjectId(id));
     const players = await Player.find({ _id: { $in: ids }, ...knownInClub(req.club._id) });
-    res.send(players.map(p => p.toJSON()));
+    // the opponents from connected clubs in a shared tournament: only what its page shows of them
+    const found = new Set(players.map(player => String(player._id)));
+    const others = await playersMetInSharedTournaments(req.club._id, ids.filter(id => !found.has(String(id))));
+    res.send([...players.map(p => p.toJSON()), ...others]);
 };
 
 /**

@@ -6,6 +6,7 @@ import { averageTrend, scoringVsFinishing, dartsPerLegDistribution, DARTS_PER_LE
 import { playersX01StatsModel, checkoutItemModel, avgItemModel } from '../models/players.x01.stats.models.js';
 import { viewOf } from '../utils/game.view.js';
 import { x01PointsScored } from '../utils/kpi.data.js';
+import { inClubGames } from '../utils/club.games.js';
 
 const X01 = db.x01;
 
@@ -81,7 +82,7 @@ export async function calculateX01PlayersStats(body) {
 
 async function findX01Games(body) {
     logger.debug('find x01 games by filter body');
-    const query = { ...createGameFilterQuery(body), club: body.club }
+    const query = inClubGames(createGameFilterQuery(body), body.club)
 
     let x01Games = await findFilteredGames(X01, query, body)
         .then(data => {

@@ -27,6 +27,8 @@ export default (mongoose) => {
       friendly:          { type: Boolean, default: false },
       // a match of a tournament or a league: set by the server when the match is started, never by the app
       tournament:        { id: { type: mongoose.Schema.Types.ObjectId, ref: 'tournament' }, match: String },
+      // a match of a shared tournament: the clubs its players came from besides the host, which count it too
+      guestClubs:        { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'club' }], default: undefined, index: true },
       league:            { id: { type: mongoose.Schema.Types.ObjectId, ref: 'league' }, match: String },
       // the club format it was started from, when one
       format:            String,

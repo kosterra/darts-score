@@ -13,6 +13,7 @@ import { lastPlayed } from '../utils/last.played.js';
 import { createGameFilterQuery, findFilteredGames, profileFiltersOf, isUnfiltered } from '../utils/game.utils.js';
 import { viewOf } from '../utils/game.view.js';
 import { clubRatingBoard, ratingFactsOf, ratingHistory } from '../utils/compare.js';
+import { inClubGames } from '../utils/club.games.js';
 
 const X01 = db.x01;
 const Cricket = db.cricket;
@@ -70,10 +71,13 @@ export const getPlayerRating = async (req, res, next) => {
  * Starting score and format only concern X01.
  */
 const findPlayerGames = async (playerId, filters, clubId) => {
-    const inScope = filters.scope === 'club' ? { club: clubId } : {};
+    const club = filters.scope === 'club';
+    const inScope = club ? { club: clubId } : {};
+    // the club's games: also the matches the player played for it in a connected club's tournament
+    const scoped = (query) => (club ? inClubGames(query, clubId) : query);
     const forPlayer = { ...filters, playerIds: [playerId], includeOthers: true };
-    const x01Query = { ...createGameFilterQuery(forPlayer), ...inScope };
-    const otherQuery = { ...createGameFilterQuery({ ...forPlayer, startingScore: undefined, format: undefined }), ...inScope };
+    const x01Query = scoped(createGameFilterQuery(forPlayer));
+    const otherQuery = scoped(createGameFilterQuery({ ...forPlayer, startingScore: undefined, format: undefined }));
     const [x01Games, cricketGames, eliminationGames, clockGames, rulesGames] = await Promise.all([
         findFilteredGames(X01, x01Query, filters),
         findFilteredGames(Cricket, otherQuery, filters),

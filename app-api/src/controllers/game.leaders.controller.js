@@ -1,6 +1,7 @@
 import logger from '../models/logger.model.js';
 import db from '../models/db.model.js';
 import { knownInClub } from '../models/player.model.js';
+import { clubGamesFilter } from '../utils/club.games.js';
 
 // the games of every type; the rules engine's by their kind
 const GAME_TYPES = [
@@ -45,7 +46,7 @@ export const leadersFrom = (games, memberIds) => {
 
 // the finished ranked games of a type with only who played and who won (not the whole game)
 const finishedGames = (type, model, club) => model().aggregate([
-    { $match: { club, hasWinner: true, friendly: { $ne: true }, 'players.1': { $exists: true } } },
+    { $match: { ...clubGamesFilter(club), hasWinner: true, friendly: { $ne: true }, 'players.1': { $exists: true } } },
     { $project: {
         _id: 0, kind: 1, players: 1,
         winners: { $map: {

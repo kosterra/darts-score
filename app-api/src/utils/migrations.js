@@ -355,6 +355,27 @@ const migrations = [
             logger.info(`Play levels: ${Object.entries(counts).map(([kind, count]) => `${count} ${kind}`).join(', ')}`);
             return true;
         },
+    },    {
+        id: '2026-12-shared-tournament-guest-clubs',
+        description: 'Mark the matches of shared tournaments with the clubs their players came from besides the host, so those clubs count them in their statistics',
+        run: async () => {
+            const { guestClubsOf } = await import('./club.games.js');
+            let marked = 0;
+            const tournaments = await db.tournament.find({ 'invitedClubs.0': { $exists: true } }, 'club entries matches').lean();
+            for (const tournament of tournaments) {
+                for (const match of tournament.matches ?? []) {
+                    if (!match.game) continue;
+                    const guestClubs = guestClubsOf(tournament, match.players.filter(Boolean));
+                    if (!guestClubs.length) continue;
+                    for (const kind of ['x01', 'cricket', 'elimination', 'clock']) {
+                        const { modifiedCount } = await db[kind].updateOne({ _id: match.game, 'tournament.id': tournament._id }, { $set: { guestClubs } }, { timestamps: false });
+                        marked += modifiedCount;
+                    }
+                }
+            }
+            logger.info(`Shared tournaments: ${marked} games marked with their guest clubs`);
+            return true;
+        },
     },
 ];
 
