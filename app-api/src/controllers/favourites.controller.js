@@ -14,7 +14,13 @@ export const list = async (req, res) => {
         const player = await myPlayer(req);
         if (!player) return res.json([]);
         // ?per=game: the favourite of every game the player plays (Play again on All games)
-        if (req.query.per === 'game') return res.json(favouritePerGame(await favouriteGamesOf(req.club._id, player._id)));
+        if (req.query.per === 'game') {
+            const games = favouritePerGame(await favouriteGamesOf(req.club._id, player._id));
+            // the opponents by name, for the card to say whom Play again plays against
+            const ids = [...new Set(games.flatMap(game => game.opponents))].filter(id => db.mongoose.isValidObjectId(id));
+            const names = new Map((await db.player.find({ _id: { $in: ids } }, 'nickname').lean()).map(entry => [String(entry._id), entry.nickname]));
+            return res.json(games.map(game => ({ ...game, opponentNames: game.opponents.map(id => names.get(id) ?? '') })));
+        }
         res.json(await favouritesOf(req.club._id, player._id));
     } catch (err) {
         logger.error(err, 'Failed to load the favourites');

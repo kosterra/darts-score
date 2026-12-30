@@ -5065,7 +5065,7 @@ paths:
         - name: per
           in: query
           required: false
-          description: 'game: instead, the favourite of every game the player played in the last 90 days (the most played settings and opponents of X01, Cricket, … and each game of the rules engine), for Play again on All games'
+          description: 'game: instead, the favourite of every game the player played in the last 90 days (the most played settings and opponents of X01, Cricket, … and each game of the rules engine), each with opponentNames, for Play again on All games'
           schema:
             type: string
             enum: [game]

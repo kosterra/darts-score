@@ -113,6 +113,16 @@
         font-weight: $weight-semibold;
     }
 
+    // All games: what Play again starts (against whom, the settings), the button's icon in front
+    .rules-card-again {
+        color: $textSubtleColor;
+
+        .pi {
+            margin-right: 0.4rem;
+            font-size: 0.75em;
+        }
+    }
+
     // All games: how many play it, small beside the title
     .rules-card-players {
         display: inline-flex;

@@ -7,27 +7,10 @@ import { Panel } from 'primereact/panel';
 import StatsService from '../../../services/stats.service';
 import GameTypeIcon from '../../elements/game.type.icon';
 import { gameTitle, trainingIcon, trainingTitle } from '../../admin/kind.titles';
-import { rulesText } from '../../tournaments/tournament.words';
-import { gameOf } from '../../../rules/games';
-import { chosenLabels, trainingOf } from '../../../rules/trainings';
+import { describeFavourite as describe } from './favourite.words';
 import { saveSetup } from '../../../utils/setup.memory';
 import { relativeTime } from '../../../utils/relative.time';
 import { t, tn } from '../../../utils/i18n';
-
-// the scorings of Around the Clock, as on its page
-const ATC_SCORINGS = { Time: t('Against the clock'), Darts: t('Fewest darts') };
-
-// what a favourite plays, in a few words
-const describe = (favourite) => {
-    const { type, kind, settings } = favourite;
-    if (type === 'training' && kind === 'atc') return [ATC_SCORINGS[settings.scoring], settings.mode].filter(Boolean).join(' · ');
-    if (type === 'x01') return rulesText({ numberOfSets: 1, setMode: 'Best of', ...settings });
-    if (type === 'cricket') return t(settings.variant ?? 'Standard');
-    if (type === 'elimination') return `${settings.targetScore} · ${t(settings.gameOutMode ?? 'Double Out')}`;
-    if (type === 'clock') return t(settings.mode ?? 'All');
-    const definition = type === 'training' ? trainingOf(kind) : gameOf(kind);
-    return chosenLabels(definition, settings).map(label => t(label)).join(' · ');
-};
 
 // where the setup of a game is, and the name its last setup is remembered under
 const SETUPS = { x01: ['/x01', 'x01'], cricket: ['/cricket', 'cricket'], elimination: ['/elimination', 'elimination'], clock: ['/clock', 'clock'] };

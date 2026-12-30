@@ -19,6 +19,7 @@ import { useAuth } from '../../utils/auth.context';
 import { isEnabled } from '../../rules/club.rules';
 import { clubBest, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
 import StatsService from '../../services/stats.service';
+import { describeFavourite } from '../dashboard/widgets/favourite.words';
 import { useMyPlayers, playerInClub } from '../../utils/use.my.players';
 import { usePlayerStats } from '../dashboard/widgets/use.player.stats';
 import { loadSetup, saveSetup } from '../../utils/setup.memory';
@@ -237,15 +238,25 @@ const GameCatalogue = ({ activeClub }) => {
                         {group.cards.map(definition => {
                             const figures = gameFigures(gameResult(definition.id, player ? stats : null));
                             const favourite = favouriteOf(favourites, definition.id);
+                            // what Play again starts: against whom, with which settings
+                            const again = favourite && [
+                                favourite.opponentNames?.length && t('against {{names}}', { names: favourite.opponentNames.filter(Boolean).join(', ') }),
+                                describeFavourite(favourite),
+                            ].filter(Boolean).join(' · ');
                             return (
                                 <RulesCard
                                     key={definition.id}
                                     definition={definition}
                                     tag={<PlayersChip definition={definition} />}
                                     figures={figures && <FigureTiles tiles={figures.tiles} />}
-                                    foot={figures?.meta && <span className="rules-card-foot">{figures.meta}</span>}
+                                    foot={(figures?.meta || again) && (
+                                        <span className="rules-card-foot d-flex flex-column gap-1">
+                                            {figures?.meta && <span>{figures.meta}</span>}
+                                            {again && <span className="rules-card-again" id={`again-${definition.id}`}><i className="pi pi-replay" aria-hidden="true" />{again}</span>}
+                                        </span>
+                                    )}
                                     action={favourite && (
-                                        <Button type="button" icon="pi pi-replay" label={t('Play again')} size="small" outlined loading={starting === definition.id} onClick={() => playAgain(definition, favourite)} aria-label={`${t('Play again')}: ${definition.title}`} />
+                                        <Button type="button" icon="pi pi-replay" label={t('Play again')} size="small" outlined loading={starting === definition.id} onClick={() => playAgain(definition, favourite)} aria-label={`${t('Play again')}: ${definition.title}`} aria-describedby={`again-${definition.id}`} />
                                     )}
                                 />
                             );

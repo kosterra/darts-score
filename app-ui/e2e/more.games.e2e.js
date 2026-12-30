@@ -49,7 +49,7 @@ test('All games: the classics first, each card with your wins, when you last pla
     const tile = (title, key) => card(title).locator(`.rules-card-figure.is-${key} dd`);
     await expect(tile('X01', 'won')).toHaveText('5 of 12');
     await expect(tile('X01', 'rate')).toHaveText('42 %');
-    await expect(card('X01').locator('.rules-card-foot')).toHaveText('played yesterday');
+    await expect(card('X01').locator('.rules-card-foot > span').first()).toHaveText('played yesterday');
     await expect(tile('Killer', 'won')).toHaveText('1 of 3');
     // how many play it, short beside the title, the words on hover
     await expect(card('X01').locator('.rules-card-players')).toHaveText('2–4');
@@ -57,10 +57,13 @@ test('All games: the classics first, each card with your wins, when you last pla
     await expect(card('Scram').locator('.rules-card-players')).toHaveText('2');
     // never played: no figures, Not played yet
     await expect(card('Golf').locator('.rules-card-figure')).toHaveCount(0);
-    await expect(card('Golf').locator('.rules-card-foot')).toHaveText('Not played yet');
+    await expect(card('Golf').locator('.rules-card-foot > span').first()).toHaveText('Not played yet');
     // Play again on the games with a favourite: X01 and Cricket here
     await expect(page.getByRole('button', { name: /^Play again/ })).toHaveCount(2);
     await expect(card('Killer').getByRole('button', { name: /Play again/ })).toHaveCount(0);
+    // what it starts, on the card: against whom and with which settings
+    await expect(card('Cricket').locator('.rules-card-again')).toHaveText('against Cleo, Dario · Standard');
+    await expect(card('X01').locator('.rules-card-again')).toHaveText('against Ben · 501 · Double Out · Best of 5 legs');
     await page.screenshot({ path: `test-results/games-figures-${test.info().project.name}.png`, fullPage: true });
     await card('Killer').click();
     await expect(page).toHaveURL(/\/play\/killer$/);
