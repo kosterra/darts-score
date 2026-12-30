@@ -25,7 +25,7 @@ const tap = (page, name) => page.locator('.rules-hitmiss').getByRole('button', {
 
 test('all trainings by what they train, each with your last and best, how often and when', async ({ page }) => {
     await page.goto('/training/more');
-    await expect(page.getByText('All trainings', { exact: true })).toBeVisible();
+    await expect(page.locator('.p-panel-header').getByText('All trainings', { exact: true })).toBeVisible();
     await expect(page.locator('section > h2.stats-section-title')).toHaveText(['Doubles', 'Checkout', 'Scoring', 'Accuracy', 'Match practice']);
     const card = (title) => page.locator('.rules-card').filter({ hasText: title });
     // the last differs from the best: both; the same: the best alone; never: Not trained yet

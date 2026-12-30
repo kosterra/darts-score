@@ -17,7 +17,7 @@ import AdminService from '../../services/admin.service';
 import { ALERTS_CHANGED } from '../admin/alert.events';
 import IntegrityService, { FAIR_PLAY_CHANGED } from '../../services/integrity.service';
 import { t } from '../../utils/i18n';
-import { playMenu, useUnreadNotifications } from './navigation.items';
+import { playMenu, usePopularTrainings, useUnreadNotifications } from './navigation.items';
 import { yearInDartsSeason } from '../../utils/year.in.darts';
 import { LOGO } from '../../utils/logo';
 
@@ -90,6 +90,8 @@ const useSections = () => {
     const myPlayer = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
 
     const play = playMenu(activeClub);
+    // the bot, one's own two most trained, then All trainings
+    const popular = usePopularTrainings(hasClub && !adminMenu ? activeClub.id : null);
     const sections = [
         // one's own: the dashboard and the statistics
         {
@@ -114,7 +116,7 @@ const useSections = () => {
                 },
                 {
                     label: t('Training'), icon: FaRobot,
-                    children: play.training,
+                    children: [...play.training.slice(0, -1), ...popular, ...play.training.slice(-1)],
                 },
                 // what the club plays for: the tournaments and the leagues (their dates are in the club's calendar)
                 {

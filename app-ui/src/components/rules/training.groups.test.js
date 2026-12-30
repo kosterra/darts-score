@@ -23,6 +23,9 @@ describe('All trainings', () => {
         expect(resultLines(trainingResult('atc', summary), now)).toEqual(['last 34 darts · best 30 darts', 'trained 3 times · today']);
         expect(resultLines(trainingResult('x01', summary), now)[0]).toBe('best 52.3 avg');
         expect(resultLines(trainingResult('bobs27', summary), now)).toEqual(['Not trained yet']);
+        // a result without a figure is left out; once is a word
+        const ladder = { rules: { ladder: { count: 1, best: 61, latest: [0], lastAt: daysAgo(3) } } };
+        expect(resultLines(trainingResult('ladder', ladder), now)).toEqual(['best 61', 'trained once · 3 days ago']);
         // nothing while the statistics load, or for someone without a player
         expect(resultLines(trainingResult('bobs27', null), now)).toEqual([]);
     });

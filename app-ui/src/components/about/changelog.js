@@ -9,6 +9,12 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('More games and More trainings are now All games and All trainings: All games also has X01, Cricket, Elimination and Around the Clock, every game and training is described in shorter words, and under Training the menu lists X01 against the bot and the two trainings you train most (Around the Clock is under All trainings).'),
+        ],
+    },
+    {
         version: '2026.12.6',
         changes: [
             t('After a training the goals it counts for are named once, each as a tag with how far it is now ("Bob\'s 27: 3 times · 1/3").'),

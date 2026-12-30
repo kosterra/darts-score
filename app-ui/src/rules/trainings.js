@@ -201,7 +201,7 @@ const bobsOf = (entry) => {
 export const BOBS_27 = {
     id: 'bobs27',
     title: t('Bob\'s 27'),
-    description: t('Doubles practice: start on 27, three darts at every double from D1 to the bullseye; a hit adds its value, a visit without one takes it off.'),
+    description: t('Three darts at every double from D1 to the bullseye. You start on 27: a hit adds the double, a visit without one takes it off.'),
     rules: [
         t('You start with 27 points and throw three darts at each double in turn: D1, D2, … D20 and the bullseye.'),
         t('Every hit adds the value of the double (D1 is 2, the bullseye 50). At the end only the bullseye counts: the outer bull (25) is a miss.'),
@@ -337,7 +337,7 @@ export const checkoutAttempts = (darts = [], settings = {}) => {
 export const CHECKOUT_121 = {
     id: 'checkout121',
     title: t('121 Checkout'),
-    description: t('Check out 121 in nine darts: done, the next target is one higher; not done, one lower. How high do you get?'),
+    description: t('Nine darts to check out 121. Check it out and the next target is one higher; miss and it is one lower.'),
     rules: [
         t('Check out the target with a double in nine darts at most, as in X01 (a bust ends the attempt).'),
         t('Done: the next target is one higher. Not done: one lower, never below 61.'),
@@ -430,7 +430,7 @@ const randomCheckout = () => {
 export const RANDOM_CHECKOUTS = {
     id: 'randomcheckouts',
     title: t('Random checkouts'),
-    description: t('A random finish from 2 to 170 for every attempt, three darts with a double out. How many do you check out?'),
+    description: t('A random finish from 2 to 170, three darts to check it out. How many do you take?'),
     rules: [
         t('Every attempt gives a random finish between 2 and 170 that can be checked out in one visit.'),
         t('You have three darts to check it out with a double, as in X01; a bust ends the attempt.'),
@@ -505,7 +505,7 @@ export const SCORING = {
     // the points of a visit, at the end of its line in an opened attempt
     visitTotal: (visit) => visit.reduce((sum, dart) => sum + parseDart(dart).points, 0),
     title: t('Scoring'),
-    description: t('A set number of darts, every point counts: your pure scoring average, without the checkouts.'),
+    description: t('Score as much as you can with a set number of darts. Your pure scoring average, without the checkouts.'),
     rules: [
         t('Throw the darts set, aiming where you score most (usually the treble 20).'),
         t('Every point counts; there is no bust and no checkout.'),
@@ -566,7 +566,7 @@ export const SCORING = {
 export const DOUBLES_AROUND = {
     id: 'doublesaround',
     title: t('Doubles around the board'),
-    description: t('Every double from D1 to the bullseye in turn, as many darts as it takes: the fewest darts win, and you see which doubles cost most.'),
+    description: t('Every double from D1 to the bullseye in turn, in as few darts as you can. You see which doubles cost you most.'),
     rules: [
         t('Hit D1, then D2, and so on up to D20 and the bullseye, in this order. The outer bull (25) is a miss.'),
         t('Every dart counts, hit or miss; a hit moves on to the next double.'),
@@ -620,7 +620,7 @@ const CATCH_40_FINISHES = Array.from({ length: 40 }, (_, index) => 61 + index);
 export const CATCH_40 = {
     id: 'catch40',
     title: t('Catch 40'),
-    description: t('The forty finishes from 61 to 100, six darts each: the faster you check out, the more points.'),
+    description: t('Every finish from 61 to 100, six darts each. The quicker you check out, the more points you get.'),
     rules: [
         t('Check out every score from 61 to 100 in turn, with a double as in X01, in six darts at most.'),
         t('Checked out with two darts: 3 points, with three: 2 points, with four to six: 1 point. A bust ends the finish.'),
@@ -704,7 +704,7 @@ export const CATCH_40 = {
 export const SINGLES = {
     id: 'singles',
     title: t('Singles practice'),
-    description: t('A set number of darts at one single, the 20, 19, 18 or 16: how many of them land in the single, as for a set-up shot?'),
+    description: t('A set number of darts at the single 20, 19, 18 or 16, as for a set-up shot. How many stay in the single?'),
     rules: [
         t('Throw the darts set at the single chosen, three a visit.'),
         t('Every dart is a single, a treble or a double of the number, or a miss (anything else).'),
@@ -802,7 +802,7 @@ export const SINGLES = {
 export const TREBLES = {
     id: 'trebles',
     title: t('Treble practice'),
-    description: t('A set number of darts at one treble, the 20, 19 or 18: how many of them land in the treble?'),
+    description: t('A set number of darts at the treble 20, 19 or 18. How many land in the treble?'),
     rules: [
         t('Throw the darts set at the treble chosen, three a visit.'),
         t('Every dart is a treble, a double or a single of the number, or a miss (anything else).'),
@@ -884,7 +884,7 @@ export const TREBLES = {
 export const BULLS = {
     id: 'bulls',
     title: t('Bull practice'),
-    description: t('A set number of darts at the bull: how many hit the bullseye or the outer bull?'),
+    description: t('A set number of darts at the bull. How many hit the bullseye or the outer bull?'),
     rules: [
         t('Throw the darts set at the bull, three a visit.'),
         t('The bullseye (50) and the outer bull (25) are hits, anything else a miss.'),
@@ -954,7 +954,7 @@ const LADDER_TOP = 100;
 export const LADDER = {
     id: 'ladder',
     title: t('Checkout ladder'),
-    description: t('Climb the finishes from 61 to 100, one visit each: checked out, one rung up; missed, one down. How high do you climb?'),
+    description: t('Climb the finishes from 61 to 100, one visit each. Check out to go a rung up; miss and you drop one.'),
     rules: [
         t('Start on 61 and check it out with a double in one visit of three darts, as in X01 (a bust ends the visit).'),
         t('Checked out: the next finish is one higher, up to 100. Not checked out: one lower, never below 61.'),
@@ -1087,7 +1087,7 @@ export const shortLegSheet = (darts = []) => {
 export const SHORTEST_LEG = {
     id: 'shortleg',
     title: t('Shortest leg'),
-    description: t('Legs of 501 on your own, double out: how few darts do you need? Your best leg counts, the others show beside it.'),
+    description: t('Legs of 501 on your own, double out. How few darts do you need?'),
     rules: [
         t('Play the legs set from 501 with a double out, as in X01: a bust ends the visit and its points do not count.'),
         t('Every dart thrown counts for the leg; a nine-darter is perfect.'),

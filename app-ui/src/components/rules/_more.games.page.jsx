@@ -5,6 +5,7 @@ import { FaRobot } from 'react-icons/fa6';
 import { PiClockCountdownBold } from 'react-icons/pi';
 
 import { GAMES } from '../../rules/games';
+import { playMenu } from '../navigation/navigation.items';
 import { TRAININGS } from '../../rules/trainings';
 import { rulesIcon } from './rules.icons';
 import { t } from '../../utils/i18n';
@@ -23,9 +24,17 @@ const playersLine = (definition) => definition.minPlayers === definition.maxPlay
 
 // the trainings with pages of their own, first among all trainings
 const OWN_TRAININGS = () => [
-    { id: 'x01', to: '/training/x01', title: t('X01 against the bot'), description: t('X01 against a bot as strong as you, or as strong as you want to be. Your average and checkouts compared with your games.'), Icon: FaRobot },
-    { id: 'atc', to: '/training/atc', title: t('Around the Clock'), description: t('Every number from 1 to 20 and the bull, against the stopwatch or with the fewest darts.'), Icon: PiClockCountdownBold },
+    { id: 'x01', to: '/training/x01', title: t('X01 against the bot'), description: t('X01 against a bot as strong as you, or as strong as you want to be. Your average and checkouts next to those of your games.'), Icon: FaRobot },
+    { id: 'atc', to: '/training/atc', title: t('Around the Clock'), description: t('Every number from 1 to 20 and then the bull, against the stopwatch or in as few darts as you can.'), Icon: PiClockCountdownBold },
 ];
+
+// the games with pages of their own, first among all games (those the club plays)
+const OWN_GAMES = () => ({
+    x01: t('Count down from 501 or another start to exactly zero, the last dart on a double. Legs and sets, one against one or in pairs.'),
+    cricket: t('Close 15 to 20 and the bull with three marks each, and score on the numbers the others still have open.'),
+    elimination: t('Count up to the target score, exactly. Land on someone else\'s score and they go back to zero.'),
+    clock: t('Hit 1 to 20 in order, then the bull. The first to finish wins.'),
+});
 
 // a card: the game or training, what it is about, and below how many play it or what you did in it
 const RulesCard = ({ definition, foot }) => {
@@ -100,31 +109,54 @@ const TrainingCatalogue = ({ definitions }) => {
     );
 };
 
+// all games: the classics with pages of their own, then the games of the rules engine
+const GameCatalogue = ({ activeClub }) => {
+    const descriptions = OWN_GAMES();
+    const groups = [
+        {
+            id: 'classics', title: t('The classics'),
+            cards: playMenu(activeClub).games.filter(item => item.game).map(item => ({ id: item.game, to: item.to, title: item.label, description: descriptions[item.game], Icon: item.icon, minPlayers: 2, maxPlayers: 4 })),
+        },
+        {
+            id: 'more', title: t('More games'),
+            cards: GAMES.filter(definition => isEnabled(definition.id, activeClub?.gameRules)).map(definition => ({ ...definition, to: `/play/${definition.id}`, Icon: rulesIcon(definition.id) })),
+        },
+    ].filter(group => group.cards.length);
+    return (
+        <div className="d-flex flex-column gap-4">
+            {groups.map(group => (
+                <section key={group.id}>
+                    <h2 className="stats-section-title">{group.title}</h2>
+                    <div className={`rules-cards ${group.cards.length % 2 === 0 ? 'is-pairs' : ''}`}>
+                        {group.cards.map(definition => <RulesCard key={definition.id} definition={definition} foot={<span className="rules-card-foot">{playersLine(definition)}</span>} />)}
+                    </div>
+                </section>
+            ))}
+        </div>
+    );
+};
+
 /**
  * The games (or trainings) of the rules engine as cards: what each is about,
  * and a tap to set one up; the trainings grouped by what they train.
  */
 const MoreGamesPage = ({ trainings = false }) => {
     const { activeClub } = useAuth();
-    // all the trainings, X01 against the bot and Around the Clock with them; the games the club plays
+    // all the trainings, X01 against the bot and Around the Clock with them
     const definitions = trainings
         ? [...OWN_TRAININGS(), ...TRAININGS.map(definition => ({ ...definition, to: `/training/${definition.id}`, Icon: rulesIcon(definition.id) }))]
-        : GAMES.filter(definition => isEnabled(definition.id, activeClub?.gameRules)).map(definition => ({ ...definition, to: `/play/${definition.id}`, Icon: rulesIcon(definition.id) }));
+        : null;
     return (
         <div className="container-fluid p-4 border-0">
-            <Panel header={trainings ? t('All trainings') : t('More games')} className="page-reading">
+            <Panel header={trainings ? t('All trainings') : t('All games')} className="page-reading">
                 <p className="text-subtle fs-7 mt-0 mb-4">
                     {trainings
                         ? t('Practise one thing at a time: the doubles, the checkouts or your scoring. Every attempt is kept, with your best on the scoreboard of the club.')
-                        : t('Party and club games beyond X01 and Cricket. They count for your games, wins, XP and flight points like the others.')}
+                        : t('Every game your club plays, from X01 to party games. They all count for your games, wins, XP and flight points.')}
                 </p>
                 {trainings
                     ? <TrainingCatalogue definitions={definitions} />
-                    : (
-                        <div className="rules-cards">
-                            {definitions.map(definition => <RulesCard key={definition.id} definition={definition} foot={<span className="rules-card-foot">{playersLine(definition)}</span>} />)}
-                        </div>
-                    )}
+                    : <GameCatalogue activeClub={activeClub} />}
             </Panel>
         </div>
     );

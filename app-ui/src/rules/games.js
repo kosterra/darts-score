@@ -30,7 +30,7 @@ const DOUBLES_BANDS = [6, 8, 13, 19, 27, 35];
 export const SHANGHAI = {
     id: 'shanghai',
     title: t('Shanghai'),
-    description: t('Round by round from 1 upwards: only the number of the round scores, and a single, double and treble of it in one visit wins at once.'),
+    description: t('Each round has its number, from 1 upwards, and only that number scores. A single, double and treble of it in one visit wins at once.'),
     rules: [
         t('Round 1 is played on the 1, round 2 on the 2, and so on: every player throws three darts at the number of the round.'),
         t('Only that number scores: a single its value, a double twice and a treble three times its value.'),
@@ -107,7 +107,7 @@ export const SHANGHAI = {
 export const KILLER = {
     id: 'killer',
     title: t('Killer'),
-    description: t('Everyone has a number: hit its double to become a killer, then take the others\' lives on their doubles. The last one standing wins.'),
+    description: t('Hit the double of your number to become a killer, then take the others\' lives on theirs. The last one standing wins.'),
     rules: [
         t('Every player gets a number of their own, shown next to their name.'),
         t('Hit the double of your number to become a killer.'),
@@ -236,7 +236,7 @@ const HALVE_IT_START = 40;
 export const HALVE_IT = {
     id: 'halveit',
     title: t('Halve-It'),
-    description: t('Nine rounds with a target each: hit it to score, miss it with all three darts and your score is halved.'),
+    description: t('Nine rounds, a target each. Hit it to score; miss with all three darts and your score is halved.'),
     rules: [
         t('Everyone starts with 40 points and plays nine rounds: 20, 16, any double, 17, any treble, 18, exactly 41 with the three darts, 19 and the bull.'),
         t('Darts in the target of the round add their points.'),
@@ -320,7 +320,7 @@ const strokesOf = (darts, hole) => {
 export const GOLF = {
     id: 'golf',
     title: t('Golf'),
-    description: t('Nine or eighteen holes, one number each: the last dart counts as strokes, the fewest strokes win.'),
+    description: t('Nine or eighteen holes, one number each. Your last dart decides the strokes, and the fewest strokes win.'),
     rules: [
         t('Hole 1 is played on the 1, hole 2 on the 2, and so on.'),
         t('Throw up to three darts at the hole and stop when you like: only the last dart counts.'),
@@ -390,7 +390,7 @@ const marksOf = (dart) => (dart.number === 25 ? (dart.ring === 'D' ? 2 : 1) : da
 export const TACTICS = {
     id: 'tactics',
     title: t('Tactics'),
-    description: t('Cricket with 10 to 20 and the bull: close all twelve numbers and score on the ones the others still have open.'),
+    description: t('Cricket with 10 to 20 and the bull. Close all twelve numbers and score on those the others still have open.'),
     rules: [
         t('The numbers 10 to 20 and the bull are in play. A single is one mark, a double two, a treble three; the outer bull one, the bullseye two.'),
         t('Three marks close a number for you. Marks beyond that score its points while an opponent still has it open.'),
@@ -481,7 +481,7 @@ const leadersOf = (state, ids = Object.keys(state.players)) => {
 export const BASEBALL = {
     id: 'baseball',
     title: t('Baseball'),
-    description: t('Nine innings on the numbers 1 to 9: every hit of the inning\'s number is a run, the bullseye a home run. A tie goes to extra innings on the bull.'),
+    description: t('Nine innings on the numbers 1 to 9. Every hit on the inning\'s number is a run, the bullseye a home run.'),
     rules: [
         t('Inning 1 is played on the 1, inning 2 on the 2, and so on up to 9: three darts each.'),
         t('A single of the inning\'s number is one run, a double two, a treble three.'),
@@ -565,7 +565,7 @@ const numberName = (number) => (number === BULL ? t('Bull') : String(number));
 export const SCRAM = {
     id: 'scram',
     title: t('Scram'),
-    description: t('Two players, two innings: one closes the numbers, the other scores on the ones still open. Then the roles swap, and the most points win.'),
+    description: t('For two: one closes the numbers, the other scores on those still open. Then you swap, and the most points win.'),
     rules: [
         t('In the first innings the first player is the stopper: any hit on a number in play closes it.'),
         t('The other player is the scorer: every dart on a number still open scores its points (the bull 25, the bullseye 50).'),

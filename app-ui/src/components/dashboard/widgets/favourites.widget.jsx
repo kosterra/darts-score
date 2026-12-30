@@ -98,7 +98,7 @@ const FavouritesWidget = ({ widget, players }) => {
                                 <span className="text-faint fs-8">
                                     {[
                                         describe(favourite),
-                                        training ? tn(favourite.count, 'trained {{count}} time', 'trained {{count}} times') : tn(favourite.count, 'played {{count}} time', 'played {{count}} times'),
+                                        training ? tn(favourite.count, 'trained once', 'trained {{count}} times') : tn(favourite.count, 'played once', 'played {{count}} times'),
                                         relativeTime(favourite.lastAt),
                                     ].filter(Boolean).join(' · ')}
                                 </span>

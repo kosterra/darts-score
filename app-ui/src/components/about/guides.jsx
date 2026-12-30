@@ -33,7 +33,7 @@ export const PLAYER_GUIDE = [
         icon: FaBullseye,
         body: (
             <>
-                <p>{t('Choose X01, Cricket, Elimination or Around the Clock under')}{' '}<strong>{t('Let\'s play darts')}</strong>{t(', or under More games Shanghai, Killer, Halve-It, Golf, Tactics, Baseball and Scram. The rules of each are under')}{' '}<Link to="#rules">{t('How to play')}</Link>.</p>
+                <p>{t('Choose X01, Cricket, Elimination or Around the Clock under')}{' '}<strong>{t('Let\'s play darts')}</strong>{t(', or under All games also Shanghai, Killer, Halve-It, Golf, Tactics, Baseball and Scram. The rules of each are under')}{' '}<Link to="#rules">{t('How to play')}</Link>.</p>
                 <ul>
                     <li>{t('Tap the players: those who played lately come first, and a guest who is not in the club is one tap away. Drag them into the throwing order, shuffle it or let the winner of the bull-off start.')}</li>
                     <li>{t('Pick the settings; the start button says what will be played. In X01 a handicap gives players of different strength their own starting score and in/out mode, with a suggestion from their recent average, level and age.')}</li>
@@ -52,7 +52,7 @@ export const PLAYER_GUIDE = [
         icon: PiClockCountdownBold,
         body: (
             <>
-                <p>{t('Under')}{' '}<strong>{t('Training')}</strong>{' '}{t('there are Around the Clock, X01 against the bot and, under More trainings, Bob\'s 27, 121 Checkout, Random checkouts, Scoring, Doubles around the board and Catch 40.')}</p>
+                <p>{t('Under')}{' '}<strong>{t('Training')}</strong>{' '}{t('there are X01 against the bot and the two trainings you train most; All trainings lists every training, Around the Clock too, grouped by what it trains.')}</p>
                 <p><strong>{t('X01 against the bot')}</strong>{' '}{t('plays like a game against a bot: a fixed one (Easy, Normal, Hard or Pro), or one as strong as you, worked out from your statistics (your recent form or your X01 average and your checkout rate), also a bit easier or harder than you. Choose the player, the format and who starts as in X01. The bot throws its darts by itself; trainings count for no game statistics, badges or levels, but earn flight points.')}</p>
                 <p><strong>{t('Around the Clock')}</strong>{t(': choose the players, the training (against the clock or with the fewest darts) and the mode, then start.')}</p>
                 <ul>

@@ -5,10 +5,7 @@ import { FaBars, FaHouse, FaPeopleGroup, FaRobot } from 'react-icons/fa6';
 import { GiDart } from 'react-icons/gi';
 
 import { useAuth } from '../../utils/auth.context';
-import StatsService from '../../services/stats.service';
-import { RULES_ICONS } from '../rules/rules.icons';
-import { trainingTitle } from '../admin/kind.titles';
-import { playMenu, useUnreadNotifications } from './navigation.items';
+import { playMenu, usePopularTrainings, useUnreadNotifications } from './navigation.items';
 import { t } from '../../utils/i18n';
 
 // the pages each tab stands for, to light it up
@@ -17,15 +14,6 @@ const TRAIN = /^\/training(\/|$)/;
 const CLUB = /^\/(club|calendar)(\/|$)/;
 
 const countText = (count) => (count > 99 ? '99+' : count);
-
-// the two trainings one trains most lately (the favourites of the dashboard), besides the bot and
-// Around the Clock that are listed anyway: each kind once, to its page
-const POPULAR = 2;
-const popularTrainings = (favourites) => [...new Set((favourites ?? [])
-    .filter(favourite => favourite.type === 'training' && RULES_ICONS[favourite.kind])
-    .map(favourite => favourite.kind))]
-    .slice(0, POPULAR)
-    .map(kind => ({ label: trainingTitle(kind), icon: RULES_ICONS[kind], to: `/training/${kind}` }));
 
 // the choices behind Play and Train, in groups, as rows to tap
 const Sheet = ({ title, groups, onClose }) => (
@@ -60,12 +48,7 @@ const TabBar = ({ onMore }) => {
     const { pathname } = useLocation();
     const unread = useUnreadNotifications();
     const [sheet, setSheet] = useState(null);
-    // loaded the first time Train opens
-    const [popular, setPopular] = useState(null);
-    const openSheet = (next) => {
-        setSheet(next);
-        if (next === 'train' && popular === null) StatsService.loadFavourites().then(list => setPopular(popularTrainings(list))).catch(() => setPopular([]));
-    };
+    const popular = usePopularTrainings(activeClub?.id);
     const play = playMenu(activeClub);
     const close = () => setSheet(null);
 
@@ -103,7 +86,7 @@ const TabBar = ({ onMore }) => {
                             data-tour={item.tour}
                             aria-haspopup={item.more ? 'dialog' : 'menu'}
                             aria-expanded={item.sheet ? sheet === item.sheet : undefined}
-                            onClick={() => (item.more ? onMore() : openSheet(sheet === item.sheet ? null : item.sheet))}
+                            onClick={() => (item.more ? onMore() : setSheet(sheet === item.sheet ? null : item.sheet))}
                         >
                             {content(item)}
                         </button>
@@ -115,8 +98,8 @@ const TabBar = ({ onMore }) => {
                 onHide={close}
                 className="tab-sheet-drawer"
                 content={() => (sheet === 'train'
-                    // the bot and Around the Clock, one's own most trained, then all the others
-                    ? <Sheet title={t('Train')} groups={[{ items: [...play.training.slice(0, -1), ...(popular ?? []), ...play.training.slice(-1)] }]} onClose={close} />
+                    // the bot, one's own two most trained, then all the others
+                    ? <Sheet title={t('Train')} groups={[{ items: [...play.training.slice(0, -1), ...popular, ...play.training.slice(-1)] }]} onClose={close} />
                     : <Sheet title={t('Play')} groups={[{ items: play.games }, { title: t('Competitions'), items: play.competitions }]} onClose={close} />)}
             />
         </>

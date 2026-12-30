@@ -56,11 +56,15 @@ export const trainingResult = (id, summary) => {
     const definition = trainingOf(id);
     const entry = summary.rules?.[id];
     if (!definition || !entry?.count) return { count: 0, last: null, best: null, lastAt: null };
-    const last = entry.latest?.at(-1);
+    // a result without a figure ("–", e.g. nothing checked out) says nothing on the card
+    const shown = (value) => {
+        const text = value == null ? null : definition.format(value);
+        return text === '–' ? null : text;
+    };
     return {
         count: entry.count,
-        last: last == null ? null : definition.format(last),
-        best: entry.best == null ? null : definition.format(entry.best),
+        last: shown(entry.latest?.at(-1)),
+        best: shown(entry.best),
         lastAt: entry.lastAt ?? null,
     };
 };
@@ -74,6 +78,6 @@ export const resultLines = (result, now = Date.now()) => {
         result.last != null && result.best != null && result.last !== result.best
             ? t('last {{last}} · best {{best}}', { last: result.last, best: result.best })
             : result.best != null ? t('best {{best}}', { best: result.best }) : null,
-        [tn(result.count, 'trained {{count}} time', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · '),
+        [tn(result.count, 'trained once', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · '),
     ].filter(Boolean);
 };
