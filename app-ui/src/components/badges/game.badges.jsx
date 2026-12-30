@@ -8,7 +8,6 @@ import BadgeMedal from './badge.medal';
 import Celebration from './celebration';
 import ShameMedal from './shame.medal';
 import { ClubBadgeNews } from './club.badges';
-import TarredAndFeathered from './tarred.and.feathered';
 import { FaSoap } from 'react-icons/fa6';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
 import { t } from '../../utils/i18n';
@@ -19,15 +18,14 @@ const RETRY_MS = 1200;
 /**
  * The badges players earned in one game, and their Hall of Shame of the game
  * (what they got and what they washed off). With "celebrate" (right after the
- * game was won) the winner is celebrated over the page, then whoever landed in
- * the Hall of Shame is tarred and feathered, each going by itself; the badges
- * are marked as new.
+ * game was won) the winner is celebrated over the page; the badges are
+ * marked as new.
  */
 const GameBadges = ({ gameType, gameId, players = [], winner, celebrate = false, className = '' }) => {
     const [groups, setGroups] = useState([]);
     const [shame, setShame] = useState([]);
     const [clubBadges, setClubBadges] = useState([]);
-    // 'celebrating' → 'tarring' → null, each a burst over the page
+    // 'celebrating' → null, a burst over the page
     const [moment, setMoment] = useState(celebrate ? 'celebrating' : null);
 
     useEffect(() => {
@@ -140,12 +138,6 @@ const GameBadges = ({ gameType, gameId, players = [], winner, celebrate = false,
                     subtitle={t('wins the game')}
                     player={winner}
                     badgeGroups={groups}
-                    onClose={() => setMoment('tarring')}
-                />
-            }
-            {moment === 'tarring' && shame.some(group => group.got.length > 0) &&
-                <TarredAndFeathered
-                    groups={shame.filter(group => group.got.length > 0)}
                     onClose={() => setMoment(null)}
                 />
             }

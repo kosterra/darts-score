@@ -46,6 +46,7 @@ const FIGURES = [
     { key: 'firstNine', label: t('First 9 average') },
     { key: 'checkoutRate', label: t('Checkout'), format: (value) => `${value} %`, detail: (figures) => figures.checkoutDetail },
     { key: 'highestCheckout', label: t('Highest checkout') },
+    { key: 'matchDarts', label: t('Match darts'), neutral: true },
     { key: 'bestLeg', label: t('Best leg'), format: (value) => t('{{value}} darts', { value: value }), lowerIsBetter: true },
     { key: 'highestVisit', label: t('Highest visit') },
     { key: 'oneEighties', label: t('180s') },

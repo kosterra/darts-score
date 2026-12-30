@@ -33,3 +33,28 @@ test('a match dart at 40 left, for the one at the oche', async ({ page }) => {
     await expect(turn).toContainText('Pris');
     await expect(turn.getByText('Match dart', { exact: true })).toBeVisible();
 });
+
+test('the match darts counted, none once the visit is in, and their number at the end', async ({ page }) => {
+    // Pris has 40 left: D20 wins the match
+    await open(page, [['q1', 'T20', '0', 'S1'], ['q2', 'S1', 'S1', 'S1']]);
+    const turn = page.locator('.x01-hero-player.is-turn');
+    const miss = page.getByRole('button', { name: 'Miss', exact: true });
+    await expect(turn.getByText('Match dart', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Keypad' }).click();
+    await miss.click();
+    await expect(turn.getByText('Match dart 2', { exact: true })).toBeVisible();
+    await miss.click();
+    await miss.click();
+    // all three darts in: the next visit is not thrown yet
+    await expect(turn.locator('.x01-dart-for')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Enter score' }).click();
+    for (let dart = 0; dart < 3; dart++) await miss.click();
+    await page.getByRole('button', { name: 'Enter score' }).click();
+    await expect(turn.getByText('Match dart 4', { exact: true })).toBeVisible();
+    await page.getByRole('radio', { name: 'Double' }).click();
+    await page.getByRole('button', { name: 'Double 20', exact: true }).click();
+    await page.getByRole('button', { name: 'Enter score' }).click();
+    await page.waitForURL(/stats/);
+    const row = page.locator('.result-hero').getByText('Match darts', { exact: true });
+    await expect(row).toBeVisible();
+});

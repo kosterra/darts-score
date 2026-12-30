@@ -11,6 +11,8 @@ const CHANGELOG = [
     {
         version: 'Next release',
         changes: [
+            t('The X01 game shows which match dart it is ("Match dart 3"), and no longer shows Match dart once the three darts of a visit are in; after the game, Match darts says how many each player had.'),
+            t('After a game, whoever landed in the Hall of Shame is no longer tarred and feathered over the page; what they got stays listed under the game\'s badges.'),
             t('Recent trainings shows the small picture of whoever trained, where a run of Bob\'s 27 went out ("out at D7"), and the latest 20 with Show all.'),
             t('Fix: in Recent trainings, trainings with the same points no longer all get the same medal; as on the training\'s scoreboard, its own tiebreak decides (Bob\'s 27: whoever got further).'),
             t('Darts A–Z has 17 more terms, among them Champagne shot, Champagne breakfast, Double top, Baby ton, Fish and Match dart, and more other names for terms already there.'),
