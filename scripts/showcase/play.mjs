@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { visit, cricketVisit } from './thrower.mjs';
 
 const pause = (page, ms) => page.waitForTimeout(ms);
@@ -162,19 +164,29 @@ export const playRulesGame = async (page, skills, random, { players, stopAfter =
  * One attempt at a training with Hit and Miss (Bob's 27, Doubles around the
  * board) for one player, through its page, saved when it is over.
  */
-export const playHitMissTraining = async (page, base, kind, nickname, skill, random) => {
+export const playHitMissTraining = async (page, base, kind, nickname, skill, random, { stopAfter = Infinity } = {}) => {
     await page.goto(`${base}/training/${kind}`);
-    await page.waitForSelector('.player-pick-card');
+    // once more after a reload when the setup does not show; a picture of the page if it still does not
+    if (!await page.waitForSelector('.player-pick-card', { timeout: 15000 }).catch(() => null)) {
+        await page.reload();
+        if (!await page.waitForSelector('.player-pick-card', { timeout: 15000 }).catch(() => null)) {
+            const picture = path.join(os.tmpdir(), `oche-showcase-${kind}.png`);
+            await page.screenshot({ path: picture, fullPage: true });
+            throw new Error(`No setup of ${kind} at ${page.url()}; see ${picture}`);
+        }
+    }
     await page.locator('button:has-text("Show all")').click({ timeout: 500 }).catch(() => {});
     const card = page.locator('.player-pick-card', { has: page.locator('.player-pick-name', { hasText: new RegExp(`^${nickname}$`) }) });
     if ((await card.getAttribute('aria-pressed')) !== 'true') await card.click();
     await page.click('button:has-text("Start training")');
     const buttons = page.locator('.rules-hitmiss button');
     await buttons.first().waitFor({ timeout: 5000 });
-    for (let dart = 0; dart < 400 && await buttons.first().isVisible().catch(() => false); dart++) {
+    for (let dart = 0; dart < Math.min(stopAfter, 400) && await buttons.first().isVisible().catch(() => false); dart++) {
         await buttons.nth(random() < skill ? 0 : 1).click({ timeout: 2000 }).catch(() => {});
         await pause(page, 40);
     }
-    // saved: the page offers the next attempt
+    // left going on (kept on the device), or over: saved by hand (it can still be undone until then), then the page offers the next attempt
+    if (await buttons.first().isVisible().catch(() => false)) return;
+    await page.locator('button:has-text("Save the result")').click({ timeout: 10000 });
     await page.locator('button:has-text("Again")').waitFor({ timeout: 10000 }).catch(() => {});
 };

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { seed, ACCOUNT } from './seed.mjs';
 import { seeded } from './thrower.mjs';
 import { playX01, playCricket, playRulesGame, playHitMissTraining, startGame } from './play.mjs';
+import { playLeague, playEvening, startTraining } from './scenes.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 const [phase, base = 'http://localhost:5198', out = '.'] = process.argv.slice(2);
@@ -42,7 +43,7 @@ const logIn = async () => {
 };
 
 if (phase === 'play') {
-const { players } = await seed(base);
+const { clubId, players } = await seed(base);
 log('demo club ready');
 await logIn();
 
@@ -82,6 +83,10 @@ for (const [kind, rate] of [['bobs27', 0.75], ['doublesaround', 0.65]]) {
     log(`${kind}: two attempts each`);
 }
 
+// a league under way and a darts evening of friends, for their pictures
+const league = await playLeague(page, base, clubId, players, SKILLS, random, log);
+const evening = await playEvening(browser, base, SKILLS, random, log);
+
 // a Cricket game and an X01 game under way, to be seen running
 await startGame(page, base, 'cricket', ['Mia', 'Tommy', 'Lena'], null);
 await playCricket(page, SKILLS, random, 14);
@@ -90,15 +95,29 @@ await startGame(page, base, 'x01', ['Lex', 'The Hammer'], FORMAT);
 await playX01(page, SKILLS, random, { stopAfter: 9 });
 const x01Game = new URL(page.url()).pathname;
 log('running games ready');
-fs.writeFileSync(STATE, JSON.stringify({ lastFinished, cricketGame, x01Game, me: players[0].id }));
+fs.writeFileSync(STATE, JSON.stringify({ lastFinished, cricketGame, x01Game, me: players[0].id, clubId, league, evening }));
 }
 
 if (phase === 'shoot') {
-const { lastFinished, cricketGame, x01Game, me } = JSON.parse(fs.readFileSync(STATE, 'utf8'));
+const { lastFinished, cricketGame, x01Game, me, clubId, league, evening } = JSON.parse(fs.readFileSync(STATE, 'utf8'));
 await logIn();
 
+// Fair play: the demo players throw at random, now and then a game far above their usual;
+// the club's admin looks at such a game and finds it fine, as in any club. An impossible
+// one means the demo data is wrong: it stays, and is named here
+const flagged = await page.evaluate(async (club) => {
+    const headers = { 'X-Club-Id': club, 'Content-Type': 'application/json' };
+    const { entries = [] } = await (await fetch('/api/integrity', { headers })).json();
+    for (const entry of entries.filter(item => item.level !== 'impossible' && !item.review)) {
+        await fetch(`/api/integrity/${entry.type}/${entry.id}/review`, { method: 'PUT', headers, body: JSON.stringify({ status: 'ok', reason: 'Played on the club evening.' }) });
+    }
+    return entries.map(item => `${item.level} ${item.type} ${item.findings.map(finding => `${finding.rule} (${finding.detail})`).join(', ')}`);
+}, clubId);
+for (const line of flagged) log('fair play:', line);
+
 const shoot = async (target, route, name, prepare) => {
-    await target.goto(`${base}${route}`);
+    // no route: the page as it is (a training going on, which a reload would announce)
+    if (route) await target.goto(`${base}${route}`);
     await target.waitForLoadState('networkidle');
     await target.waitForTimeout(1500);
     for (const close of await target.locator('.game-moment-close, .p-dialog-header-close').all()) await close.click().catch(() => {});
@@ -128,8 +147,18 @@ await shoot(page, cricketGame, 'cricket-game', boardInput);
 await shoot(page, lastFinished, 'game-stats', async (target) => {
     await target.click('button:has-text("Continue")').catch(() => {});
 });
-await shoot(page, '/', 'dashboard');
+// without the banner of the year in darts, which only December shows
+await shoot(page, '/', 'dashboard', async (target) => {
+    for (const close of await target.locator('.tournament-banner-close').all()) await close.click().catch(() => {});
+});
 await shoot(page, `/players/${me}`, 'player-stats');
+await shoot(page, `/leagues/${league}`, 'league');
+await startTraining(page, base, 'Lex', SKILLS.Lex * 0.75, random);
+await shoot(page, null, 'training');
+
+// the evening as a friend following it sees it, without an account
+const visitor = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+await shoot(await visitor.newPage(), evening, 'darts-evening');
 
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await desktop.storageState() });
 await shoot(await phone.newPage(), x01Game, 'x01-game-phone', boardInput);

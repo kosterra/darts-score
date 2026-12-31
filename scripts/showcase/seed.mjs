@@ -27,7 +27,7 @@ const DASHBOARD = [
 ];
 
 const jar = new Map();
-const request = async (base, path, { method = 'GET', body, clubId, form } = {}) => {
+export const request = async (base, path, { method = 'GET', body, clubId, form } = {}) => {
     const headers = { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') };
     if (clubId) headers['X-Club-Id'] = clubId;
     if (body) headers['Content-Type'] = 'application/json';
