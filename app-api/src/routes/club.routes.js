@@ -71,6 +71,14 @@ export default (app) => {
         validate,
         ClubLinkController.decide
     );
+    // whether the connected club may add this club's players to its games
+    router.put('/:id/connections/:linkId/share',
+        clubId,
+        param('linkId').isMongoId().withMessage('Invalid connection.'),
+        body('share').isBoolean({ strict: true }).withMessage('share must be true or false.'),
+        validate,
+        ClubLinkController.share
+    );
     router.delete('/:id/connections/:linkId',
         clubId,
         param('linkId').isMongoId().withMessage('Invalid connection.'),

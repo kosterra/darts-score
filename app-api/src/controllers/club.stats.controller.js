@@ -15,12 +15,15 @@ import { clubRatingBoard } from '../utils/compare.js';
 import { zoneOf } from '../rules/zones.js';
 import { deletesAt, deletionSince } from '../utils/abandoned.games.js';
 import { podiumPlace, rankConditions, recentTrainings } from '../utils/recent.trainings.js';
+import { trainingOf } from '../rules/trainings.js';
 import { hiddenTrainingPlayers } from '../utils/training.privacy.js';
+import { inClubGames, ownView } from '../utils/club.games.js';
+import { playersMetInSharedTournaments } from '../utils/tournaments.js';
 
 const LEADERBOARD_SIZE = 5;
 const RECENT_GAMES = 20;
 const RUNNING_GAMES = 10;
-const RECENT_TRAININGS = 10;
+const RECENT_TRAININGS = 20;
 // A win rate only means something after a few games
 const MIN_GAMES_FOR_WIN_RATE = 5;
 
@@ -168,7 +171,13 @@ const withPodium = (entries, clubId, hidden) => Promise.all(entries.map(async (e
     if (!conditions) return entry;
     const model = entry.kind === 'atc' ? db.atc : db.rulesTraining;
     const board = { club: clubId, ...conditions.board, ...(hidden.length && { 'player.id': { $nin: hidden.map(String) } }) };
-    const [total, better] = await Promise.all([model.countDocuments(board), model.countDocuments({ ...board, ...conditions.better })]);
+    const [total, higher] = await Promise.all([model.countDocuments(board), model.countDocuments({ ...board, ...conditions.better })]);
+    // the same points: the training's own tiebreak tells them apart, as on its scoreboard (Bob's 27: further on the board)
+    const tiebreak = rules && trainingOf(entry.kind)?.tiebreak;
+    const level = tiebreak && higher < 3
+        ? await model.find({ ...board, score: entry.score, _id: { $ne: entry.id } }, 'kind score settings darts result').lean()
+        : [];
+    const better = higher + level.filter(other => tiebreak(other, entry) < 0).length;
     const place = podiumPlace(total, better);
     return place ? { ...entry, place } : entry;
 }));
@@ -180,7 +189,7 @@ const withPodium = (entries, clubId, hidden) => Promise.all(entries.map(async (e
 export const getClubStats = async (req, res) => {
     logger.debug('club stats called');
     const club = req.club;
-    const filter = { club: club._id };
+    const filter = inClubGames({}, club._id);
 
     const [players, gamesByType, { board: ratingBoard }, { atc, bots, rules }, hidden] = await Promise.all([
         // former members too: their games still count in the club's leaderboards
@@ -192,7 +201,9 @@ export const getClubStats = async (req, res) => {
         hiddenTrainingPlayers(req),
     ]);
 
-    const finishedByType = gamesByType.map(({ type, games }) => ({ type, games: games.filter(game => game.hasWinner) }));
+    // the figures count only the club's own players in a match of a shared tournament
+    const known = new Set(players.map(player => String(player._id)));
+    const finishedByType = gamesByType.map(({ type, games }) => ({ type, games: games.filter(game => game.hasWinner).map(game => ownView(game, known)) }));
     // friendly games are left out of the club's rankings: the leaderboards and the records
     const rankedByType = finishedByType.map(({ type, games }) => ({ type, games: games.filter(game => !game.friendly) }));
     const allGames = gamesByType.flatMap(({ type, games }) => games.map(game => ({ type, game })));
@@ -204,6 +215,8 @@ export const getClubStats = async (req, res) => {
     const running = newestFirst.filter(({ game }) => game.gameIsRunning && !game.hasWinner);
     // when a game left running goes on its own (see utils/abandoned.games.js)
     const since = running.length ? await deletionSince() : null;
+    // the names of the other clubs' players in the shared matches shown
+    const opponents = await playersMetInSharedTournaments(club._id, [...recent, ...running].flatMap(({ game }) => game.players ?? []).filter(id => !known.has(String(id))));
     const latestTrainings = await withPodium(recentTrainings({ atc, bots, rules, hidden, limit: RECENT_TRAININGS }), club._id, hidden);
 
     res.json({
@@ -232,14 +245,14 @@ export const getClubStats = async (req, res) => {
             lastGameAt: recent[0]?.game.updatedAt ?? null,
         },
         // guests are included so past games can show their names; leaderboards only rank club members
-        players: players.map(player => ({
+        players: [...players.map(player => ({
             id: String(player._id),
             firstname: player.firstname,
             lastname: player.lastname,
             nickname: player.nickname,
             profileImg: player.profileImg,
             guest: player.guest,
-        })),
+        })), ...opponents],
         leaderboards: {
             ...buildLeaderboards(collectPlayerTotals(rankedByType), new Set(members.map(player => String(player._id)))),
             // the strongest by the club rating: settled, playing within a year (see utils/compare.js)
@@ -263,7 +276,7 @@ export const getClubStats = async (req, res) => {
 export const getGamesOverview = async (req, res) => {
     logger.debug('games overview called');
     try {
-        const filter = { club: req.club._id };
+        const filter = inClubGames({}, req.club._id);
         const [players, gamesByType] = await Promise.all([
             db.player.find(knownInClub(req.club._id), 'firstname lastname nickname profileImg guest').lean(),
             Promise.all(GAME_TYPES.map(async ({ type, model }) => ({ type, games: await model().find(filter, 'players playerModels hasWinner gameIsRunning kind friendly createdAt updatedAt').lean() }))),
@@ -288,7 +301,7 @@ const PLAYER_GAMES = 5;
 export const getPlayerGames = async (req, res) => {
     logger.debug('player games called');
     const playerId = req.params.id;
-    const filter = { club: req.club._id, players: playerId };
+    const filter = inClubGames({ players: playerId }, req.club._id);
     const limit = Math.min(Number(req.query.limit) || PLAYER_GAMES, 50);
 
     const gamesByType = await Promise.all(GAME_TYPES.map(async ({ type, model }) => ({
@@ -364,7 +377,7 @@ export const getPlayersForm = async (req, res) => {
     const ids = [...new Set(req.body.playerIds)];
     const forms = await Promise.all(ids.map(async (playerId) => {
         const games = await db.x01
-            .find({ club: req.club._id, players: playerId, gameIsRunning: false })
+            .find(inClubGames({ players: playerId, gameIsRunning: false }, req.club._id))
             .sort({ updatedAt: -1 })
             .limit(FORM_GAMES * 2)
             .lean();

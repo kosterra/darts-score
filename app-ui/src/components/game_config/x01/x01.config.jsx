@@ -8,7 +8,7 @@ import X01InOutConfig from '../config_components/x01.inout.config';
 import SetsLegsConfig from '../config_components/sets.legs.config';
 import PlayerPicker from '../config_components/player.picker';
 import X01HandicapConfig from '../config_components/x01.handicap.config';
-import X01DoublesConfig from '../config_components/x01.doubles.config';
+import DoublesConfig from '../config_components/doubles.config';
 import FlyingDartsConfig from '../config_components/flying.darts.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import GameSetupMemory from '../config_components/game.setup.memory';
@@ -189,7 +189,7 @@ const X01Config = () => {
                     <p className="game-setup-section-title">{t('Players')}</p>
                     <PlayerPicker selected={players} onChange={onPlayersChange} minPlayers={doubles ? 4 : undefined} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
 
-                    <X01DoublesConfig players={players} doubles={doubles} onChange={changeDoubles} onOrder={onPlayersChange} />
+                    <DoublesConfig players={players} doubles={doubles} onChange={changeDoubles} onOrder={onPlayersChange} />
 
                     {/* without quick formats the settings are the section of the game */}
                     {formats.length > 0 && <p className="game-setup-section-title mt-4">{t('Game')}</p>}

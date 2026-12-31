@@ -21,8 +21,8 @@ import { locale, t } from '../../../utils/i18n';
 const LATEST = 5;
 const formatNumber = (value) => new Intl.NumberFormat(locale()).format(value ?? 0);
 
-// the way to the whole of it, in My statistics
-const More = ({ to, label = t('My statistics') }) => (
+// the way to the whole of it, in My profile
+const More = ({ to, label = t('My profile') }) => (
     <Link to={to} className="d-inline-block fs-7 mt-3">
         {label} <i className="pi pi-arrow-right fs-8 ms-1" aria-hidden="true" />
     </Link>
@@ -79,7 +79,7 @@ const useMyStats = () => {
 };
 
 /**
- * The user's X01 in figures, as in My statistics: the win rate, the 3-dart
+ * The user's X01 in figures, as in My profile: the win rate, the 3-dart
  * average with its level, the checkout rate, and the 180s, the highest
  * checkout, the best leg and the first 9.
  */
@@ -117,7 +117,7 @@ export const MyX01Widget = ({ widget }) => {
 };
 
 /**
- * The user's X01 average over time, as in My statistics.
+ * The user's X01 average over time, as in My profile.
  */
 export const MyAverageWidget = ({ widget }) => {
     const { me, stats } = useMyStats();

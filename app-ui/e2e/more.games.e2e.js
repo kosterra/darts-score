@@ -36,6 +36,51 @@ const throwVisit = async (page, fields) => {
     await page.locator('#submitThrows').click();
 };
 
+test('All games: the classics first, each card with your wins, when you last played and Play again', async ({ page }) => {
+    const day = 24 * 60 * 60 * 1000;
+    await page.route(/\/api\/stats\/player\/p\d+$/, async (route) => {
+        const response = await route.fetch();
+        const stats = await response.json();
+        await route.fulfill({ response, json: { ...stats, playedGames: { ...stats.playedGames, x01: 12 }, wonGames: { ...stats.wonGames, x01: 5 }, kpis: { ...stats.kpis, rules: { killer: { games: 3, wins: 1 } } }, lastPlayed: { x01: new Date(Date.now() - day).toISOString(), rules: { killer: new Date(Date.now() - 3 * day).toISOString() } } } });
+    });
+    await page.goto('/play');
+    await expect(page.locator('section > h2.stats-section-title')).toHaveText(['The classics', 'More games']);
+    const card = (title) => page.locator('.rules-card').filter({ has: page.locator('.rules-card-link', { hasText: new RegExp(`^${title}$`) }) });
+    const tile = (title, key) => card(title).locator(`.rules-card-figure.is-${key} dd`);
+    await expect(tile('X01', 'won')).toHaveText('5 of 12');
+    await expect(tile('X01', 'rate')).toHaveText('42 %');
+    await expect(card('X01').locator('.rules-card-foot > span').first()).toHaveText('played yesterday');
+    await expect(tile('Killer', 'won')).toHaveText('1 of 3');
+    // the club's leader in gold, with their avatar, who on hover; on a game not played yet too
+    await expect(tile('X01', 'club').locator('.tabular-nums')).toHaveText('18 wins');
+    await expect(card('X01').locator('.rules-card-figure.is-club dt')).toHaveText('Club leader');
+    await expect(tile('Killer', 'club').locator('.tabular-nums')).toHaveText('4 wins');
+    await expect(tile('Cricket', 'club').locator('.tabular-nums')).toHaveText('7 wins');
+    await expect(card('Cricket').locator('.rules-card-avatar')).toHaveAttribute('data-pr-tooltip', 'You · won 7 of 10');
+    await card('X01').locator('.rules-card-avatar').hover();
+    await expect(page.locator('.p-tooltip')).toContainText('Ben · won 18 of 30');
+    // how many play it, short beside the title, the words on hover
+    await expect(card('X01').locator('.rules-card-players')).toHaveText('2–4');
+    await expect(card('X01').locator('.rules-card-players')).toHaveAttribute('title', '2 to 4 players');
+    await expect(card('Scram').locator('.rules-card-players')).toHaveText('2');
+    // never played: no figures, Not played yet
+    await expect(card('Golf').locator('.rules-card-figure')).toHaveCount(0);
+    await expect(card('Golf').locator('.rules-card-foot > span').first()).toHaveText('Not played yet');
+    // Play again on the games with a favourite: X01 and Cricket here
+    await expect(page.getByRole('button', { name: /^Play again/ })).toHaveCount(2);
+    await expect(card('Killer').getByRole('button', { name: /Play again/ })).toHaveCount(0);
+    // what it starts, on the card: against whom and with which settings
+    await expect(card('Cricket').locator('.rules-card-again')).toHaveText('against Cleo, Dario · Standard');
+    await expect(card('X01').locator('.rules-card-again')).toHaveText('against Ben · 501 · Double Out · Best of 5 legs');
+    await page.screenshot({ path: `test-results/games-figures-${test.info().project.name}.png`, fullPage: true });
+    await card('Killer').click();
+    await expect(page).toHaveURL(/\/play\/killer$/);
+    // Play again starts the favourite at once
+    await page.goBack();
+    await card('X01').getByRole('button', { name: /Play again/ }).click();
+    await expect(page).toHaveURL(/\/x01\/x9$/);
+});
+
 test('Scram: two players only; a closed number scores nothing for the scorer', async ({ page }) => {
     await setup(page, 'scram', 3);
     await expect(page.getByText('This game is played by 2 players.')).toBeVisible();

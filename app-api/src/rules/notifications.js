@@ -2,7 +2,7 @@
  * What the app tells its users about, as topics: each topic covers one or
  * more kinds of notification, belongs to a group, and has a default for the
  * notification center (inApp) and for mail ('off', 'instant', 'daily' or
- * 'weekly'). Users change these on their profile.
+ * 'weekly'). Users change these in their settings.
  *
  * Plain data and functions without texts: the API keeps an identical copy
  * (see shared.js) to deliver the notifications. The texts of the settings are
@@ -50,12 +50,12 @@ export const NOTIFICATION_TOPICS = [
     { id: 'boards', group: 'club', kinds: ['boardCalled'], inApp: true, mail: 'off' },
 
     { id: 'joinRequests', group: 'admin', kinds: ['joinRequested', 'clubJoined'], inApp: true, mail: 'instant' },
-    { id: 'connections', group: 'admin', kinds: ['clubConnectionRequested', 'clubConnectionAccepted'], inApp: true, mail: 'instant' },
+    { id: 'connections', group: 'admin', kinds: ['clubConnectionRequested', 'clubConnectionAccepted', 'clubPlayersShared'], inApp: true, mail: 'instant' },
     { id: 'fairPlayFound', group: 'admin', kinds: ['fairPlayFound'], inApp: true, mail: 'daily' },
     { id: 'goalEnding', group: 'admin', kinds: ['goalEnding'], inApp: true, mail: 'off' },
     { id: 'inviteUnused', group: 'admin', kinds: ['inviteUnused'], inApp: true, mail: 'off' },
     { id: 'tournamentAdmin', group: 'admin', kinds: ['tournamentClosed', 'tournamentOverdue'], inApp: true, mail: 'instant' },
-    { id: 'leagueAdmin', group: 'admin', kinds: ['leagueOverdue'], inApp: true, mail: 'off' },
+    { id: 'leagueAdmin', group: 'admin', kinds: ['leagueOverdue', 'leagueInvited'], inApp: true, mail: 'off' },
     { id: 'clubSummary', group: 'admin', kinds: [], mailOnly: true, mails: ['off', 'weekly'], inApp: false, mail: 'off' },
 
     { id: 'alertsCritical', group: 'global', kinds: ['alertCritical'], inApp: true, mail: 'instant' },

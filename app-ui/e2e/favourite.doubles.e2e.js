@@ -1,6 +1,6 @@
 import { test, expect, MOCK } from './fixtures.js';
 
-// The favourite, second and third favourite double, set in the player's profile: the second
+// The favourite, second and third favourite double, set in the player's settings: the second
 // only after a favourite, a double chosen once is not offered again, and the ways out of a
 // checkout training finish on them first, in their order.
 const post = (path, body = {}) => fetch(`${MOCK}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -38,7 +38,7 @@ test('three favourite doubles, and the ways out finish on them first', async ({ 
     while (await page.locator('.player-pick-card.is-chosen').count()) await page.locator('.player-pick-card.is-chosen').first().click();
     await picker.filter({ hasText: 'Anna' }).first().click();
     await page.getByRole('button', { name: 'Start training' }).click();
-    await expect(page.getByText('Your favourite doubles first: D18, D10, D4 (set in the profile).')).toBeVisible();
+    await expect(page.getByText('Your favourite doubles first: D18, D10, D4 (set in your settings).')).toBeVisible();
     const usual = await page.locator('.x01-ways-route.is-preferred').first().innerText();
     expect(['D18', 'D10', 'D4']).toContain(usual.split('·').at(-1).trim());
 });

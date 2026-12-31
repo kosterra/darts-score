@@ -6,6 +6,7 @@ import { Panel } from 'primereact/panel';
 import EliminationScoreConfig from '../config_components/elimination.score.config';
 import EliminationInOutConfig from '../config_components/elimination.inout.config';
 import PlayerPicker from '../config_components/player.picker';
+import DoublesConfig from '../config_components/doubles.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import FlyingDartsConfig from '../config_components/flying.darts.config';
 import GameSetupMemory from '../config_components/game.setup.memory';
@@ -36,7 +37,12 @@ const EliminationConfig = () => {
     const [game, setGame] = useState(() => ({ ...EliminationModels.EliminationModel, ...club.start(remembered?.settings) }));
     const [players, setPlayers] = useState([]);
     const [friendlyChosen, setFriendlyChosen] = useState(Boolean(remembered?.friendly) && club.friendlyChoice);
-    const clubFormat = club.formats.find(format => isFormat(game, format, players.length)) ?? null;
+    // doubles with four players: the teams follow the throwing order (see utils/doubles.js)
+    const [doubles, setDoubles] = useState(Boolean(remembered?.doubles));
+    const isDoubles = doubles && players.length === 4;
+    // who play against each other: the two teams in doubles, otherwise the players
+    const sides = isDoubles ? 2 : players.length;
+    const clubFormat = club.formats.find(format => isFormat(game, format, sides)) ?? null;
     const friendly = club.friendlyChoice ? friendlyChosen : Boolean(clubFormat?.friendly);
     const applyFormat = (settings, format) => {
         setGame(current => club.withLocks({ ...current, ...settings }));
@@ -44,7 +50,7 @@ const EliminationConfig = () => {
     };
     const [starting, setStarting] = useState(false);
     // as X01 says it: Straight In goes without saying
-    const settingsPart = useSetupSettings({ game: 'elimination', club, settings: game, remembered, playerCount: players.length, summary: [game.targetScore, game.gameInMode === 'Straight In' ? game.gameOutMode : `${game.gameInMode} / ${game.gameOutMode}`, friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
+    const settingsPart = useSetupSettings({ game: 'elimination', club, settings: game, remembered, playerCount: sides, summary: [game.targetScore, game.gameInMode === 'Straight In' ? game.gameOutMode : `${game.gameInMode} / ${game.gameOutMode}`, isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
     const formats = settingsPart.formats;
     const toast = useRef(null);
     const navigate = useNavigate();
@@ -59,21 +65,23 @@ const EliminationConfig = () => {
         setGame(prev => club.withLocks({ ...prev, [name]: next }));
     };
 
-    const missing = missingPlayers(players);
+    // doubles chosen before the players: four are needed
+    const missing = (doubles && players.length !== 4 ? t('Doubles need four players') : null) || missingPlayers(players);
 
     const startFresh = () => {
         clearSetup('elimination');
         setRemembered(null);
         setGame({ ...EliminationModels.EliminationModel, ...club.start() });
+        setDoubles(false);
         setPlayers([]);
         setFriendlyChosen(false);
     };
-    const summary = [`${game.targetScore} · ${game.gameInMode} / ${game.gameOutMode}`, friendly ? t('Friendly') : null, playersSummary(players)].filter(Boolean).join(' · ');
+    const summary = [`${game.targetScore} · ${game.gameInMode} / ${game.gameOutMode}`, isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null, playersSummary(players)].filter(Boolean).join(' · ');
 
     const handleSubmit = async () => {
         if (missing) return;
         setStarting(true);
-        saveSetup('elimination', { settings: { targetScore: game.targetScore, gameInMode: game.gameInMode, gameOutMode: game.gameOutMode, flyingDarts: game.flyingDarts }, players, friendly });
+        saveSetup('elimination', { settings: { targetScore: game.targetScore, gameInMode: game.gameInMode, gameOutMode: game.gameOutMode, flyingDarts: game.flyingDarts }, players, friendly, doubles: isDoubles });
         const playerIds = players.map(p => p.id);
         const playerModels = {};
         playerIds.forEach(pid => {
@@ -84,6 +92,8 @@ const EliminationConfig = () => {
             const created = await EliminationService.createEliminationGame({
                 ...club.withLocks(game),
                 ...(friendly ? { friendly: true } : {}),
+                // in doubles the teams follow the throwing order: a1, b1, a2, b2
+                ...(isDoubles ? { doubles: true } : {}),
                 ...(clubFormat ? { format: clubFormat.id } : {}),
                 isSoloGame: false,
                 numberOfPlayers: playerIds.length,
@@ -114,11 +124,13 @@ const EliminationConfig = () => {
                 <div className="container">
                     {remembered && <GameSetupMemory onReset={startFresh} />}
                     <p className="game-setup-section-title">{t('Players')}</p>
-                    <PlayerPicker selected={players} onChange={setPlayers} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
+                    <PlayerPicker selected={players} onChange={setPlayers} minPlayers={doubles ? 4 : undefined} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
+
+                    <DoublesConfig players={players} doubles={doubles} onChange={setDoubles} onOrder={setPlayers} hint={t('Partners share one score: landing on the other team\'s score sends both back to zero. Each keeps their own darts and figures. The teams follow the throwing order: the first and third against the second and fourth.')} />
 
                     {/* without quick formats the settings are the section of the game */}
                     {formats.length > 0 && <p className="game-setup-section-title mt-4">{t('Game')}</p>}
-                    {formats.length > 0 && <QuickFormats game="elimination" formats={formats} settings={game} playerCount={players.length} onApply={applyFormat} />}
+                    {formats.length > 0 && <QuickFormats game="elimination" formats={formats} settings={game} playerCount={sides} onApply={applyFormat} />}
                     <SetupSettings line={settingsPart.line} open={settingsPart.open} onToggle={settingsPart.toggle}>
                     <EliminationScoreConfig
                         scoreOption={game.targetScore}

@@ -2,12 +2,11 @@
 // they set themselves taking precedence: the doubles they hit best and the
 // treble they throw at most.
 
+import { learnedDoubles, rankDoubles } from '../rules/doubles.js';
+
 export const DOUBLES = [...Array.from({ length: 20 }, (_, index) => `D${index + 1}`), 'D25'];
 export const MAIN_TREBLES = ['T20', 'T19', 'T18'];
 
-// darts at doubles before the learned order counts, and per double before it is ranked
-const MIN_DOUBLE_DARTS = 20;
-const MIN_DARTS_PER_DOUBLE = 5;
 // hits in the 20 and the 19 bed before the main treble is learned, and how clearly the 19 must lead
 const MIN_BED_HITS = 60;
 const T19_LEAD = 1.3;
@@ -16,8 +15,9 @@ const model = (game, playerId) => game.playerModels?.[playerId] ?? {};
 
 /**
  * The player's checkout profile from their X01 games and preferences:
- * { doubles: [{ double, hit, total, rate }] best first, doubleDarts,
- *   doubleOrder (the doubles to finish on, best first), favouriteDouble,
+ * { doubles: [{ double, hit, total, rate, few }] best first (see rules/doubles.js), doubleDarts,
+ *   doubleOrder (the doubles to finish on, best first: the set ones, or else up to
+ *   three learned among the popular doubles; the usual order follows in the ways out), favouriteDouble,
  *   favouriteDoubles (the up to three the player set, in their order),
  *   doubleSource ('set' | 'history' | null), mainTreble, trebleSource,
  *   learnedDouble, learnedTreble (what the games say, whatever was set) }
@@ -45,13 +45,8 @@ export const checkoutProfile = (games, playerId, preferences = {}) => {
         }
     }
 
-    // the hit rate, pulled a little towards the middle so a few lucky darts do not lead
-    const doubles = [...totals.values()]
-        .filter(entry => entry.total >= MIN_DARTS_PER_DOUBLE && entry.hit > 0)
-        .map(entry => ({ ...entry, rate: Math.round(entry.hit / entry.total * 1000) / 10, score: (entry.hit + 1) / (entry.total + 4) }))
-        .sort((a, b) => b.score - a.score || b.total - a.total)
-        .map(({ score: _score, ...entry }) => entry);
-    const learned = doubleDarts >= MIN_DOUBLE_DARTS ? doubles.map(entry => entry.double) : [];
+    const doubles = rankDoubles([...totals.values()]);
+    const learned = learnedDoubles(doubles);
 
     // the favourite, second and third favourite double the player set, in order: a choice left
     // on automatic ends the list (a third without a second does not count), each double once
@@ -60,7 +55,8 @@ export const checkoutProfile = (games, playerId, preferences = {}) => {
         if (!DOUBLES.includes(double)) break;
         if (!setDoubles.includes(double)) setDoubles.push(double);
     }
-    const doubleOrder = [...setDoubles, ...learned.filter(double => !setDoubles.includes(double))];
+    // what the player set decides alone; the games only when nothing is set
+    const doubleOrder = setDoubles.length ? setDoubles : learned;
 
     const setTreble = MAIN_TREBLES.includes(preferences.mainTreble) ? preferences.mainTreble : null;
     const learnedTreble = beds[20] + beds[19] >= MIN_BED_HITS

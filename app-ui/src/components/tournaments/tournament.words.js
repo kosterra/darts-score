@@ -1,4 +1,9 @@
 import { t } from '../../utils/i18n';
+import { gameOfEvent } from '../../rules/tournaments';
+
+// where the game of a match is played and where its statistics are, by the game of the tournament or league
+export const matchGamePath = (event, gameId) => `/${gameOfEvent(event)}/${gameId}`;
+export const matchStatsPath = (event, gameId) => `/stats/games/${gameOfEvent(event)}/${gameId}`;
 
 // the name of a round by how many players are left in it
 export const roundName = (size) => ({ 0: t('Group stage'), 2: t('Final'), 4: t('Semi-finals'), 8: t('Quarter-finals') })[size] ?? t('Last {{count}}', { count: size });
@@ -6,15 +11,27 @@ export const roundName = (size) => ({ 0: t('Group stage'), 2: t('Final'), 4: t('
 // "Group A", "Group B", … of a tournament with groups
 export const groupName = (group) => t('Group {{letter}}', { letter: String.fromCharCode(65 + group) });
 
-// the rules of a round in words: "Best of 5 legs", "First to 3 sets (Best of 5 legs)"
-export const rulesText = (rules) => {
+// the rules of a round in words: "Best of 5 legs", "First to 3 sets (Best of 5 legs)"; in the other
+// games of a tournament or league the game and its settings ("Cricket, Cut-throat", "Elimination 301, Double Out")
+export const rulesText = (rules, game = 'x01') => {
     if (!rules) return '';
+    if (game === 'cricket') return [t('Cricket'), rules.variant !== 'Standard' && t(rules.variant)].filter(Boolean).join(', ');
+    if (game === 'clock') return [t('Around the Clock'), rules.mode !== 'All' && t(rules.mode)].filter(Boolean).join(', ');
+    if (game === 'elimination') return `${t('Elimination')} ${rules.targetScore}, ${[rules.gameInMode !== 'Straight In' && t(rules.gameInMode), t(rules.gameOutMode)].filter(Boolean).join(' / ')}`;
     const legs = rules.legMode === 'First to' ? t('First to {{count}} legs', { count: rules.numberOfLegs }) : t('Best of {{count}} legs', { count: rules.numberOfLegs });
     const text = rules.numberOfSets > 1
         ? `${rules.setMode === 'First to' ? t('First to {{count}} sets', { count: rules.numberOfSets }) : t('Best of {{count}} sets', { count: rules.numberOfSets })} (${legs})`
         : legs;
     const special = rules.startingScore !== 501 || rules.legInMode !== 'Straight In' || rules.legOutMode !== 'Double Out';
     return special ? `${rules.startingScore} ${t(rules.legInMode)} / ${t(rules.legOutMode)}, ${text}` : text;
+};
+
+// the games of a tournament or league, chosen once for all its matches
+export const EVENT_GAME_WORDS = {
+    x01: { label: t('X01'), hint: t('Legs and sets as you set them for every round.') },
+    cricket: { label: t('Cricket'), hint: t('Every match is one game of Cricket.') },
+    elimination: { label: t('Elimination'), hint: t('Every match is one game of Elimination.') },
+    clock: { label: t('Around the Clock'), hint: t('Every match is one game of Around the Clock.') },
 };
 
 // the presets with their names and what they are

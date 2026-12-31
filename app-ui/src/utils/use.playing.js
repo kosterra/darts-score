@@ -6,10 +6,12 @@ let open = 0;
 /**
  * Marks the page while a game or a training is being played (html.is-playing):
  * on a phone the tab bar steps aside, so the board, the keypad and their bars
- * get the whole height. Used by the live headers of the games and trainings.
+ * get the whole height. Used by the live headers of the games and trainings;
+ * active false once it is over, so the bar is back on the result.
  */
-const usePlaying = () => {
+const usePlaying = (active = true) => {
     useEffect(() => {
+        if (!active) return undefined;
         open += 1;
         document.documentElement.classList.add('is-playing');
         return () => {
@@ -19,7 +21,7 @@ const usePlaying = () => {
                 document.documentElement.classList.remove('is-playing');
             }
         };
-    }, []);
+    }, [active]);
 };
 
 export default usePlaying;

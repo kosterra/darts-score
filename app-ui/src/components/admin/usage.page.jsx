@@ -65,7 +65,7 @@ const UsagePage = () => {
                     {data.since
                         ? t('Active users (accounts that used the app) and logins are counted since {{date}}; games, trainings, accounts and clubs from the start.', { date: formatDate(data.since) })
                         : t('Active users (accounts that used the app) and logins are counted from now on; games, trainings, accounts and clubs from the start.')}
-                    {' '}{t('The report comes by mail on Mondays; choose it under')}{' '}<Link to="/profile#notifications">{t('Profile → Notifications')}</Link>.
+                    {' '}{t('The report comes by mail on Mondays; choose it under')}{' '}<Link to="/profile#notifications">{t('Settings → Notifications')}</Link>.
                 </p>
             </Panel>
 

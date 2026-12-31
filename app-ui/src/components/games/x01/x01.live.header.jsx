@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from 'primereact/avatar';
 import { FaCircle, FaRegCircle } from 'react-icons/fa';
 import { GiDart } from 'react-icons/gi';
@@ -11,6 +11,7 @@ import { legSummaryOf, nextOfTeam } from '../../../utils/x01.live';
 import { teamsOf } from '../../../rules/x01';
 import { checkoutRoutes, formatRoute, scoringTip, setupSuggestions } from '../../../utils/checkout.routes';
 import RouteLine from '../common/route.line';
+import { matchDartsInVisit, matchDartsOf } from '../../../utils/x01.match.darts';
 import { heldBy, useClubShame } from '../../badges/hall.of.shame.data';
 import ShameMedal from '../../badges/shame.medal';
 import { shameHeldIn } from '../../badges/shame.in.game';
@@ -56,9 +57,9 @@ const WonCount = ({ label, won, mode, count }) => {
  * the key figures are in a panel below, so the board stays in view.
  */
 const X01LiveHeader = () => {
-    // while it is played the tab bar of a phone steps aside
-    usePlaying();
     const { game, players, checkoutProfiles = {}, getCurrentThrowScore, checkIfScoreIsBusted, training, quick } = useContext(X01Context);
+    // while it is played the tab bar of a phone steps aside; once won it is back
+    usePlaying(!game?.hasWinner);
     // the shame badges each player holds in the club, shown small next to the tags:
     // only those an X01 game is about (got or washed off in it)
     const shame = useClubShame();
@@ -76,6 +77,8 @@ const X01LiveHeader = () => {
         }).filter(side => side.player)
         : ordered.map(player => ({ player, partner: null, team: [player.id] }));
     const dartsEntered = game.currentThrow.filter(dart => dart.trim() !== '').length;
+    // the match darts each player has thrown so far, to count the next one
+    const matchDarts = useMemo(() => matchDartsOf(game) ?? {}, [game]);
     const handicap = hasHandicap(game);
     const [rulesButton, rules] = useGameRules('x01', houseRuleLines('x01', game));
     const waysOut = useWaysOut();
@@ -142,11 +145,14 @@ const X01LiveHeader = () => {
                     const plan = setup ?? (tip?.darts ? tip : null);
                     // in doubles the team's leg: its last visit and darts
                     const leg = legSummaryOf(game, team);
-                    // a match (or set) dart: at the oche, on a finish of one dart (D20, the bull …) that wins the match (or the set)
-                    const oneDartFinish = isTurn && !busted && checkoutRoutes(score, { ...throwing, dartsLeft: 1 }).length > 0;
+                    // a match (or set) dart: at the oche, on a finish of one dart (D20, the bull …) that wins the match (or the set);
+                    // not once the visit's three darts are in (the next visit is not thrown yet)
+                    const oneDartFinish = isTurn && dartsLeft > 0 && !busted && checkoutRoutes(score, { ...throwing, dartsLeft: 1 }).length > 0;
                     const onTheBrinkOfSet = oneDartFinish && model.currentSetLegsWon === needed(game.legMode, game.numberOfLegs) - 1;
                     const matchDart = onTheBrinkOfSet && (game.numberOfSets <= 1 || model.setsWon === needed(game.setMode, game.numberOfSets) - 1);
                     const setDart = onTheBrinkOfSet && !matchDart;
+                    // which match dart it is: those of the visits before and of this visit, then this one
+                    const matchDartNumber = matchDart ? (matchDarts[player.id] ?? 0) + matchDartsInVisit(game, player.id, game.currentThrow) + 1 : 0;
                     return (
                         <div key={team.join('-')} className={`x01-hero-player ${isTurn ? 'is-turn' : ''} ${sides.length === 2 && index === 1 ? 'is-mirrored' : ''}`} aria-current={isTurn ? 'true' : undefined}>
                             <span className="result-hero-portrait x01-hero-portrait">
@@ -177,7 +183,7 @@ const X01LiveHeader = () => {
                                 <span className="x01-live-tags">
                                     {isTurn && <span className="x01-live-turn">{t('Throwing')}</span>}
                                     {game.startingPlayerLeg === player.id && <span className="x01-live-starter" title={t('Threw first in this leg')}><GiDart aria-hidden="true" />{' '}{t('Started')}</span>}
-                                    {matchDart && <span className="x01-dart-for is-match">{t('Match dart')}</span>}
+                                    {matchDart && <span className="x01-dart-for is-match">{matchDartNumber > 1 ? t('Match dart {{count}}', { count: matchDartNumber }) : t('Match dart')}</span>}
                                     {setDart && <span className="x01-dart-for">{t('Set dart')}</span>}
                                     {handicap && <span className="x01-handicap-rules">{describeRules(rulesOf(game, player.id))}</span>}
                                     {heldHere(player.id).length > 0 &&

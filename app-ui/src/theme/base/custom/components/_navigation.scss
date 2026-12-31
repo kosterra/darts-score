@@ -366,6 +366,13 @@ $navRailWidth: 4.75rem;
         cursor: pointer;
         transition: background-color $transitionDuration, color $transitionDuration;
 
+        // a long name (Doubles around the board) ends in … instead of being cut off; the whole on hover
+        .nav-label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         &:hover,
         &:focus-visible {
             background: $surfaceHighColor;

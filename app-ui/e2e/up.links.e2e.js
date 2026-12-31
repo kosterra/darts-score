@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
-test('a player leads up to the players; their own page, My statistics, up to the dashboard', async ({ page }) => {
+test('a player leads up to the players; their own page, My profile, up to the dashboard', async ({ page }) => {
     await page.goto('/players/p2');
     await expect(page.locator('.up-link')).toHaveText('Players');
     await post('/__test/role', { admin: false });

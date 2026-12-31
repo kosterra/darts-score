@@ -3,7 +3,7 @@ import { t } from './i18n';
 
 /**
  * How a player's darts look when they fly onto the board to tap, as they
- * set it on their profile: the colour here, the shapes and designs with
+ * set it in their settings: the colour here, the shapes and designs with
  * what they cost from the API (app-api utils/flights.js), drawn by
  * components/flights/flight.art.
  */

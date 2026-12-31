@@ -21,7 +21,7 @@ info:
 
 
     **Global admins** look after the installation (`/api/admin`, `/api/users`) and belong to no club.
-  version: 2026.12.6
+  version: 2026.12.7
   license:
     name: AGPL-3.0-only
     url: https://www.gnu.org/licenses/agpl-3.0.html
@@ -1969,6 +1969,40 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
       operationId: deleteClubsByidConnectionsBylinkId
+  /api/clubs/{id}/connections/{linkId}/share:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags:
+        - Club connections
+      summary: Let the connected club add this club's players to its games
+      description: 'Club admins. share: true lets the members of the connected club pick this club''s players for their casual games (the games count for each club''s own players); false stops it. The other club''s admins hear when it is turned on.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - share
+              properties:
+                share:
+                  type: boolean
+      responses:
+        '200':
+          description: 'The connection as the club sees it, with sharesOurs and sharesTheirs'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: putClubsByidConnectionsBylinkIdShare
   /api/users:
     get:
       tags:
@@ -4303,6 +4337,28 @@ paths:
         - $ref: '#/components/parameters/ClubId'
       description: Club admins only.
       operationId: postPlayersMe
+  /api/players/connected:
+    get:
+      tags:
+        - Players
+      summary: Players of connected clubs that share them, for the game setup
+      description: The players of connected clubs whose admins let this club add them to games, without its own members; only what a player list shows, with their club.
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - name: search
+          in: query
+          required: false
+          description: Case-insensitive search across firstname, lastname and nickname
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'The players: [{ id, nickname, firstname, lastname, profileImg, country, shirt, otherClub: true, club: { id, name } }]'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getPlayersConnected
   /api/players/search:
     get:
       tags:
@@ -4363,6 +4419,7 @@ paths:
       tags:
         - Players
       summary: Find players by IDs
+      description: The games of a shared tournament name players of other clubs; this answers their names too.
       requestBody:
         required: true
         content:
@@ -4381,7 +4438,7 @@ paths:
                     - 64a2e...
       responses:
         '200':
-          description: Matched players
+          description: 'The matched players of the club; besides them the players of connected clubs met in a shared tournament the club hosted or joined, with only { id, nickname, firstname, lastname, profileImg, country, shirt, otherClub: true }'
           content:
             application/json:
               schema:
@@ -5062,7 +5119,58 @@ paths:
           $ref: '#/components/responses/Forbidden'
       parameters:
         - $ref: '#/components/parameters/ClubId'
+        - name: per
+          in: query
+          required: false
+          description: 'game: instead, the favourite of every game the player played in the last 90 days (the most played settings and opponents of X01, Cricket, … and each game of the rules engine), each with opponentNames, for Play again on All games'
+          schema:
+            type: string
+            enum: [game]
       operationId: getStatsFavourites
+  /api/stats/training-records:
+    get:
+      tags:
+        - Statistics
+      summary: The club's best of every training, for the cards of All trainings, each on the board (settings) the card shows; trainings of players who keep them to themselves stay out, as on the scoreboards
+      responses:
+        '200':
+          description: '{ rules: { [kind]: { score, player: { id, nickname, firstname, lastname, profileImg }, createdAt } } (only the kinds with a record), atc: { mode, scoring (Time or Darts), value (ms or darts), player, createdAt } or null, bot: { average, player, createdAt } or null }'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - name: boards
+          in: query
+          required: false
+          description: 'The board of each training, kind/key joined by commas (checkout121/attempts:20|darts:9); a training left out, or a key that is none, is on its default board'
+          schema:
+            type: string
+            maxLength: 2000
+        - name: atc
+          in: query
+          required: false
+          description: Around the Clock in this mode and scoring (Double/Time, All/Darts); left out, no record of it
+          schema:
+            type: string
+            maxLength: 20
+      operationId: getStatsTrainingRecords
+  /api/stats/game-leaders:
+    get:
+      tags:
+        - Statistics
+      summary: Who leads each game of the club, for the cards of All games - the member (no guests) with the most wins, then the fewer games; friendly games and games alone do not count, as on the leaderboards
+      responses:
+        '200':
+          description: '{ leaders: { [game (x01, cricket, elimination, clock, or the kind of a rules game)]: { wins, games, player: { id, nickname, firstname, lastname, profileImg } } } } (only the games somebody has won)'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+      operationId: getStatsGameLeaders
   /api/stats/favourites/{id}/start:
     post:
       tags:
@@ -5958,7 +6066,7 @@ paths:
         - $ref: '#/components/parameters/LevelPlayer'
       responses:
         '200':
-          description: Array of X01 games (newest first, max 100)
+          description: 'Array of X01 games of the club (newest first, max 100): also the matches its players played in a connected club''s shared tournament, which carry guestClubs (the clubs besides the host whose players played it) and stay the host''s to change or delete'
           content:
             application/json:
               schema:
@@ -7399,6 +7507,41 @@ paths:
         - $ref: '#/components/parameters/ClubId'
         - $ref: '#/components/parameters/Id'
       operationId: deleteTrainingX01Byid
+  /api/training/x01/{id}/bot-wins:
+    get:
+      tags:
+        - X01 training
+      summary: The player's other wins against the bot
+      description: >-
+        For the card of a win: how many of the player's other trainings in the club they won, and the highest average of a bot they
+        beat (null without a win).
+      responses:
+        '200':
+          description: The wins
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - wins
+                  - best
+                properties:
+                  wins:
+                    type: integer
+                  best:
+                    type:
+                      - number
+                      - 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - $ref: '#/components/parameters/Id'
+      operationId: getTrainingX01ByidBotWins
   /api/training/x01/{id}/stats:
     get:
       tags:
@@ -7514,12 +7657,16 @@ paths:
                   type: string
                   enum: [mail, notification, banner]
                   description: 'How the members hear of the registration: in the app and by mail as each chose (mail), only in the app (notification), or only from the banner on the dashboard (banner)'
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 preset:
                   type: string
                   description: clubNight, clubClassic, miniWorld, playersChampionship, europeanTour, worldMatchplay or worldChampionship
                 rounds:
                   type: array
-                  description: Each round by how many players are left in it (size 64 … 2), with its day and its X01 rules
+                  description: Each round by how many players are left in it (size 64 … 2), with its day and the rules of the game
                   items:
                     type: object
                     properties:
@@ -7530,7 +7677,7 @@ paths:
                         format: date-time
                       rules:
                         type: object
-                        description: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs
+                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple)'
                 open:
                   type: boolean
                   description: Open the registration at once (new tournaments only)
@@ -7609,12 +7756,16 @@ paths:
                   type: string
                   enum: [mail, notification, banner]
                   description: 'How the members hear of the registration: in the app and by mail as each chose (mail), only in the app (notification), or only from the banner on the dashboard (banner)'
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 preset:
                   type: string
                   description: clubNight, clubClassic, miniWorld, playersChampionship, europeanTour, worldMatchplay or worldChampionship
                 rounds:
                   type: array
-                  description: Each round by how many players are left in it (size 64 … 2), with its day and its X01 rules
+                  description: Each round by how many players are left in it (size 64 … 2), with its day and the rules of the game
                   items:
                     type: object
                     properties:
@@ -7625,7 +7776,7 @@ paths:
                         format: date-time
                       rules:
                         type: object
-                        description: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs
+                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple)'
       responses:
         '200':
           description: 'The tournament as the app shows it: setup, status, rounds, entries, matches, the names of its players (players), counts of the registration, and the entry of the player asking (me)'
@@ -8190,10 +8341,10 @@ paths:
     get:
       tags:
         - Leagues
-      summary: 'The leagues of the club, the newest first'
+      summary: 'The leagues of the club and the leagues between clubs it is invited to, the newest first'
       responses:
         '200':
-          description: '{ leagues: [ ] } each as the app shows it: setup, status, players with their names (names), matchdays, matches, and the player asking (myPlayer)'
+          description: '{ leagues: [ ] } each as the app shows it: setup, status, players with their names (names, with the club each plays for), matchdays, matches, and the player asking (myPlayer); between clubs also shared: true, invitedClubs, entries ([{ player, club }] of the invited clubs'' players) and clubs ({ [id]: { id, name, logo, country, host } })'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -8226,6 +8377,11 @@ paths:
                   type: array
                   items:
                     type: string
+                invitedClubs:
+                  type: array
+                  items:
+                    type: string
+                  description: 'A league between clubs: connected clubs invited, whose admins enter their own players (only while it is a draft). players are then the host club''s own'
                 meetings:
                   type: integer
                   enum: [1, 2]
@@ -8235,9 +8391,13 @@ paths:
                 firstDay:
                   type: string
                   format: date-time
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 rules:
                   type: object
-                  description: 'The rules of every match: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs'
+                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock)'
                 start:
                   type: boolean
       responses:
@@ -8301,6 +8461,11 @@ paths:
                   type: array
                   items:
                     type: string
+                invitedClubs:
+                  type: array
+                  items:
+                    type: string
+                  description: 'A league between clubs: connected clubs invited, whose admins enter their own players (only while it is a draft). players are then the host club''s own'
                 meetings:
                   type: integer
                   enum: [1, 2]
@@ -8310,9 +8475,13 @@ paths:
                 firstDay:
                   type: string
                   format: date-time
+                game:
+                  type: string
+                  enum: [x01, cricket, elimination, clock]
+                  description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 rules:
                   type: object
-                  description: 'The rules of every match: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs'
+                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock)'
                 start:
                   type: boolean
       responses:
@@ -8361,6 +8530,47 @@ paths:
           schema:
             type: string
       operationId: deleteLeaguesByid
+  /api/leagues/{id}/club-players:
+    put:
+      tags:
+        - Leagues
+      summary: 'The players of an invited club in a league between clubs (that club''s admins, while it is a draft)'
+      description: 'The list replaces the club''s players before: members of the club, none playing for another club of the league already.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - players
+              properties:
+                players:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 'The league as the app shows it'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Not an admin of an invited club
+        '404':
+          description: No such league
+        '409':
+          description: 'Not possible in the state the league is in, or the club hosts it'
+        '422':
+          description: What was sent cannot be taken
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      operationId: putLeaguesByidClubPlayers
   /api/leagues/{id}/start:
     post:
       tags:
@@ -10361,6 +10571,9 @@ components:
           description: 'Whether the darts fly onto the board: as each player set it (''players''), or on or off for everyone'
         visits:
           $ref: '#/components/schemas/Visits'
+        doubles:
+          type: boolean
+          description: 'Doubles: four players in their throwing order, the first and third against the second and fourth, sharing their marks and score; both partners win.'
     CricketGame:
       allOf:
         - $ref: '#/components/schemas/Timestamps'
@@ -10437,6 +10650,9 @@ components:
           description: 'Whether the darts fly onto the board: as each player set it (''players''), or on or off for everyone'
         visits:
           $ref: '#/components/schemas/Visits'
+        doubles:
+          type: boolean
+          description: 'Doubles: four players in their throwing order, the first and third against the second and fourth, sharing one score (landing on the other team''s score sends both back to 0); both partners win.'
     EliminationGame:
       allOf:
         - $ref: '#/components/schemas/Timestamps'
@@ -10589,6 +10805,28 @@ components:
               type: integer
             cricket:
               type: integer
+        lastPlayed:
+          type: object
+          description: When the player last played each kind of game (the start of the newest finished game that matches the filters), for the cards of All games; null for a kind never played
+          properties:
+            x01:
+              type: [string, 'null']
+              format: date-time
+            cricket:
+              type: [string, 'null']
+              format: date-time
+            elimination:
+              type: [string, 'null']
+              format: date-time
+            clock:
+              type: [string, 'null']
+              format: date-time
+            rules:
+              type: object
+              description: Per game of the rules engine played (shanghai, killer, …)
+              additionalProperties:
+                type: string
+                format: date-time
         avg:
           type: object
           properties:

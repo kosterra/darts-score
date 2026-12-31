@@ -38,7 +38,7 @@ const settingsOf = (type, game) => {
     }
     const settings = Object.fromEntries((GAME_SETTINGS[type] ?? []).map(setting => setting.key).filter(key => game[key] !== undefined).map(key => [key, game[key]]));
     // doubles stay doubles
-    return type === 'x01' && teamsOf(game) ? { ...settings, doubles: true } : settings;
+    return teamsOf(game) ? { ...settings, doubles: true } : settings;
 };
 
 const idOf = (key) => createHash('sha256').update(key).digest('base64url').slice(0, 16);
@@ -65,7 +65,7 @@ export const favouriteGamesOf = async (clubId, playerId, now = new Date()) => {
             const settings = settingsOf(type, game);
             const opponents = players.filter(id => id !== me).sort();
             // in doubles also with the same partner (the order of the last game keeps the teams)
-            const partner = type === 'x01' ? partnersOf(game, me) : [];
+            const partner = partnersOf(game, me);
             const key = JSON.stringify([type, kind, Object.entries(settings).sort(([a], [b]) => a.localeCompare(b)), opponents, partner]);
             const at = new Date(game.updatedAt);
             const group = groups.get(key) ?? { id: idOf(key), type, kind, settings, opponents, count: 0, lastAt: at, last: game };
@@ -127,6 +127,21 @@ export const favouritesOf = async (clubId, playerId, now = new Date()) => {
     const [games, trainings] = await Promise.all([favouriteGamesOf(clubId, playerId, now), favouriteTrainingsOf(clubId, playerId, now)]);
     const gameCount = Math.min(games.length, Math.max(EACH, FAVOURITE_COUNT - trainings.length));
     return [...games.slice(0, gameCount), ...trainings.slice(0, FAVOURITE_COUNT - gameCount)];
+};
+
+/**
+ * The favourite of each game, for Play again on All games: of the favourite
+ * games (the most played first), the first of every game (X01, Cricket, …,
+ * each game of the rules engine by its kind).
+ */
+export const favouritePerGame = (games) => {
+    const seen = new Set();
+    return games.filter(game => {
+        const key = game.type === 'rules' ? `rules:${game.kind}` : game.type;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
 };
 
 /**

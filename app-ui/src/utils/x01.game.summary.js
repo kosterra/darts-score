@@ -1,5 +1,6 @@
 import { t } from './i18n';
 import { legScores, legWinnerOf, partnersOf } from '../rules/x01';
+import { matchDartsOf } from './x01.match.darts';
 
 /**
  * What the statistics page of one finished X01 game shows, worked out from
@@ -107,6 +108,8 @@ export const playerFigures = (game, playerId, legs = legsOf(game)) => {
         ton20: model.scoreRanges?.game?.['120-139'] ?? 0,
         ton: model.scoreRanges?.game?.['100-119'] ?? 0,
         dartsThrown: model.totalThrow?.game?.darts ?? visits.reduce((sum, visit) => sum + dartsIn(visit), 0),
+        // the darts thrown at a finish of one dart that would have won the match (null: a game without its visits)
+        matchDarts: matchDartsOf(game)?.[playerId] ?? null,
         legsWon: model.legsWon?.game ?? wonLegs.length,
         setsWon: model.setsWon ?? 0,
     };

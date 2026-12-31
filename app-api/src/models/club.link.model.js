@@ -1,5 +1,6 @@
 // A connection between two clubs: once accepted, either club can invite the
-// other into a shared tournament (see utils/club.links.js and tournaments).
+// other into a shared tournament or league (see utils/club.links.js), and a club
+// may let the other add its players to casual games (sharesPlayers).
 // An admin of one club asks, an admin of the other accepts. The pair is kept
 // sorted so a connection is stored once, whichever side asked.
 export default (mongoose) => {
@@ -19,6 +20,8 @@ export default (mongoose) => {
       decidedByName: String,
       // when it was accepted
       since:         { type: Date, default: null },
+      // the clubs of the pair whose admins let the other club add their players to games
+      sharesPlayers: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'club' }], default: [] },
     },
     { timestamps: true }
   );

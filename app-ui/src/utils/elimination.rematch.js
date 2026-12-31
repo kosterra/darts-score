@@ -1,5 +1,7 @@
 import EliminationModels from '../models/elimination.models';
 import { shufflePlayers } from './game.utils';
+import { shuffleTeams } from './doubles';
+import { teamsOf } from '../rules/x01';
 
 /**
  * A new Elimination game with the settings and players of "game": in the
@@ -7,7 +9,8 @@ import { shufflePlayers } from './game.utils';
  */
 export const eliminationRematch = (game, { switchPlayers = false, shuffle = false } = {}) => {
     const players = switchPlayers ? [...game.players].reverse()
-        : shuffle ? shufflePlayers(game.players)
+        // shuffled in doubles: the teams stay together
+        : shuffle ? (teamsOf(game) ? shuffleTeams(game) : shufflePlayers(game.players))
         : [...game.players];
     return {
         ...EliminationModels.EliminationModel,
@@ -15,6 +18,8 @@ export const eliminationRematch = (game, { switchPlayers = false, shuffle = fals
         gameInMode: game.gameInMode,
         gameOutMode: game.gameOutMode,
         flyingDarts: game.flyingDarts ?? 'players',
+        // doubles stay doubles: the teams follow the new order (a1, b1, a2, b2)
+        ...(game.doubles && players.length === 4 ? { doubles: true } : {}),
         numberOfPlayers: players.length,
         isSoloGame: players.length === 1,
         players,

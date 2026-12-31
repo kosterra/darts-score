@@ -224,7 +224,7 @@ const EveningPage = ({ shared = false }) => {
                     </div>}
 
                 {evening.games.length > 0 &&
-                    <Panel header={t('All games')}>
+                    <Panel header={t('Games of the evening')}>
                         <ol className="timeline list-unstyled m-0">
                             {evening.games.map(gameEntry)}
                         </ol>

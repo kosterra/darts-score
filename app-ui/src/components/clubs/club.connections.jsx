@@ -16,9 +16,11 @@ import { formatDate } from '../../utils/dates';
 
 /**
  * A club's connections to other clubs, for its admins: the clubs it plays
- * shared tournaments with, the requests waiting to be decided, and a search to
- * ask another club. A connection grants no access to the other club's players
- * or statistics; it only lets the two invite each other into tournaments.
+ * shared tournaments and leagues with, the requests waiting to be decided, and
+ * a search to ask another club. A connection lets the two invite each other
+ * into tournaments and leagues; each club may also let the other add its
+ * players to casual games. Otherwise it grants no access to the other club's
+ * players or statistics.
  */
 const ClubConnections = ({ club, onSaved, onError, onClubChanged }) => {
     // whether other clubs find this one: shown at once and saved at once, as every setting (only on Edit club)
@@ -87,6 +89,18 @@ const ClubConnections = ({ club, onSaved, onError, onClubChanged }) => {
         }
     };
 
+    // the connected club may add this club's players to its games, or no longer
+    const share = async (link, value) => {
+        setLinks(current => current.map(entry => (entry.id === link.id ? { ...entry, sharesOurs: value } : entry)));
+        try {
+            await ClubService.shareConnection(club.id, link.id, value);
+            onSaved(value ? t('{{name}} can now add your players to their games.', { name: link.clubName }) : t('{{name}} can no longer add your players to their games.', { name: link.clubName }));
+        } catch (error) {
+            onError(t('Share your players'), error);
+            await load();
+        }
+    };
+
     const remove = async (link) => {
         try {
             await ClubService.removeConnection(club.id, link.id);
@@ -102,7 +116,7 @@ const ClubConnections = ({ club, onSaved, onError, onClubChanged }) => {
     const outgoing = (links ?? []).filter(link => link.outgoing);
     const connectedIds = new Set((links ?? []).map(link => link.club));
 
-    const clubRow = (link, actions) => (
+    const clubRow = (link, actions, more = null) => (
         <li key={link.id} className="my-club">
             <div className="my-club-head">
                 <ClubLogo club={{ name: link.clubName, logo: link.logo }} size="md" />
@@ -116,6 +130,7 @@ const ClubConnections = ({ club, onSaved, onError, onClubChanged }) => {
                 </div>
                 <div className="my-club-actions">{actions}</div>
             </div>
+            {more}
         </li>
     );
 
@@ -123,7 +138,7 @@ const ClubConnections = ({ club, onSaved, onError, onClubChanged }) => {
         <div id="connections">
             <Panel header={t('Connected clubs')} className="h-100" icons={onClubChanged && <SaveStatus {...findableSave} className="me-2" />}>
                 <p className="text-subtle fs-7 mt-0 mb-3">
-                    {t('Connect with another club to play shared tournaments together. Each club keeps its own players and statistics; a connection only lets you invite each other into a tournament.')}
+                    {t('Connect with another club to play tournaments and leagues together, and casual games with the players a club shares. Each club keeps its own players and statistics.')}
                 </p>
 
                 {onClubChanged &&
@@ -151,7 +166,19 @@ const ClubConnections = ({ club, onSaved, onError, onClubChanged }) => {
                     <p className="setting-title">{t('Your connections')}</p>
                     <ul className="my-clubs list-unstyled m-0 mb-3">
                         {accepted.map(link => clubRow(link,
-                            <DeletePopup data={link} header={t('End connection')} message={t('the connection with {{name}}', { name: link.clubName })} handleDelete={() => remove(link)} label={t('Disconnect')} size="small" />
+                            <DeletePopup data={link} header={t('End connection')} message={t('the connection with {{name}}', { name: link.clubName })} handleDelete={() => remove(link)} label={t('Disconnect')} size="small" />,
+                            <div className="d-flex flex-column gap-2 mt-2">
+                                <SettingSwitch
+                                    id={`share-${link.id}`}
+                                    title={t('They may add our players to their games')}
+                                    hint={t('Members of {{name}} can then pick your players for casual games; each game counts for your players in your club as well.', { name: link.clubName })}
+                                    checked={Boolean(link.sharesOurs)}
+                                    onChange={(value) => share(link, value)}
+                                />
+                                <span className="text-faint fs-8">{link.sharesTheirs
+                                    ? t('{{name}} lets your members add its players to your games.', { name: link.clubName })
+                                    : t('{{name}} does not share its players with you yet.', { name: link.clubName })}</span>
+                            </div>,
                         ))}
                         {outgoing.map(link => clubRow(link,
                             <Button label={t('Take back')} size="small" severity="secondary" text onClick={() => remove(link)} />

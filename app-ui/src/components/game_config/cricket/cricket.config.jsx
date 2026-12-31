@@ -5,6 +5,7 @@ import { Panel } from 'primereact/panel';
 import { SelectButton } from 'primereact/selectbutton';
 
 import PlayerPicker from '../config_components/player.picker';
+import DoublesConfig from '../config_components/doubles.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import FlyingDartsConfig from '../config_components/flying.darts.config';
 import GameSetupMemory from '../config_components/game.setup.memory';
@@ -39,7 +40,12 @@ const CricketConfig = () => {
     const change = (key, value) => setSettings(current => club.withLocks({ ...current, [key]: value }));
     const [flyingDarts, setFlyingDarts] = useState(remembered?.settings?.flyingDarts ?? 'players');
     const [friendlyChosen, setFriendlyChosen] = useState(Boolean(remembered?.friendly) && club.friendlyChoice);
-    const clubFormat = club.formats.find(format => isFormat(settings, format, players.length)) ?? null;
+    // doubles with four players: the teams follow the throwing order (see utils/doubles.js)
+    const [doubles, setDoubles] = useState(Boolean(remembered?.doubles));
+    const isDoubles = doubles && players.length === 4;
+    // who play against each other: the two teams in doubles, otherwise the players
+    const sides = isDoubles ? 2 : players.length;
+    const clubFormat = club.formats.find(format => isFormat(settings, format, sides)) ?? null;
     const friendly = club.friendlyChoice ? friendlyChosen : Boolean(clubFormat?.friendly);
     const applyFormat = (formatSettings, format) => {
         setSettings(current => club.withLocks({ ...current, ...formatSettings }));
@@ -48,7 +54,7 @@ const CricketConfig = () => {
     const [starting, setStarting] = useState(false);
     // the variant and the house rules that differ from the usual ones
     const variantLabel = CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant;
-    const settingsPart = useSetupSettings({ game: 'cricket', club, settings, remembered, playerCount: players.length, summary: [variantLabel, ...houseRuleLines('cricket', settings), friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
+    const settingsPart = useSetupSettings({ game: 'cricket', club, settings, remembered, playerCount: sides, summary: [variantLabel, isDoubles ? t('Doubles') : null, ...houseRuleLines('cricket', settings), friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
     const formats = settingsPart.formats;
     // a setting changed in the open settings keeps them open
     const changeSetting = (key, value) => {
@@ -59,7 +65,8 @@ const CricketConfig = () => {
     const toast = useRef(null);
     const navigate = useNavigate();
 
-    const missing = missingPlayers(players);
+    // doubles chosen before the players: four are needed
+    const missing = (doubles && players.length !== 4 ? t('Doubles need four players') : null) || missingPlayers(players);
 
     const startFresh = () => {
         clearSetup('cricket');
@@ -67,13 +74,14 @@ const CricketConfig = () => {
         setSettings(club.start());
         setFlyingDarts('players');
         setFriendlyChosen(false);
+        setDoubles(false);
         setPlayers([]);
     };
 
     const handleSubmit = async () => {
         if (missing) return;
         setStarting(true);
-        saveSetup('cricket', { settings: { ...settings, flyingDarts }, players, friendly });
+        saveSetup('cricket', { settings: { ...settings, flyingDarts }, players, friendly, doubles: isDoubles });
         const game = CricketModels.CricketGameModel;
         const playerIds = players.map(player => player.id);
         try {
@@ -82,6 +90,8 @@ const CricketConfig = () => {
                 ...club.withLocks(settings),
                 flyingDarts,
                 ...(friendly ? { friendly: true } : {}),
+                // in doubles the teams follow the throwing order: a1, b1, a2, b2
+                ...(isDoubles ? { doubles: true } : {}),
                 ...(clubFormat ? { format: clubFormat.id } : {}),
                 isSoloGame: false,
                 numberOfPlayers: playerIds.length,
@@ -106,11 +116,13 @@ const CricketConfig = () => {
                 <div className="container">
                     {remembered && <GameSetupMemory onReset={startFresh} />}
                     <p className="game-setup-section-title">{t('Players')}</p>
-                    <PlayerPicker selected={players} onChange={setPlayers} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
+                    <PlayerPicker selected={players} onChange={setPlayers} minPlayers={doubles ? 4 : undefined} initialIds={linkedPlayers ?? remembered?.playerIds} key={linkedPlayers ? `linked-${linkedPlayers.join()}` : remembered ? 'remembered' : 'fresh'} />
+
+                    <DoublesConfig players={players} doubles={doubles} onChange={setDoubles} onOrder={setPlayers} hint={t('Partners share their marks and score; each keeps their own darts and figures. The teams follow the throwing order: the first and third against the second and fourth.')} />
 
                     {/* without quick formats the settings are the section of the game */}
                     {formats.length > 0 && <p className="game-setup-section-title mt-4">{t('Game')}</p>}
-                    {formats.length > 0 && <QuickFormats game="cricket" formats={formats} settings={settings} playerCount={players.length} onApply={applyFormat} />}
+                    {formats.length > 0 && <QuickFormats game="cricket" formats={formats} settings={settings} playerCount={sides} onApply={applyFormat} />}
                     <SetupSettings line={settingsPart.line} open={settingsPart.open} onToggle={settingsPart.toggle}>
                     <div>
                         <SettingTitle locked={club.locked('variant')}>{t('Variant')}</SettingTitle>
@@ -132,7 +144,7 @@ const CricketConfig = () => {
                     <FlyingDartsConfig value={flyingDarts} onChange={(value) => { settingsPart.keepOpen(); setFlyingDarts(value); }} />
                     <FriendlyGame club={club} value={friendly} onChange={(value) => { settingsPart.keepOpen(); setFriendlyChosen(value); }} />
                     </SetupSettings>
-                    <GameSetupStart summary={[t('Cricket{{value}} · {{playersSummary}}', { value: variant === DEFAULT_VARIANT ? '' : ` ${CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant}`, playersSummary: playersSummary(players) }), friendly ? t('Friendly') : null].filter(Boolean).join(' · ')} missing={missing} loading={starting} onStart={handleSubmit} />
+                    <GameSetupStart summary={[t('Cricket{{value}} · {{playersSummary}}', { value: variant === DEFAULT_VARIANT ? '' : ` ${CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant}`, playersSummary: playersSummary(players) }), isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null].filter(Boolean).join(' · ')} missing={missing} loading={starting} onStart={handleSubmit} />
                 </div>}
             </Panel>
             <Toast ref={toast} position="bottom-right" />

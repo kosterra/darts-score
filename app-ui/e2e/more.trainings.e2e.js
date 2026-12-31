@@ -25,19 +25,54 @@ const tap = (page, name) => page.locator('.rules-hitmiss').getByRole('button', {
 
 test('all trainings by what they train, each with your last and best, how often and when', async ({ page }) => {
     await page.goto('/training/more');
-    await expect(page.getByText('All trainings', { exact: true })).toBeVisible();
+    await expect(page.locator('.p-panel-header').getByText('All trainings', { exact: true })).toBeVisible();
     await expect(page.locator('section > h2.stats-section-title')).toHaveText(['Doubles', 'Checkout', 'Scoring', 'Accuracy', 'Match practice']);
     const card = (title) => page.locator('.rules-card').filter({ hasText: title });
+    const tile = (title, key) => card(title).locator(`.rules-card-figure.is-${key} dd`);
     // the last differs from the best: both; the same: the best alone; never: Not trained yet
-    await expect(card('121 Checkout')).toContainText('last 4 · best 7');
-    await expect(card('121 Checkout')).toContainText('trained 9 times · 2 days ago');
-    await expect(card('Bob\'s 27')).toContainText(/best 1,?437 points/);
-    await expect(card('Catch 40')).toContainText('Not trained yet');
-    await expect(card('X01 against the bot')).toContainText('best 58.2 avg');
-    await expect(card('X01 against the bot')).toContainText('trained 5 times · yesterday');
+    await expect(tile('121 Checkout', 'last')).toHaveText('4');
+    await expect(tile('121 Checkout', 'best')).toHaveText('7');
+    await expect(card('121 Checkout').locator('.rules-card-foot')).toHaveText('trained 9 times · 2 days ago');
+    await expect(tile('Bob\'s 27', 'last')).toHaveCount(0);
+    await expect(card('Catch 40').locator('.rules-card-foot')).toHaveText('Not trained yet');
+    await expect(tile('X01 against the bot', 'best')).toHaveText('58.2 avg');
+    await expect(card('X01 against the bot').locator('.rules-card-foot')).toHaveText('trained 5 times · yesterday');
+    // the club's best on the same settings, the user's own as their club record; the coach's training marked
+    await expect(tile('121 Checkout', 'club')).toHaveText(/9$/);
+    // the record's holder small in front of it, the name only on hover
+    await expect(card('Bob\'s 27').locator('.rules-card-figure.is-club dt')).toHaveText('Club record');
+    await expect(tile('Bob\'s 27', 'club').locator('.p-avatar')).toHaveCount(1);
+    await expect(tile('121 Checkout', 'club').locator('.p-avatar')).toHaveAttribute('aria-label', 'Ben');
+    // on hover, who holds it
+    if (test.info().project.name === 'desktop') {
+        await tile('121 Checkout', 'club').locator('.p-avatar').hover();
+        await expect(page.locator('.p-tooltip')).toContainText('Ben');
+        await page.screenshot({ path: `test-results/club-best-tooltip.png` });
+        await page.mouse.move(0, 0);
+    }
+    await expect(tile('Catch 40', 'club')).toHaveText(/31 points$/);
+    await expect(tile('X01 against the bot', 'club')).toHaveText(/61\.4 avg$/);
+    await expect(card('121 Checkout').locator('.p-tag')).toHaveText('Coach');
+    await expect(page.locator('.rules-card .p-tag')).toHaveCount(1);
     await page.screenshot({ path: `test-results/all-trainings-${test.info().project.name}.png`, fullPage: true });
     await card('Around the Clock').click();
     await expect(page).toHaveURL(/\/training\/atc$/);
+});
+
+test('Train again starts a training done before at once, set up as last time; the bot too', async ({ page }) => {
+    await page.goto('/training/more');
+    const card = (title) => page.locator('.rules-card').filter({ hasText: title });
+    // only on what was trained: 121 Checkout yes, Catch 40 not
+    await expect(card('121 Checkout').getByRole('button', { name: /Train again/ })).toBeVisible();
+    await expect(card('Catch 40').getByRole('button', { name: /Train again/ })).toHaveCount(0);
+    await card('121 Checkout').getByRole('button', { name: /Train again/ }).click();
+    await expect(page).toHaveURL(/\/training\/checkout121$/);
+    await expect(page.locator('.rules-training-live')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start training' })).toHaveCount(0);
+    // the bot: worked out as on its setup, then the game opens
+    await page.goto('/training/more');
+    await card('X01 against the bot').getByRole('button', { name: /Train again/ }).click();
+    await expect(page).toHaveURL(/\/training\/x01\/[\w-]+$/);
 });
 
 test('Treble practice: Treble, Single, Double and Miss count at once, the trebles on the tiles', async ({ page }) => {
@@ -154,6 +189,8 @@ test('Bull practice to its last dart: the hit rate as the result, on the scorebo
     for (let dart = 0; dart < 30; dart++) await tap(page, dart % 2 ? 'Miss' : (dart % 4 ? 'Single' : 'Bullseye'));
     // saved once confirmed: the buttons of the darts make way for it
     await expect(page.locator('.rules-hitmiss')).toHaveCount(0);
+    // over: on a phone the tab bar is back on the result
+    if (test.info().project.name === 'phone') await expect(page.locator('.tab-bar')).toBeVisible();
     const save = page.getByRole('button', { name: 'Save the result' });
     await expect(save).toBeInViewport();
     await save.click();

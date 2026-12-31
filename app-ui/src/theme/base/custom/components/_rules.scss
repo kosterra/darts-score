@@ -29,10 +29,44 @@
     text-decoration: none;
     border: 1px solid transparent;
     transition: background 0.15s, transform 0.15s;
+    position: relative;
+
+    // the title is the link, stretched over the whole card; Train again sits on top of it
+    .rules-card-link {
+        color: inherit;
+        text-decoration: none;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+        }
+
+        &:focus-visible { outline: none; }
+    }
+
+    .rules-card-bottom {
+        margin-top: auto;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        // on a narrow card the button goes under the lines instead of squeezing them
+        flex-wrap: wrap;
+        gap: $space-2 $space-3;
+
+        > .rules-card-foot { flex: 1 1 13rem; }
+
+        > .p-button {
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0;
+        }
+    }
 
     // as the other cards: a lighter background, no coloured border
     &:hover,
-    &:focus-visible {
+    &:has(.rules-card-link:focus-visible) {
         background: $surfaceHighColor;
         color: $textDefaultColor;
         outline: none;
@@ -77,6 +111,75 @@
     .rules-card-result {
         color: $textSubtleColor;
         font-weight: $weight-semibold;
+    }
+
+    // All games: what Play again starts (against whom, the settings), the button's icon in front
+    .rules-card-again {
+        color: $textSubtleColor;
+
+        .pi {
+            margin-right: 0.4rem;
+            font-size: 0.75em;
+        }
+    }
+
+    // All games: how many play it, small beside the title
+    .rules-card-players {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        margin-top: 0.45rem;
+        color: $textFaintColor;
+        font-size: $text-sm;
+        font-weight: $weight-semibold;
+        white-space: nowrap;
+    }
+
+    // All trainings: the figures as tiles, a small label over each value; the club's best in gold
+    .rules-card-figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $space-2 $space-5;
+        margin: auto 0 0;
+
+        + .rules-card-bottom { margin-top: 0; }
+
+        dt {
+            font-size: $text-xs;
+            font-weight: $weight-semibold;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: $textFaintColor;
+        }
+
+        dd {
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+            min-width: 0;
+            margin: 0;
+            font-size: $text-base;
+            font-weight: $weight-semibold;
+            color: $textDefaultColor;
+        }
+
+        .rules-card-figure {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            min-width: 0;
+        }
+
+        .is-club dd { color: $accentGold; }
+
+        // who holds the club's best, small in front of it
+        // above the card's link, so it can be hovered for its tooltip
+        .rules-card-avatar {
+            align-self: center;
+            position: relative;
+            z-index: 1;
+        }
     }
 }
 

@@ -49,6 +49,8 @@ export const clubKpis = ({ finishedByType, allGames, members, now = new Date(), 
         for (const leg of legsInOrder(game)) {
             legs += 1;
             const finish = soloFinish(game, leg);
+            // a shared match: a leg of the other club's player is not the club's
+            if (finish && !(game.players ?? []).map(String).includes(String(finish.playerId))) continue;
             if (finish && startingScoreOf(game, finish.playerId) === 501) {
                 const legDarts = legVisits(game, leg, finish.playerId).reduce((sum, visit) => sum + visit.darts, 0);
                 if (legDarts > 0 && (!bestLeg || legDarts < bestLeg.value)) bestLeg = { value: legDarts, player: finish.playerId };
@@ -143,6 +145,8 @@ export const clubRecords = (x01Games) => {
         }
         for (const leg of legsInOrder(game)) {
             const finish = soloFinish(game, leg);
+            // a shared match: a leg of the other club's player is not the club's
+            if (finish && !(game.players ?? []).map(String).includes(String(finish.playerId))) continue;
             if (!finish || startingScoreOf(game, finish.playerId) !== 501) continue;
             const darts = leg.filter(visit => visit?.playerId === finish.playerId)
                 .reduce((sum, visit) => sum + thrownDarts(visit.darts).length, 0);

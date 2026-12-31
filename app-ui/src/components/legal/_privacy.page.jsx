@@ -109,8 +109,8 @@ const PrivacyPage = () => {
         {
             id: 'rights', icon: 'pi-verified', title: t('Your rights'), body: (
                 <ul className="mb-0">
-                    <li>{t('You see what is stored about you on your profile and your statistics, and correct it there or through your club admin.')}</li>
-                    <li>{t('You delete your account under Profile → Account → Delete account. Your players then stay in their clubs under an anonymous name, so the games and statistics of the others stay whole; your name, picture and date of birth are removed.')}</li>
+                    <li>{t('You see what is stored about you in your settings and on your profile, and correct it there or through your club admin.')}</li>
+                    <li>{t('You delete your account under Settings → Account → Delete account. Your players then stay in their clubs under an anonymous name, so the games and statistics of the others stay whole; your name, picture and date of birth are removed.')}</li>
                     <li>{t('For information about your data, to object or for anything else, write to the operator above. You can also complain to a data protection authority: in Switzerland the FDPIC, in the EU the one of your country.')}</li>
                 </ul>
             ),

@@ -48,6 +48,8 @@ import { normalizeClubRules, normalizeGamePreferences, ruleViolations } from '..
 const quickGames = new Map();
 const evenings = new Map();
 
+// the connection of /__test/connections, null without
+let connection = null;
 const CLUB_NAME = process.env.SHOWCASE_T ? 'Red Lion Darts' : 'Test Club';
 const user = { onboarding: process.env.NEW_USER ? { tourDoneAt: null, firstStepsHiddenAt: null } : { tourDoneAt: '2026-01-01T00:00:00Z', firstStepsHiddenAt: '2026-01-01T00:00:00Z' }, id: 'u1', email: 'test@example.com', firstname: process.env.SHOWCASE_T ? 'Lex' : 'Test', lastname: process.env.SHOWCASE_T ? 'Brunner' : 'User', language: process.env.USER_LANG ?? null, role: process.env.AS_PLAYER || process.env.CLUB_ADMIN ? 'user' : 'globalAdmin' };
 let notificationPrefs = {};
@@ -176,6 +178,10 @@ http.createServer((req, res) => {
         if (path === '/__test/boards') { seedBoards(json, players.filter(p => !p.guest)); return send(res, 200, {}); }
         if (/^\/api\/(calendar|boards\/|screen\/boards-)/.test(path) && boardsMock(req, res, path, json, send, { players: players.filter(p => !p.guest), me: 'p1', isAdmin: club.role === 'admin', club }) !== false) return;
         if (path.startsWith('/api/calendar') && calendarMock(req, res, path, json, send, { players: players.filter(p => !p.guest), me: 'p1', isAdmin: club.role === 'admin', url }) !== false) return;
+        // a connection with Bravo Darts Club that shares its players with this club (or none)
+        if (path === '/__test/connections') { connection = json.connected ? { id: 'k1', club: 'c9', clubName: 'Bravo Darts Club', logo: '', country: 'CH', status: 'accepted', incoming: false, outgoing: false, since: new Date(Date.now() - 30 * 864e5), sharesOurs: false, sharesTheirs: true } : null; return send(res, 200, {}); }
+        if (path === '/api/players/connected') return send(res, 200, connection?.sharesTheirs ? ['Bruno', 'Bea', 'Bix'].map((nickname, index) => ({ id: `b${index + 1}`, nickname, firstname: nickname, lastname: 'Bravo', profileImg: '', otherClub: true, club: { id: 'c9', name: 'Bravo Darts Club' } })) : []);
+        if (connection && req.method === 'PUT' && /^\/api\/clubs\/[^/]+\/connections\/k1\/share$/.test(path)) { connection.sharesOurs = json.share === true; return send(res, 200, connection); }
         if (path === '/__test/leagues') { seedLeagues(players.filter(p => !p.guest), json.scenario); return send(res, 200, {}); }
         if (path.startsWith('/api/leagues') && leagueMock(req, res, path, json, send, { players: players.filter(p => !p.guest), me: 'p1' }) !== false) return;
         if (path === '/__test/tournaments') { seedTournaments(players, json.scenario); return send(res, 200, {}); }
@@ -185,9 +191,21 @@ http.createServer((req, res) => {
         if (path === '/__test/mfa' && req.method === 'POST') { mfa.enabled = Boolean(json.enabled); mfa.loggedIn = true; return send(res, 200, {}); }
         if (path === '/__test/passkeys' && req.method === 'POST') { globalThis.mockPasskeys = (json.passkeys ?? []).map((name, i) => ({ id: `pk${i + 1}`, name, createdAt: ago(30 - i), lastUsedAt: i === 0 ? ago(2) : null })); return send(res, 200, {}); }
         if (path === '/__test/role' && req.method === 'POST') { user.role = json.admin ? 'globalAdmin' : 'user'; club.role = json.admin ? 'admin' : 'player'; user.id = json.user ?? 'u1'; return send(res, 200, {}); }
+        // the club's best of every training: one held by the user (p1), the others by Ben and Clara
+        if (path === '/api/stats/training-records') return send(res, 200, {
+            rules: { bobs27: { score: 1437, player: { id: 'p1', nickname: players[0].nickname } }, checkout121: { score: 9, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname }, createdAt: new Date(Date.now() - 12 * 864e5).toISOString() }, catch40: { score: 31, player: { id: 'p3', nickname: players[2].nickname } } },
+            atc: { mode: 'Double', scoring: 'Time', value: 9120, player: { id: 'p2', nickname: players[1].nickname } },
+            bot: { average: 61.4, player: { id: 'p3', nickname: players[2].nickname } },
+        });
+        // who leads each game of the club: X01 Ben, Cricket the user (p1), Killer Cleo; nobody has won the others
+        if (path === '/api/stats/game-leaders') return send(res, 200, { leaders: {
+            x01: { wins: 18, games: 30, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname, profileImg: '' } },
+            cricket: { wins: 7, games: 10, player: { id: 'p1', nickname: players[0].nickname, firstname: players[0].firstname, lastname: players[0].lastname, profileImg: '' } },
+            killer: { wins: 4, games: 6, player: { id: 'p3', nickname: players[2].nickname, firstname: players[2].firstname, lastname: players[2].lastname, profileImg: '' } },
+        } });
         if (path === '/api/stats/favourites') return send(res, 200, [
-            { id: 'fav1aaaaaaaa', type: 'x01', kind: null, settings: { startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'Best of', numberOfLegs: 5, legStarter: 'rotate', roundLimit: 0, bull: 'split' }, players: ['p1', 'p2'], opponents: ['p2'], count: 14, lastAt: new Date(Date.now() - 2 * 864e5) },
-            { id: 'fav2bbbbbbbb', type: 'cricket', kind: null, settings: { variant: 'Standard', roundLimit: 0 }, players: ['p3', 'p1', 'p4'], opponents: ['p3', 'p4'], count: 6, lastAt: new Date(Date.now() - 5 * 864e5) },
+            { id: 'fav1aaaaaaaa', type: 'x01', kind: null, settings: { startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'Best of', numberOfLegs: 5, legStarter: 'rotate', roundLimit: 0, bull: 'split' }, players: ['p1', 'p2'], opponents: ['p2'], opponentNames: [players[1].nickname], count: 14, lastAt: new Date(Date.now() - 2 * 864e5) },
+            { id: 'fav2bbbbbbbb', type: 'cricket', kind: null, settings: { variant: 'Standard', roundLimit: 0 }, players: ['p3', 'p1', 'p4'], opponents: ['p3', 'p4'], opponentNames: [players[2].nickname, players[3].nickname], count: 6, lastAt: new Date(Date.now() - 5 * 864e5) },
             { id: 'fav4dddddddd', type: 'training', kind: 'checkout121', settings: { attempts: 20 }, players: ['p1'], opponents: [], count: 9, lastAt: new Date(Date.now() - 1 * 864e5) },
             { id: 'fav5eeeeeeee', type: 'training', kind: 'atc', settings: { mode: 'Double', scoring: 'Time' }, players: ['p1'], opponents: [], count: 4, lastAt: new Date(Date.now() - 3 * 864e5) },
         ]);
@@ -247,7 +265,7 @@ http.createServer((req, res) => {
         if (path === '/api/auth/login/passkey/options') return send(res, 200, { challenge: challenge(), rpId: 'localhost', userVerification: 'required', timeout: 60000 });
         if (path === '/api/auth/login/passkey') {
             const known = globalThis.mockPasskeys.find(passkey => passkey.id === json.response?.id);
-            if (!known) return send(res, 401, { message: 'This passkey does not open an account here. Log in with your password, and add the passkey under Profile → Account.' });
+            if (!known) return send(res, 401, { message: 'This passkey does not open an account here. Log in with your password, and add the passkey under Settings → Account.' });
             known.lastUsedAt = new Date().toISOString();
             globalThis.mockLoggedOut = false;
             return send(res, 200, { ...user, mfa: { enabled: false, required: false } });
@@ -311,7 +329,7 @@ http.createServer((req, res) => {
             : send(res, 200, { sentTo: json.to, response: '250 2.0.0 Ok: queued as 4ZxY1q2Rk3', messageId: '<abc@example.com>', rejected: [], ms: 638 });
         if (path === '/api/admin/mail-templates') return send(res, 200, { language: url.searchParams.get('language') ?? 'en', languages: ['en', 'de', 'fr', 'it', 'es'], templates: [], limits: { subject: 150, body: 4000, button: 40 } });
         if (path === '/api/admin/mfa') {
-            if (req.method === 'PUT') { if ((json.policy === 'admins' || json.policy === 'everyone') && !mfa.enabled) return send(res, 409, { message: 'Turn on two-step login for your own account first (Profile → Account).' }); mfa.policy = json.policy; mfa.graceDays = json.graceDays; }
+            if (req.method === 'PUT') { if ((json.policy === 'admins' || json.policy === 'everyone') && !mfa.enabled) return send(res, 409, { message: 'Turn on two-step login for your own account first (Settings → Account).' }); mfa.policy = json.policy; mfa.graceDays = json.graceDays; }
             return send(res, 200, { policy: mfa.policy, graceDays: mfa.graceDays, requiredSince: mfa.policy === 'admins' || mfa.policy === 'everyone' ? ago(1) : null, policies: ['off', 'optional', 'admins', 'everyone'], graceLimits: { min: 0, max: 60, default: 14 }, ownEnabled: mfa.enabled });
         }
         if (globalThis.mockLoggedOut && path.startsWith('/api/auth/') && path !== '/api/auth/config') return send(res, 401, { message: 'Please log in.' });
@@ -830,6 +848,9 @@ http.createServer((req, res) => {
                     { id: 't3', kind: 'atc', player: 'p3', playedAt: ago(1.2), mode: 'Double', timeMs: 10511, place: 3 },
                     { id: 't5', kind: 'atc', player: 'p2', playedAt: ago(1.3), mode: 'All', darts: 40, dartsPerTarget: [1, 2, 1, 3, 1, 2, 1, 1, 4, 2, 1, 2, 3, 1, 1, 2, 1, 2, 1, 3, 5] },
                     { id: 't4', kind: 'checkout121', player: 'p1', playedAt: ago(2), score: 7, settings: {}, darts: [] },
+                    // a run of Bob's 27 out at a double, and enough trainings for Show all
+                    { id: 't6', kind: 'bobs27', player: 'p3', playedAt: ago(2.1), score: 0, settings: {}, darts: [], result: { score: 0, reached: 7, hits: 2, peak: 61, failed: true }, place: 2 },
+                    ...[7, 8, 9, 10].map(n => ({ id: `t${n}`, kind: 'atc', player: `p${n - 5}`, playedAt: ago(n / 2), mode: 'All', timeMs: 60000 + n * 1000 })),
                 ],
                 recentGames: [
                     { id: 'r1', type: 'x01', playedAt: ago(0.02), running: true, format: '501 · Best of 3 sets · Best of 3 legs', inSets: true, players: [{ player: 'p1', sets: 1, legs: 2 }, { player: 'p2', sets: 0, legs: 1 }] },
@@ -903,9 +924,10 @@ http.createServer((req, res) => {
                 }
                 const set = favouriteDoubles[0];
                 const learnedDouble = id === 'p1' ? 'D20' : null;
-                const doubleOrder = set ? [...favouriteDoubles, ...(learnedDouble && !favouriteDoubles.includes(learnedDouble) ? [learnedDouble] : [])] : learnedDouble ? ['D20', 'D16'] : [];
+                // what the player set decides alone, as in the API
+                const doubleOrder = set ? favouriteDoubles : learnedDouble ? ['D20', 'D16'] : [];
                 return [id, {
-                    doubles: learnedDouble ? [{ double: 'D20', hit: 12, total: 30, rate: 40 }, { double: 'D16', hit: 5, total: 20, rate: 25 }] : [],
+                    doubles: learnedDouble ? [{ double: 'D20', hit: 12, total: 30, rate: 40, few: false }, { double: 'D16', hit: 5, total: 20, rate: 25, few: false }] : [],
                     doubleDarts: learnedDouble ? 50 : 0, doubleOrder, favouriteDouble: doubleOrder[0] ?? null, favouriteDoubles,
                     doubleSource: set ? 'set' : learnedDouble ? 'history' : null,
                     mainTreble: player?.preferences?.mainTreble && player.preferences.mainTreble !== 'auto' ? player.preferences.mainTreble : null,
@@ -1147,8 +1169,9 @@ http.createServer((req, res) => {
             ] });
         }
         if (path.startsWith('/api/stats/badges/game/')) return send(res, 200, { finished: true, players: [], club: process.env.CLUB_BADGES ? [{ ...publicClubBadge(CLUB_BADGES.find(b => b.id === 'clubGames-100')), earnedAt: new Date(), nickname: 'Anna' }] : [] });
-        // the clubs a club is connected with, to play shared tournaments: none here
-        if (req.method === 'GET' && /^\/api\/clubs\/[^/]+\/connections(\/connectable)?$/.test(path)) return send(res, 200, []);
+        // the clubs a club is connected with: none, or the one of /__test/connections
+        if (req.method === 'GET' && /^\/api\/clubs\/[^/]+\/connections$/.test(path)) return send(res, 200, connection ? [connection] : []);
+        if (req.method === 'GET' && /^\/api\/clubs\/[^/]+\/connections\/connectable$/.test(path)) return send(res, 200, []);
         console.log('unhandled', req.method, path);
         send(res, 200, req.method === 'GET' ? [] : {});
     });

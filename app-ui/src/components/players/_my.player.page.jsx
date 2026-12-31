@@ -276,7 +276,7 @@ export const MyPlayers = ({ part, onError }) => {
         load();
     };
 
-    if (failed) return <p className="text-subtle fs-7 m-0">{t('Your profile could not be loaded. Please reload the page.')}</p>;
+    if (failed) return <p className="text-subtle fs-7 m-0">{t('Your settings could not be loaded. Please reload the page.')}</p>;
     if (!players) return <SettingsSkeleton boxes={part === 'player' ? 3 : 2} />;
     if (players.length === 0) {
         return <p className="text-subtle fs-7 m-0">{t('You do not play in a club yet. A club admin can give your player a login, or add yourself as a player of a club you run under')}{' '}<Link to="/my-clubs">{t('My clubs')}</Link>.</p>;

@@ -106,7 +106,7 @@ const RulesGameSetup = () => {
     return (
         <div className="container-fluid p-4 border-0">
             {/* the way back: to the page it was opened from, else its parent */}
-            <div className="page-narrow"><UpLink to="/play" label={t('More games')} /></div>
+            <div className="page-narrow"><UpLink to="/play" label={t('All games')} /></div>
             <Panel header={definition.title} className="page-narrow" icons={rulesButton}>
                 {rules}
                 {!club.enabled ? <NotPlayedHere title={definition.title} /> :

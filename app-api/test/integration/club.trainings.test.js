@@ -55,7 +55,7 @@ beforeAll(async () => {
         if (res.status !== 200) throw new Error(`login ${email} failed: ${res.status} ${JSON.stringify(res.body)}`);
         return res.headers['set-cookie'];
     };
-    Object.assign(state, { alice: await login('alice@test.local'), carl: await login('carl@test.local'), club: String(club._id), pat: String(pat._id), pia: String(pia._id) });
+    Object.assign(state, { aliceUser: alice._id, alice: await login('alice@test.local'), carl: await login('carl@test.local'), club: String(club._id), pat: String(pat._id), pia: String(pia._id) });
 }, 180000);
 
 afterAll(async () => {
@@ -94,6 +94,51 @@ describe('the club\'s recent trainings', () => {
         expect((await trainingsAs(state.alice)).filter(entry => entry.kind === 'bobs27').every(entry => entry.place == null)).toBe(true);
     });
 
+    it('tells the same points apart by the training\'s own tiebreak, as its scoreboard (Bob\'s 27: further on the board)', async () => {
+        const club = await db.club.create({ name: 'Tiebreak Darts Club', admins: [state.aliceUser] });
+        const bo = await db.player.create({ nickname: 'Bo', firstname: 'Bo', lastname: 'Player', clubs: [club._id], dateOfBirth: new Date('1990-05-15') });
+        const ref = { id: String(bo._id), nickname: 'Bo' };
+        // four runs out with 0 points, at different doubles, and one through with 120
+        for (const [score, reached, hours] of [[0, 3, 1], [0, 7, 2], [0, 5, 3], [0, 2, 4], [120, 21, 5]]) {
+            await db.rulesTraining.create({ club: club._id, kind: 'bobs27', player: ref, score, result: { score, reached, hits: reached, peak: 27, failed: score === 0 }, createdAt: new Date(Date.now() - hours * 3600000) });
+        }
+        const res = await api().get('/api/stats/club').set('Cookie', state.alice).set('X-Club-Id', String(club._id));
+        expect(res.status).toBe(200);
+        expect(res.body.recentTrainings.map(entry => [entry.result.reached, entry.place ?? null])).toEqual([[3, null], [7, 2], [5, 3], [2, null], [21, 1]]);
+    });
+
+    it('gives the club\'s best of every training on the board asked for, without a private player for a member', async () => {
+        const records = async (cookie, query = '') => {
+            const res = await api().get(`/api/stats/training-records${query}`).set('Cookie', cookie).set('X-Club-Id', state.club);
+            expect(res.status).toBe(200);
+            return res.body;
+        };
+        // 121 Checkout on two boards: 9 darts (the default) and 6 darts, only for this test
+        const ref = { id: state.pat, nickname: 'Pat' };
+        const extra = await db.rulesTraining.create([
+            { club: state.club, kind: 'checkout121', player: ref, score: 130, settings: { attempts: 10, darts: 9 } },
+            { club: state.club, kind: 'checkout121', player: ref, score: 125, settings: { attempts: 10, darts: 6 } },
+        ]);
+        try {
+            const member = await records(state.carl, '?atc=All/Time');
+            // Bob's 27: Pia's 400 stays hidden from a member, Pat's 210 is the best
+            expect(member.rules.bobs27).toMatchObject({ score: 210, player: { id: state.pat, nickname: 'Pat', firstname: 'Pat', lastname: 'Player' } });
+            expect(member.rules.singles.score).toBe(50);
+            expect(member.rules.checkout121.score).toBe(130);
+            expect(member.rules.catch40).toBeUndefined();
+            expect(member.atc).toMatchObject({ mode: 'All', scoring: 'Time', value: 9000, player: { nickname: 'Pat' } });
+            expect(member.bot).toMatchObject({ average: 48.3, player: { id: state.pat, nickname: 'Pat' } });
+            // the 6-darts board of 121 Checkout; no Around the Clock without a mode; the admin sees Pia's
+            expect((await records(state.carl, '?boards=checkout121/attempts:10|darts:6')).rules.checkout121.score).toBe(125);
+            expect((await records(state.carl)).atc).toBeNull();
+            expect((await records(state.alice)).rules.bobs27).toMatchObject({ score: 400, player: { nickname: 'Pia' } });
+            // a board key that is none is the default board
+            expect((await records(state.carl, '?boards=checkout121/$where')).rules.checkout121.score).toBe(130);
+        } finally {
+            await db.rulesTraining.deleteMany({ _id: { $in: extra.map(entry => entry._id) } });
+        }
+    });
+
     it('lists one player\'s latest trainings, none of a private player for another member', async () => {
         const of = async (cookie, player) => {
             const res = await api().get(`/api/stats/player/${player}/trainings`).set('Cookie', cookie).set('X-Club-Id', state.club);
@@ -106,5 +151,26 @@ describe('the club\'s recent trainings', () => {
         expect(pat.find(entry => entry.score === 50)).toMatchObject({ place: 1 });
         expect(await of(state.carl, state.pia)).toEqual([]);
         expect((await of(state.alice, state.pia)).map(entry => entry.kind)).toEqual(['bobs27', 'singles']);
+    });
+});
+
+describe('the wins against the bot for the card of a win', () => {
+    it('counts every other win of the player, not only the newest 50, with the strongest bot beaten', async () => {
+        const club = await db.club.create({ name: 'Bot Darts Club', admins: [state.aliceUser] });
+        const player = await db.player.create({ nickname: 'Bo', firstname: 'Bo', lastname: 'Player', clubs: [club._id], dateOfBirth: new Date('1990-05-15') });
+        const id = String(player._id);
+        const training = (average, won, days) => ({ club: club._id, players: [id, 'bot'], bot: { average }, hasWinner: true, createdAt: new Date(Date.now() - days * DAY), playerModels: { [id]: { hasWonGame: won } } });
+        // an old win against a strong bot behind 55 newer ones against weaker bots, a loss against a stronger one
+        const { insertedIds } = await db.x01Training.collection.insertMany([
+            training(80, true, 200), training(95, false, 150),
+            ...Array.from({ length: 55 }, (_, index) => training(40, true, 100 - index)),
+            training(85, true, 0),
+        ]);
+        const ask = (trainingId) => api().get(`/api/training/x01/${trainingId}/bot-wins`).set('Cookie', state.alice).set('X-Club-Id', String(club._id));
+        const latest = await ask(String(insertedIds[57]));
+        expect(latest.status).toBe(200);
+        expect(latest.body).toEqual({ wins: 56, best: 80 });
+        // another club's training is not found
+        expect((await api().get(`/api/training/x01/${insertedIds[57]}/bot-wins`).set('Cookie', state.alice).set('X-Club-Id', state.club)).status).toBe(404);
     });
 });

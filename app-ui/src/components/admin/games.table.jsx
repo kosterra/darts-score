@@ -180,8 +180,13 @@ const GamesTable = ({ scope = 'club', initialType = 'all', initialPlayerId = nul
             const [loadedGames, loadedPlayers] = await Promise.all(acrossClubs
                 ? [AdminService.loadGames(selectedIds, filter), AdminService.loadPlayers(selectedIds)]
                 : [loadClubGames(), PlayerService.searchPlayers('', { includeGuests: true })]);
+            // the opponents from connected clubs in the matches of a shared tournament; set with the
+            // games at once, as the rows only draw again when their game changes
+            const known = new Set(loadedPlayers.map(player => player.id));
+            const others = acrossClubs ? [] : [...new Set(loadedGames.filter(game => game.guestClubs?.length).flatMap(game => game.players).filter(id => !known.has(id)))];
+            const opponents = others.length ? await PlayerService.findPlayersByIds(others).catch(() => []) : [];
             setGames(loadedGames.map(game => ({ ...game, key: `${game.type}-${game.id}` })));
-            setPlayers(loadedPlayers);
+            setPlayers([...loadedPlayers, ...opponents]);
             if (!acrossClubs) await loadRequests();
         } catch (error) {
             setGames([]);
@@ -308,7 +313,9 @@ const GamesTable = ({ scope = 'club', initialType = 'all', initialPlayerId = nul
 
     // the user's own players: they may ask to delete the games they played
     const myPlayerIds = useMemo(() => new Set(players.filter(player => user && player.user === user.id).map(player => player.id)), [players, user]);
-    const mayAsk = (game) => !acrossClubs && !canManage && !game.deletion && game.players.some(id => myPlayerIds.has(id));
+    // a match of a connected club's shared tournament is that club's to delete
+    const hostedHere = (game) => acrossClubs || !game.guestClubs?.length || String(game.club?.id ?? game.club) === activeClub?.id;
+    const mayAsk = (game) => !acrossClubs && !canManage && hostedHere(game) && !game.deletion && game.players.some(id => myPlayerIds.has(id));
 
     const titleOf = (game) => game && GAME_TYPES[game.type].describe(game).title;
     const showError = (detail) => toast.current.show({ severity: 'error', summary: t('Delete a game'), detail, life: 4000 });
@@ -349,7 +356,7 @@ const GamesTable = ({ scope = 'club', initialType = 'all', initialPlayerId = nul
             {mayAsk(game) &&
                 <Button type="button" icon="pi pi-flag" severity="secondary" aria-label={t('Ask to delete this game')} title={t('Ask to delete')} onClick={() => setAsking(game)} />}
             {canManage && <JSONViewer data={game} header={t('Game _RAW Data')} />}
-            {canManage && <DeletePopup data={game} header={t('Delete game')} message={t('this game')} handleDelete={(g) => deleteGames([g])} />}
+            {canManage && hostedHere(game) && <DeletePopup data={game} header={t('Delete game')} message={t('this game')} handleDelete={(g) => deleteGames([g])} />}
         </div>
     );
 
@@ -416,6 +423,7 @@ const GamesTable = ({ scope = 'club', initialType = 'all', initialPlayerId = nul
                         selectionMode={canManage ? 'checkbox' : null}
                         selection={selection}
                         onSelectionChange={(e) => setSelection(e.value)}
+                        isDataSelectable={({ data }) => hostedHere(data)}
                         {...tableState(view, setView, { sortField: 'createdAt' })}
                         emptyMessage={games === null ? <TableLoading /> : t('No games match these filters.')}
                         responsiveLayout="stack" breakpoint="640px"

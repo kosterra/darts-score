@@ -5,6 +5,7 @@ import { CRICKET_NUMBERS } from '../../utils/cricket.game.summary';
 import { variantOf } from '../../utils/cricket.variants';
 import { liveMarks } from '../games/cricket/cricket.live';
 import { liveScores } from '../games/elimination/elimination.live';
+import { teamsOf } from '../../rules/x01';
 import { replayClock } from '../../utils/clock.game';
 import { targetLabel } from '../../utils/atc.darts';
 import { gameOf } from '../../rules/games';
@@ -53,22 +54,33 @@ const orderedPlayers = (game, players) => {
 };
 const winnerOf = (game, ordered) => (game.hasWinner ? ordered.find(player => game.playerModels?.[player.id]?.hasWonGame) : null);
 
+// who play against each other: each player, or in doubles (Cricket, Elimination) the two teams as one
+// ("Anna & Cleo", by its first player, whose marks and score are the team's)
+const orderedSides = (game, players) => {
+    const ordered = orderedPlayers(game, players);
+    const teams = teamsOf(game);
+    if (!teams) return ordered.map(player => ({ ...player, team: [player.id] }));
+    const byId = new Map(ordered.map(player => [player.id, player]));
+    return teams.map(team => ({ id: team[0], nickname: team.map(id => byId.get(id)?.nickname ?? '?').join(' & '), team }));
+};
+const throwing = (game, side) => !game.hasWinner && side.team.includes(game.currentPlayerTurn);
+
 // a mark of Cricket: one, two, or closed
 const MARKS = ['', '/', '✕', '⊗'];
 
 export const BigScreenCricket = ({ game, players, club, title }) => {
-    const ordered = orderedPlayers(game, players);
+    const ordered = orderedSides(game, players);
     const marks = liveMarks(game, []);
     const variant = variantOf(game);
     const winner = winnerOf(game, ordered);
     return (
         <div className="big-screen big-screen-cricket">
-            <BigScreenTop club={club} title={title} detail={`${t('Cricket')} · ${t(variant)}`} />
+            <BigScreenTop club={club} title={title} detail={`${t('Cricket')} · ${t(variant)}${teamsOf(game) ? ` · ${t('Doubles')}` : ''}`} />
             {winner && <Winner name={winner.nickname} />}
             <div className="big-cricket" style={{ '--players': ordered.length }}>
                 <span />
                 {ordered.map((player, index) => (
-                    <div key={player.id} className={`big-cricket-player ${!game.hasWinner && game.currentPlayerTurn === player.id ? 'is-turn' : ''}`} style={{ '--player-colour': PLAYER_COLORS[index] }}>
+                    <div key={player.id} className={`big-cricket-player ${throwing(game, player) ? 'is-turn' : ''}`} style={{ '--player-colour': PLAYER_COLORS[index] }}>
                         <PlayerHead player={player} index={index} />
                         {variant !== 'No-score' && <span className="big-cricket-score">{game.playerModels?.[player.id]?.score ?? 0}</span>}
                     </div>
@@ -88,20 +100,20 @@ export const BigScreenCricket = ({ game, players, club, title }) => {
 };
 
 export const BigScreenElimination = ({ game, players, club, title }) => {
-    const ordered = orderedPlayers(game, players);
+    const ordered = orderedSides(game, players);
     const scores = liveScores(game, 0);
     const winner = winnerOf(game, ordered);
     const ranked = [...ordered].sort((a, b) => (scores[b.id] ?? 0) - (scores[a.id] ?? 0));
     return (
         <div className="big-screen big-screen-race">
-            <BigScreenTop club={club} title={title} detail={`${t('Elimination')} · ${t('to {{target}}', { target: game.targetScore })}`} />
+            <BigScreenTop club={club} title={title} detail={`${t('Elimination')} · ${t('to {{target}}', { target: game.targetScore })}${teamsOf(game) ? ` · ${t('Doubles')}` : ''}`} />
             {winner && <Winner name={winner.nickname} />}
             <ol className="big-race list-unstyled m-0">
                 {ranked.map(player => {
                     const index = ordered.indexOf(player);
                     const score = scores[player.id] ?? 0;
                     return (
-                        <li key={player.id} className={`big-race-row ${!game.hasWinner && game.currentPlayerTurn === player.id ? 'is-turn' : ''}`} style={{ '--player-colour': PLAYER_COLORS[index], '--share': `${Math.min(100, (score / game.targetScore) * 100)}%` }}>
+                        <li key={player.id} className={`big-race-row ${throwing(game, player) ? 'is-turn' : ''}`} style={{ '--player-colour': PLAYER_COLORS[index], '--share': `${Math.min(100, (score / game.targetScore) * 100)}%` }}>
                             <PlayerHead player={player} index={index} />
                             <span className="big-race-bar" aria-hidden="true"><span /></span>
                             <span className="big-race-score">{score}</span>

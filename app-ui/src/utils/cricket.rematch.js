@@ -1,5 +1,7 @@
 import CricketModels from '../models/cricket.models';
 import { shufflePlayers } from './game.utils';
+import { shuffleTeams } from './doubles';
+import { teamsOf } from '../rules/x01';
 import { variantOf } from './cricket.variants';
 
 /**
@@ -8,7 +10,8 @@ import { variantOf } from './cricket.variants';
  */
 export const cricketRematch = (game, { switchPlayers = false, shuffle = false } = {}) => {
     const players = switchPlayers ? [...game.players].reverse()
-        : shuffle ? shufflePlayers(game.players)
+        // shuffled in doubles: the teams stay together
+        : shuffle ? (teamsOf(game) ? shuffleTeams(game) : shufflePlayers(game.players))
         : [...game.players];
     return {
         ...CricketModels.CricketGameModel,
@@ -17,6 +20,8 @@ export const cricketRematch = (game, { switchPlayers = false, shuffle = false } 
         variant: variantOf(game),
         // the dart animation as the game had it, also when it was switched on or off for everyone
         flyingDarts: game.flyingDarts ?? 'players',
+        // doubles stay doubles: the teams follow the new order (a1, b1, a2, b2)
+        ...(game.doubles && players.length === 4 ? { doubles: true } : {}),
         numberOfPlayers: players.length,
         players,
         currentPlayerTurn: players[0],

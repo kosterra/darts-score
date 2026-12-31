@@ -17,8 +17,9 @@ import { useAuth } from '../../utils/auth.context';
 import { t, tn } from '../../utils/i18n';
 import UpLink from '../elements/up.link';
 import { MAX_BOARDS } from '../../rules/boards';
-import { GROUP_ROUND, INVITE_CHANNELS, MAX_PLAYERS_CHOICES, PRESETS, STARTING_SCORES, cleanRules, isDecided, maxLegs, presetById, presetRules, roundSizes, rulesError } from '../../rules/tournaments';
-import { INVITE_WORDS, PRESET_WORDS, roundName, rulesText } from './tournament.words';
+import { DEFAULT_GAME_RULES, GROUP_ROUND, INVITE_CHANNELS, MAX_PLAYERS_CHOICES, PRESETS, STARTING_SCORES, cleanRules, isDecided, maxLegs, presetById, presetRules, roundSizes, rulesError } from '../../rules/tournaments';
+import { EVENT_GAME_WORDS, INVITE_WORDS, PRESET_WORDS, roundName, rulesText } from './tournament.words';
+import { EventGameChoice, EventGameRules } from './event.game';
 import { Lines } from '../elements/skeletons';
 import SetsLegsConfigOptions from '../game_config/config_options/sets.legs.config.options';
 import DateTimeField from '../elements/date.time.field';
@@ -139,13 +140,13 @@ const TournamentEditor = () => {
 
     useEffect(() => {
         if (!id) {
-            setForm({ name: '', description: '', format: 'knockout', maxPlayers: 16, preset: 'clubClassic', closesAt: defaultCloses(), invite: 'mail', invitedClubs: [], boards: null, rounds: roundsFor(16, 'clubClassic') });
+            setForm({ name: '', description: '', game: 'x01', format: 'knockout', maxPlayers: 16, preset: 'clubClassic', closesAt: defaultCloses(), invite: 'mail', invitedClubs: [], boards: null, rounds: roundsFor(16, 'clubClassic') });
             return;
         }
         TournamentService.loadTournament(id).then(loaded => {
             setStored(loaded);
             setForm({
-                name: loaded.name, description: loaded.description ?? '', format: loaded.format ?? 'knockout', maxPlayers: loaded.maxPlayers, preset: loaded.preset ?? null,
+                name: loaded.name, description: loaded.description ?? '', game: loaded.game ?? 'x01', format: loaded.format ?? 'knockout', maxPlayers: loaded.maxPlayers, preset: loaded.preset ?? null,
                 closesAt: new Date(loaded.closesAt),
                 invite: loaded.invite ?? 'mail',
                 invitedClubs: (loaded.invitedClubs ?? []).map(String),
@@ -173,8 +174,18 @@ const TournamentEditor = () => {
     const set = (changes) => setForm(current => ({ ...current, ...changes }));
     const setRound = (size, changes) => set({ rounds: form.rounds.map(round => (round.size === size ? { ...round, ...changes } : round)) });
     const choosePreset = (presetId) => set({ preset: presetId, rounds: form.rounds.map(round => (played.has(round.size) ? round : { ...round, rules: rulesOf(presetId, round.size, form.maxPlayers) })) });
-    const chooseSize = (maxPlayers) => set({ maxPlayers, rounds: roundsFor(maxPlayers, form.preset, form.rounds, form.format) });
-    const chooseFormat = (format) => set({ format, rounds: roundsFor(form.maxPlayers, form.preset, form.rounds, format) });
+    // X01 has rules per round (from the preset); the other games one setting for every match
+    const x01 = form.game === 'x01';
+    const shared = x01 ? null : form.rounds.find(round => !played.has(round.size))?.rules ?? form.rounds[0]?.rules ?? DEFAULT_GAME_RULES[form.game];
+    const withGameRules = (rounds) => (x01 ? rounds : rounds.map(round => (played.has(round.size) ? round : { ...round, rules: { ...shared } })));
+    const chooseSize = (maxPlayers) => set({ maxPlayers, rounds: withGameRules(roundsFor(maxPlayers, form.preset, form.rounds, form.format)) });
+    const chooseFormat = (format) => set({ format, rounds: withGameRules(roundsFor(form.maxPlayers, form.preset, form.rounds, format)) });
+    const chooseGame = (game) => {
+        const preset = game === 'x01' ? form.preset ?? 'clubClassic' : null;
+        set({ game, preset, rounds: form.rounds.map(round => (played.has(round.size) ? round : { ...round, rules: game === 'x01' ? rulesOf(preset, round.size, form.maxPlayers) : { ...DEFAULT_GAME_RULES[game] } })) });
+        setOpenRound(null);
+    };
+    const changeGameRules = (rules) => set({ rounds: form.rounds.map(round => (played.has(round.size) ? round : { ...round, rules })) });
     // one round a week, the first a week after the registration ends
     const weekly = () => {
         const first = new Date(form.closesAt.getTime() + 7 * DAY);
@@ -198,12 +209,12 @@ const TournamentEditor = () => {
     });
     // a new tournament starts with the club's boards
     const boardCount = form.boards ?? activeClub?.boards ?? 0;
-    const problems = form.rounds.map(round => rulesError(round.rules)).filter(Boolean);
+    const problems = form.rounds.map(round => rulesError(round.rules, form.game)).filter(Boolean);
 
     const save = async (open) => {
         setError('');
         setBusy(open ? 'open' : 'save');
-        const setup = { name: form.name, description: form.description, format: form.format, maxPlayers: form.maxPlayers, preset: form.preset, closesAt: form.closesAt, invite: form.invite, invitedClubs: form.invitedClubs ?? [], boards: { count: boardCount }, rounds: form.rounds };
+        const setup = { name: form.name, description: form.description, game: form.game, format: form.format, maxPlayers: form.maxPlayers, preset: form.preset, closesAt: form.closesAt, invite: form.invite, invitedClubs: form.invitedClubs ?? [], boards: { count: boardCount }, rounds: form.rounds };
         try {
             let saved;
             if (!stored) saved = await TournamentService.createTournament({ ...setup, open });
@@ -253,7 +264,18 @@ const TournamentEditor = () => {
                                 <SelectButton value={form.maxPlayers} options={MAX_PLAYERS_CHOICES.map(count => ({ label: String(count), value: count }))} onChange={(event) => event.value && chooseSize(event.value)} className="p-selectbutton-pills pills-inline" disabled={!early} aria-label={t('Players at most')} />
                             </SetupBox>
                         </div>
-                        <div className="col-12 col-md-6">
+                        <div className="col-12">
+                            <SetupBox title={t('Game')} hint={EVENT_GAME_WORDS[form.game].hint}>
+                                <EventGameChoice value={form.game} onChange={chooseGame} disabled={!early} />
+                            </SetupBox>
+                        </div>
+                        {!x01 &&
+                            <div className="col-12 col-md-6">
+                                <SetupBox title={t('Every match')}>
+                                    <EventGameRules game={form.game} rules={shared} onChange={changeGameRules} disabled={!early} />
+                                </SetupBox>
+                            </div>}
+                        {x01 && <div className="col-12 col-md-6">
                             <SetupBox title={t('Format')} hint={<>{form.preset ? PRESET_WORDS[form.preset]?.hint : t('The rules of every round as you set them below.')}{presetById(form.preset)?.pdc ? ` ${t('The PDC formats are long for a club evening.')}` : ''}</>}>
                                 <Dropdown
                                     value={form.preset}
@@ -269,7 +291,7 @@ const TournamentEditor = () => {
                                     )}
                                 />
                             </SetupBox>
-                        </div>
+                        </div>}
                         <div className="col-12 col-md-6">
                             <SetupBox title={t('Registration until')} hint={t('Until then the members enter or decline; after it the registration closes by itself and the draw can be held.')}>
                                 <DateTimeField value={form.closesAt} onChange={(value) => value && set({ closesAt: value })} disabled={!early} minDate={new Date()} ariaLabel={t('Registration until')} />
@@ -328,13 +350,13 @@ const TournamentEditor = () => {
                                                 <DateTimeField value={round.date} onChange={(value) => setRound(round.size, { date: value })} placeholder={t('Day')} disabled={fixed} className="tournament-round-date" minDate={form.closesAt ? new Date(form.closesAt.getFullYear(), form.closesAt.getMonth(), form.closesAt.getDate()) : undefined} />
                                                 <span className="d-flex flex-wrap align-items-center column-gap-2">
                                                     <span className="d-flex flex-column min-w-0">
-                                                        <span className="text-default fs-7">{rulesText(round.rules)}</span>
-                                                        <span className="text-faint fs-8">{round.skipped ? t('Left out: the field is smaller') : t('up to {{count}} legs a match', { count: maxLegs(round.rules) })}</span>
+                                                        <span className="text-default fs-7">{rulesText(round.rules, form.game)}</span>
+                                                        {(round.skipped || x01) && <span className="text-faint fs-8">{round.skipped ? t('Left out: the field is smaller') : t('up to {{count}} legs a match', { count: maxLegs(round.rules) })}</span>}
                                                     </span>
-                                                    {!fixed && <Button label={openRound === round.size ? t('Done') : t('Change')} size="small" text onClick={() => setOpenRound(openRound === round.size ? null : round.size)} />}
+                                                    {!fixed && x01 && <Button label={openRound === round.size ? t('Done') : t('Change')} size="small" text onClick={() => setOpenRound(openRound === round.size ? null : round.size)} />}
                                                 </span>
                                                 {openRound === round.size && <RoundRules rules={round.rules} onChange={(rules) => changeRules(round.size, rules)} disabled={fixed} />}
-                                                {rulesError(round.rules) && <span className="text-danger fs-8">{t(rulesError(round.rules))}</span>}
+                                                {rulesError(round.rules, form.game) && <span className="text-danger fs-8">{t(rulesError(round.rules, form.game))}</span>}
                                             </div>
                                         </li>
                                     );

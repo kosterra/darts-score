@@ -39,7 +39,7 @@ const LoginPage = () => {
             // the offer in the email field fails quietly: nobody asked for it yet
             if (autofill) return;
             // closed, or no passkey for this website on the device: the browser does not tell them apart
-            if (isCancelled(err)) setPasskeyHint(t('No passkey was used. Log in with your password; you can add a passkey under Profile → Account.'));
+            if (isCancelled(err)) setPasskeyHint(t('No passkey was used. Log in with your password; you can add a passkey under Settings → Account.'));
             else setError(err.message);
         }
         if (!autofill) setPasskeyBusy(false);

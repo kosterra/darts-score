@@ -3,7 +3,7 @@ import logger from '../models/logger.model.js';
 import db from '../models/db.model.js';
 import { preferenceOf } from '../rules/notifications.js';
 import {
-    FORMATS, GROUP_ROUND, INVITE_CHANNELS, MIN_PLAYERS, MAX_PLAYERS_CHOICES, SEEDINGS, advance, bracketMatches, cleanRules, drawBracket,
+    EVENT_GAMES, FORMATS, GROUP_ROUND, gameOfEvent, INVITE_CHANNELS, MIN_PLAYERS, MAX_PLAYERS_CHOICES, SEEDINGS, advance, bracketMatches, cleanRules, drawBracket,
     drawGroups, groupMatches, groupSetupError, groupsDone, isDecided, knockoutDraw, knockoutOfGroups, presetById, retract, roundSizes, rulesError,
     suggestGroups,
 } from '../rules/tournaments.js';
@@ -19,6 +19,7 @@ import { untilSaved } from './retry.js';
 import { shirtOf } from './shirts.js';
 import { withMatchGames } from './match.games.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
+import { guestClubsOf } from './club.games.js';
 
 /**
  * The tournaments of a club (knockout, see rules/tournaments.js): the
@@ -39,8 +40,12 @@ export const REMINDER_HOURS = 24;
 // the name of a round by how many players are left in it, in English (translated on screen and in mails)
 export const roundName = (size) => ({ 0: 'Group stage', 2: 'Final', 4: 'Semi-finals', 8: 'Quarter-finals' })[size] ?? `Last ${size}`;
 
-// the rules of a round in words of a language: "Best of 5 legs", "First to 3 sets (Best of 5 legs)"
-export const rulesText = (rules, language = 'en') => {
+// the rules of a round in words of a language: "Best of 5 legs", "First to 3 sets (Best of 5 legs)";
+// in the other games the game and its settings ("Cricket, Cut-throat", "Elimination 301, Double Out")
+export const rulesText = (rules, language = 'en', game = 'x01') => {
+    if (game === 'cricket') return [tr(language, 'Cricket'), rules.variant !== 'Standard' && tr(language, rules.variant)].filter(Boolean).join(', ');
+    if (game === 'clock') return [tr(language, 'Around the Clock'), rules.mode !== 'All' && tr(language, rules.mode)].filter(Boolean).join(', ');
+    if (game === 'elimination') return `${tr(language, 'Elimination')} ${rules.targetScore}, ${[rules.gameInMode !== 'Straight In' && tr(language, rules.gameInMode), tr(language, rules.gameOutMode)].filter(Boolean).join(' / ')}`;
     const legs = tr(language, rules.legMode === 'First to' ? 'First to {{count}} legs' : 'Best of {{count}} legs', { count: rules.numberOfLegs });
     const text = rules.numberOfSets > 1
         ? `${tr(language, rules.setMode === 'First to' ? 'First to {{count}} sets' : 'Best of {{count}} sets', { count: rules.numberOfSets })} (${legs})`
@@ -52,7 +57,7 @@ export const rulesText = (rules, language = 'en') => {
 // the rounds of a tournament as lines of a mail, the first round first
 const scheduleOf = (tournament, language) => tournament.rounds
     .filter(round => !round.skipped)
-    .map(round => `• ${tr(language, roundName(round.size))}: ${round.date ? dateIn(language, round.date) : '–'}, ${rulesText(round.rules, language)}`)
+    .map(round => `• ${tr(language, roundName(round.size))}: ${round.date ? dateIn(language, round.date) : '–'}, ${rulesText(round.rules, language, gameOfEvent(tournament))}`)
     .join('\n');
 
 // ---------------------------------------------------------------------------
@@ -107,6 +112,42 @@ export const participatesInTournament = async (clubId, tournamentId) => {
     return [String(tournament.club), ...(tournament.invitedClubs ?? []).map(String)].includes(String(clubId));
 };
 
+/**
+ * Players of other clubs a club met in its shared tournaments and leagues
+ * (hosted or joined) and in casual games between clubs, among the given ids: with what the event page shows of them
+ * already (names, picture, country, shirt), never more. → [{ id, … }]
+ */
+export const playersMetInSharedTournaments = async (clubId, ids) => {
+    const wanted = [...new Set(ids.map(String))].filter(id => db.mongoose.isValidObjectId(id));
+    if (!wanted.length) return [];
+    const tournaments = await db.tournament.find({
+        'invitedClubs.0': { $exists: true },
+        $or: [{ club: clubId }, { invitedClubs: clubId }],
+        'entries.player': { $in: wanted },
+    }, 'entries.player entries.status').lean();
+    // and in the leagues between clubs it hosted or was invited to, once they run
+    const leagues = await db.league.find({
+        'invitedClubs.0': { $exists: true },
+        $or: [{ club: clubId }, { invitedClubs: clubId }],
+        status: { $ne: 'draft' },
+        players: { $in: wanted },
+    }, 'players').lean();
+    // and in the games between clubs it played or its players took part in (casual games too)
+    const between = { 'guestClubs.0': { $exists: true }, $or: [{ club: clubId }, { guestClubs: clubId }], players: { $in: wanted } };
+    const games = await Promise.all([db.x01, db.cricket, db.elimination, db.clock, db.rulesGame].map(model => model.find(between, 'players').limit(500).lean()));
+    const met = new Set([
+        ...tournaments.flatMap(tournament => tournament.entries.filter(entry => entry.status === 'in').map(entry => String(entry.player))),
+        ...leagues.flatMap(league => league.players.map(String)),
+        ...games.flat().flatMap(game => (game.players ?? []).map(String)),
+    ].filter(id => wanted.includes(id)));
+    if (!met.size) return [];
+    const players = await db.player.find({ _id: { $in: [...met] } }, 'nickname firstname lastname profileImg country shirt bestLevel').lean();
+    return players.map(player => ({
+        id: String(player._id), nickname: player.nickname, firstname: player.firstname, lastname: player.lastname,
+        profileImg: player.profileImg, country: player.country, shirt: shirtOf(player), otherClub: true,
+    }));
+};
+
 // ---------------------------------------------------------------------------
 // Setting up
 // ---------------------------------------------------------------------------
@@ -133,6 +174,9 @@ export const checkSetup = (body, stored = null) => {
     if (Number.isNaN(closesAt.getTime())) return { error: 'Choose until when the members can enter.' };
     const format = early ? body.format ?? stored?.format ?? 'knockout' : stored.format ?? 'knockout';
     if (!FORMATS.includes(format)) return { error: 'Choose knockout, or groups and then knockout.' };
+    // the game of every match: chosen before the registration closes, then it stays
+    const game = early ? body.game ?? stored?.game ?? 'x01' : gameOfEvent(stored);
+    if (!EVENT_GAMES.includes(game)) return { error: 'Choose the game.' };
 
     // groups + knockout: the group stage first, a round of its own
     const sizes = format === 'groups' ? [GROUP_ROUND, ...roundSizes(maxPlayers)] : roundSizes(maxPlayers);
@@ -148,16 +192,16 @@ export const checkSetup = (body, stored = null) => {
             continue;
         }
         if (!given) return { error: 'Every round needs its rules.' };
-        const problem = rulesError(given.rules);
+        const problem = rulesError(given.rules, game);
         if (problem) return { error: problem };
         const date = given.date ? new Date(given.date) : null;
         if (date && Number.isNaN(date.getTime())) return { error: 'A day of a round is not a date.' };
-        rounds.push({ size, date, rules: cleanRules(given.rules), skipped: before?.skipped ?? false });
+        rounds.push({ size, date, rules: cleanRules(given.rules, game), skipped: before?.skipped ?? false });
     }
     const preset = body.preset === undefined ? stored?.preset ?? null : presetById(body.preset)?.id ?? null;
     const invite = body.invite === undefined || !early ? stored?.invite ?? 'mail' : body.invite;
     if (!INVITE_CHANNELS.includes(invite)) return { error: 'Choose how the members are invited.' };
-    return { setup: { name, description, format, maxPlayers, closesAt, rounds, preset, invite } };
+    return { setup: { name, description, format, game, maxPlayers, closesAt, rounds, preset, invite } };
 };
 
 /**
@@ -483,10 +527,32 @@ const fillKnockoutWhenDue = async (tournament) => {
 const roundOf = (tournament, size) => tournament.rounds.find(round => round.size === size);
 const plainMatches = (tournament) => tournament.matches.map(match => (typeof match.toObject === 'function' ? match.toObject() : { ...match })).map(match => ({ ...match, players: [...match.players] }));
 
+// the games a match can be played in, by the game of the tournament or league
+export const MATCH_MODELS = { x01: () => db.x01, cricket: () => db.cricket, elimination: () => db.elimination, clock: () => db.clock };
+export const matchModelOf = (event) => MATCH_MODELS[gameOfEvent(event)]();
+
 /**
- * Starts a match as an X01 game with the rules of its round, the given
- * player throwing first. A match already running answers with its game.
- * → the game
+ * A new game of a match with the rules of the tournament or league, the
+ * players in the order they throw: an X01 game with its legs and sets, or one
+ * game of Cricket, Elimination or Around the Clock. → what to store
+ */
+export const matchGameOf = (event, rules, players) => {
+    const game = gameOfEvent(event);
+    return storedOf(game, {
+        ...cleanRules(rules, game),
+        isSoloGame: false,
+        numberOfPlayers: players.length,
+        players,
+        currentPlayerTurn: players[0],
+        ...(game === 'x01' ? { startingPlayerSet: players[0], startingPlayerLeg: players[0] } : {}),
+        visits: [],
+    });
+};
+
+/**
+ * Starts a match as a game of the tournament (X01 by default) with the rules
+ * of its round, the given player throwing first. A match already running
+ * answers with its game. → the game
  */
 export const startMatch = async (tournament, matchKey, { first = null } = {}) => {
     if (!['drawn', 'running'].includes(tournament.status)) throw Object.assign(new Error('The tournament is not running.'), { status: 409 });
@@ -494,23 +560,16 @@ export const startMatch = async (tournament, matchKey, { first = null } = {}) =>
     const match = matches.find(entry => entry.id === matchKey);
     if (!match) throw Object.assign(new Error('There is no such match.'), { status: 404 });
     if (match.status === 'running' && match.game) {
-        const running = await db.x01.findById(match.game);
+        const running = await matchModelOf(tournament).findById(match.game);
         if (running) return running;
     }
     if (match.status !== 'ready') throw Object.assign(new Error(isDecided(match) ? 'This match is decided.' : 'The players of this match are not known yet.'), { status: 409 });
     const [a, b] = match.players;
     const players = first === b ? [b, a] : [a, b];
     const { rules } = roundOf(tournament, match.size);
-    const stored = storedOf('x01', {
-        ...cleanRules(rules),
-        isSoloGame: false,
-        players,
-        currentPlayerTurn: players[0],
-        startingPlayerSet: players[0],
-        startingPlayerLeg: players[0],
-        visits: [],
-    });
-    const game = await db.x01.create({ ...stored, club: tournament.club, friendly: false, tournament: { id: tournament._id, match: match.id } });
+    const stored = matchGameOf(tournament, rules, players);
+    const guestClubs = guestClubsOf(tournament, players);
+    const game = await matchModelOf(tournament).create({ ...stored, club: tournament.club, ...(guestClubs.length && { guestClubs }), friendly: false, tournament: { id: tournament._id, match: match.id } });
     match.status = 'running';
     match.game = game._id;
     tournament.matches = matches;
@@ -519,8 +578,10 @@ export const startMatch = async (tournament, matchKey, { first = null } = {}) =>
     return game;
 };
 
-// what a decided game shows in the bracket: sets (when played in sets) and legs, in the order of the match's players
-const scoreOf = (view, match, rules) => {
+// what a decided game shows in the bracket: sets (when played in sets) and legs, in the order of the
+// match's players; a game of Cricket, Elimination or Around the Clock only its winner (no score)
+export const scoreOf = (view, match, rules, game = 'x01') => {
+    if (game !== 'x01') return null;
     const models = view?.playerModels ?? {};
     const score = { legs: match.players.map(id => models[id]?.legsWon?.game ?? 0) };
     if (rules.numberOfSets > 1) score.sets = match.players.map(id => models[id]?.setsWon ?? 0);
@@ -599,7 +660,7 @@ export const tournamentGameFinished = async (game, view) => {
             if (isDecided(match)) return fillKnockoutWhenDue(tournament);
             const winner = match.players.find(id => view?.playerModels?.[id]?.hasWonGame);
             if (!winner) return;
-            await decide(tournament, matches, match, winner, { status: 'done', score: scoreOf(view, match, roundOf(tournament, match.size).rules) });
+            await decide(tournament, matches, match, winner, { status: 'done', score: scoreOf(view, match, roundOf(tournament, match.size).rules, gameOfEvent(tournament)) });
         });
     } catch (err) {
         logger.error(err, `Failed to move on the winner of the tournament game ${game._id}`);
@@ -646,7 +707,7 @@ export const setResult = async (tournament, matchKey, winner, { by = null } = {}
     if (match.group == null && isDecided(match) && !retract(byId, match)) throw Object.assign(new Error('The next match has started: this result stays.'), { status: 409 });
     if (match.status === 'running' && match.game) {
         // the game that was started is no longer the one that decides it
-        await db.x01.updateOne({ _id: match.game }, { $unset: { tournament: '' } });
+        await matchModelOf(tournament).updateOne({ _id: match.game }, { $unset: { tournament: '' } });
         match.game = null;
     }
     if (tournament.status === 'drawn') tournament.status = 'running';
@@ -785,7 +846,7 @@ export const holdMatch = (tournament, matchKey, held) => boardAction(tournament,
  */
 export const tournamentView = async (tournament, { playerId = null, games = false } = {}) => {
     const plainJson = typeof tournament.toJSON === 'function' ? tournament.toJSON() : tournament;
-    const json = games ? { ...plainJson, matches: await withMatchGames(plainJson.matches ?? []) } : plainJson;
+    const json = games ? { ...plainJson, matches: await withMatchGames(plainJson.matches ?? [], gameOfEvent(plainJson)) } : plainJson;
     const ids = [...new Set([
         ...(json.entries ?? []).map(entry => String(entry.player)),
         ...(json.matches ?? []).flatMap(match => match.players).filter(Boolean),

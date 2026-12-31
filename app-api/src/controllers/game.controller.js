@@ -9,10 +9,12 @@ import { GAME_SETTINGS, RULES_KINDS, ruleViolations } from '../rules/club.rules.
 import { gameOf } from '../rules/games.js';
 import { withGameState } from '../rules/engine.js';
 import { participatesInTournament, tournamentGameDeleted, tournamentGameFinished } from '../utils/tournaments.js';
-import { leagueGameDeleted, leagueGameFinished } from '../utils/leagues.js';
+import { leagueGameDeleted, leagueGameFinished, participatesInLeague } from '../utils/leagues.js';
+import { checkGamePlayers } from '../utils/club.links.js';
 import { boardGameDeleted, boardGameFinished } from '../utils/boards.js';
 import { STALE_SAVE, saveConflict, unchangedFinish } from '../utils/game.saves.js';
 import { levelFilterOf, levelKindOf, withPlayLevels } from '../utils/play.levels.js';
+import { inClubGames } from '../utils/club.games.js';
 
 /**
  * A game of the rules engine with its results worked out here from its visits,
@@ -30,7 +32,7 @@ const DEFAULT_LIMIT = 100;
 
 // what a game was set up with, and stays with: its settings, the handicap, doubles, whether it is
 // friendly, and the tournament match it decides
-const SET_UP = ['handicap', 'doubles', 'friendly', 'format', 'tournament', 'league'];
+const SET_UP = ['handicap', 'doubles', 'friendly', 'format', 'tournament', 'league', 'guestClubs'];
 const keepSetUp = (game, stored, changes) => {
     const keys = RULES_KINDS.includes(game) ? ['settings', 'kind', ...SET_UP] : [...(GAME_SETTINGS[game] ?? []).map(setting => setting.key), ...SET_UP];
     const plain = typeof stored.toObject === 'function' ? stored.toObject() : stored;
@@ -79,8 +81,8 @@ export const createGameController = (Model, gameName, type = null) => {
 
     /**
      * The game the request may act on: one of the request's own club, or — for a
-     * shared tournament — a match game of a tournament the request's club takes
-     * part in (the game itself is owned by the host club). Returns the document
+     * shared tournament or a league between clubs — a match game of an event the
+     * request's club takes part in (the game itself is owned by the host club). Returns the document
      * or null. Everything else still stays strictly within the request's club.
      */
     const loadForRequest = async (req) => {
@@ -89,22 +91,26 @@ export const createGameController = (Model, gameName, type = null) => {
         if (own) return own;
         const game = await Model.findById(req.params.id);
         if (game?.tournament?.id && await participatesInTournament(req.club._id, game.tournament.id)) return game;
+        if (game?.league?.id && await participatesInLeague(req.club._id, game.league.id)) return game;
+        // a casual game with players of a connected club: their club sees it and may play it on
+        if (!game?.tournament?.id && !game?.league?.id && (game?.guestClubs ?? []).map(String).includes(String(req.club._id))) return game;
         return null;
     };
 
     const create = async (req, res) => {
         logger.debug(`Create ${label} game called`);
         try {
-            if (!(await playersBelongToClub(req.body.players, req.club._id))) {
-                return res.status(422).json({ errors: ['All players must belong to the selected club.'] });
-            }
+            // the club's members, and players of connected clubs that share them with it
+            const { ok, guestClubs: playerClubs } = await checkGamePlayers(req.body.players, req.club._id);
+            if (!ok) return res.status(422).json({ errors: ['All players must belong to the selected club.'] });
             // the club's own rules: its games, its locked settings, its handicap policy
             const problems = ruleViolations(type ?? req.body.kind, req.club.gameRules, req.body);
             if (problems.length) return res.status(422).json({ errors: problems });
-            // a tournament match is only ever started by the tournament (see utils/tournaments.js)
+            // a tournament or league match is only ever started by the tournament or league (see utils/tournaments.js)
             // eslint-disable-next-line no-unused-vars
-            const { tournament, ...sent } = req.body;
-            const doc = new Model(withLevels(withRulesResult({ ...toStore(sent), club: req.club._id })));
+            const { tournament, league, guestClubs, ...sent } = req.body;
+            // with players of other clubs: marked with their clubs, which count it for their own players
+            const doc = new Model(withLevels(withRulesResult({ ...toStore(sent), club: req.club._id, ...(playerClubs.length && { guestClubs: playerClubs }) })));
             const data = await doc.save();
             checkLater(() => noteCreated(req, 'game', { id: data._id, name: label, names: [] }));
             res.status(201).json(answer(data));
@@ -117,7 +123,7 @@ export const createGameController = (Model, gameName, type = null) => {
     const findByFilters = async (req, res) => {
         logger.debug(`${label} findByFilters called`);
         try {
-            const query = { ...createGameFilterQuery(req.body), club: req.club._id };
+            const query = inClubGames(createGameFilterQuery(req.body), req.club._id);
             const data = await findFilteredGames(Model, query, req.body);
             res.json(data);
         } catch (err) {
@@ -132,7 +138,7 @@ export const createGameController = (Model, gameName, type = null) => {
         const skip  = Math.max(parseInt(req.query.skip)  || 0, 0);
         try {
             // ?level (and ?player): only the games played at that level, by that player or anyone
-            const data = await Model.find({ ...levelFilterOf(req.query), club: req.club._id }).sort({ createdAt: -1 }).skip(skip).limit(limit);
+            const data = await Model.find(inClubGames(levelFilterOf(req.query), req.club._id)).sort({ createdAt: -1 }).skip(skip).limit(limit);
             res.json(data);
         } catch (err) {
             logger.error(err, `Failed to load all ${label} games`);
@@ -159,10 +165,12 @@ export const createGameController = (Model, gameName, type = null) => {
         try {
             const stored = await loadForRequest(req);
             if (!stored) return res.status(404).json({ message: `${label} game not found (id=${id}).` });
-            // a tournament match is owned by the host club and keeps the players it
-            // was started with; any other game must stay within the request's club
+            // a match of a tournament or a league is owned by the host club and keeps the
+            // players it was started with; any other game must stay within the request's club
             const isTournamentGame = Boolean(stored.tournament?.id);
-            if (!isTournamentGame && !(await playersBelongToClub(req.body.players, req.club._id))) {
+            // likewise a casual game with players of a connected club keeps its players
+            const isEventGame = isTournamentGame || Boolean(stored.league?.id) || Boolean(stored.guestClubs?.length);
+            if (!isEventGame && !(await playersBelongToClub(req.body.players, req.club._id))) {
                 return res.status(422).json({ errors: ['All players must belong to the selected club.'] });
             }
             // what the app built on: the "updatedAt" of the state it last had from the server
@@ -172,7 +180,7 @@ export const createGameController = (Model, gameName, type = null) => {
             // a game keeps what it was set up with, also when the club's rules change meanwhile:
             // its visits are worked out by its own settings, never by those sent
             const sent = keepSetUp(kind, before, { ...body });
-            if (isTournamentGame) sent.players = before.players;
+            if (isEventGame) sent.players = before.players;
             // Use $set explicitly to prevent MongoDB operator injection from req.body;
             // a game never moves to another club, so it keeps the club it was stored with
             const changes = withLevels(withRulesResult(keepSetUp(kind, before, { ...toStore(sent), club: stored.club })));
@@ -193,9 +201,9 @@ export const createGameController = (Model, gameName, type = null) => {
             }
             // A finished game may have earned its players new badges
             if (data.hasWinner) {
-                // a shared tournament game counts for each participating club's own players;
-                // any other game counts within its own club
-                if (isTournamentGame) await syncTournamentGameBadges(data, type ?? data.kind);
+                // a tournament game or a league game between clubs counts for each participating
+                // club's own players; any other game counts within its own club
+                if (isTournamentGame || data.guestClubs?.length) await syncTournamentGameBadges(data, type ?? data.kind);
                 else await syncGameBadges(data.club, data, type ?? data.kind);
                 checkLater(() => noteFairPlay(data.club, type ?? 'rules', data));
                 // the winner of a tournament match goes on

@@ -4,6 +4,7 @@ import CricketContext from '../../../utils/cricket.context';
 import { PLAYER_COLORS } from '../../stats/charts/chart.theme';
 import { CRICKET_NUMBERS } from '../../../utils/cricket.game.summary';
 import { liveMarks, numberLabel } from './cricket.live';
+import { liveSides } from '../../../utils/doubles';
 import { t } from '../../../utils/i18n';
 
 // the marks on a number as on a cricket scoreboard: /, X, then a circled X once it is closed
@@ -14,10 +15,16 @@ const MARK_SYMBOLS = ['', '/', '✕', 'ⓧ'];
  * visit: the numbers across, a row per player with their marks, the darts of
  * the visit being entered included (in gold). A number everyone closed is out
  * of play; one the others all closed is marked, nothing more to score there.
+ * In doubles a row per team ("Anna & Cleo"), whose marks they share.
  */
 const CricketNumbersPanel = () => {
     const { game, players, getCurrentSectionHit } = useContext(CricketContext);
-    const ordered = game.players.map(id => players.find(player => player.id === id)).filter(Boolean);
+    // a row per player, in doubles per team (shown by its first player, named with both)
+    const ordered = liveSides(game, players).map(({ player, partner, team }) => ({
+        ...player,
+        team,
+        nickname: partner ? `${players.find(entry => entry.id === team[0])?.nickname} & ${players.find(entry => entry.id === team[1])?.nickname}` : player.nickname,
+    }));
     const marks = liveMarks(game, getCurrentSectionHit());
     const before = liveMarks(game, null);
     const closedBy = (number) => ordered.filter(player => marks[player.id][number] >= 3);
@@ -48,7 +55,7 @@ const CricketNumbersPanel = () => {
                 </thead>
                 <tbody>
                     {ordered.map((player, index) => (
-                        <tr key={player.id} className={player.id === game.currentPlayerTurn ? 'is-turn' : ''}>
+                        <tr key={player.team.join('-')} className={player.team.includes(game.currentPlayerTurn) ? 'is-turn' : ''}>
                             <th scope="row" title={player.nickname}>
                                 <span className="result-hero-dot" style={{ background: PLAYER_COLORS[index] }} aria-hidden="true" />
                                 <span className="cricket-strip-name">{player.nickname}</span>

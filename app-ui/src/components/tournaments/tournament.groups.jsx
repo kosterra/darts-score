@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'primereact/button';
 
-import { groupTable } from '../../rules/tournaments';
+import { gameOfEvent, groupTable } from '../../rules/tournaments';
 import { t } from '../../utils/i18n';
 import { MatchCard } from './tournament.bracket';
 import { groupName, nameOf } from './tournament.words';
@@ -13,6 +13,8 @@ import { groupName, nameOf } from './tournament.words';
  * others; a tap again shows all. onSelect(match): a tap on a match.
  */
 const TournamentGroups = ({ tournament, onSelect }) => {
+    // legs only in X01: in the other games a match is one game
+    const legs = gameOfEvent(tournament) === 'x01';
     const [picked, setPicked] = useState(null);
     const groups = tournament.draw?.groups ?? [];
     const advance = tournament.draw?.advance ?? 2;
@@ -39,7 +41,7 @@ const TournamentGroups = ({ tournament, onSelect }) => {
                                     <th title={t('Played')}>{t('P')}</th>
                                     <th title={t('Won')}>{t('W')}</th>
                                     <th title={t('Lost')}>{t('L')}</th>
-                                    <th title={t('Leg difference')}>{t('+/−')}</th>
+                                    {legs && <th title={t('Leg difference')}>{t('+/−')}</th>}
                                     <th title={t('Points')}>{t('Pts')}</th>
                                 </tr>
                             </thead>
@@ -62,7 +64,7 @@ const TournamentGroups = ({ tournament, onSelect }) => {
                                             <td>{row.played}</td>
                                             <td>{row.won}</td>
                                             <td>{row.lost}</td>
-                                            <td>{difference > 0 ? `+${difference}` : difference}</td>
+                                            {legs && <td>{difference > 0 ? `+${difference}` : difference}</td>}
                                             <td className="fw-bold">{row.points}</td>
                                         </tr>
                                     );

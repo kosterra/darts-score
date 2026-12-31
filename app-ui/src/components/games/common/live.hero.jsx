@@ -19,17 +19,18 @@ import { t } from '../../../utils/i18n';
  * about their play, the tags, and the score with what goes under it. With two
  * players the second is mirrored, so the scores face each other.
  *
- * rows: [{ player, isTurn, line, note, tags, score, scoreClass, scoreKey, below }]; note: a quiet line
+ * rows: [{ player, partner, isTurn, line, note, tags, score, scoreClass, scoreKey, below }]; partner: in
+ * doubles the other player of the team, small under the name; note: a quiet line
  * under the name (a training: the best, the usual result and the level with these settings);
  * a new scoreKey plays the score's animation again (e.g. taking the lead).
  * rulesId: the game's rules (see about/rules), opened from the header;
  * houseRules: the club's house rules the game is played with, in words;
  * actions: more next to the rules, e.g. Big screen; stage: where the game stands for everyone
- * (Golf's hole), shown clearly above the players.
+ * (Golf's hole), shown clearly above the players; playing: false once it is over.
  */
-const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [], actions = null }) => {
-    // while it is played the tab bar of a phone steps aside
-    usePlaying();
+const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [], actions = null, playing = true }) => {
+    // while it is played the tab bar of a phone steps aside; on the result (playing false) it is back
+    usePlaying(playing);
     // the shame badges each player holds in the club, shown small next to the tags:
     // only those this game or training is about (got or washed off in it)
     const shame = useClubShame();
@@ -55,7 +56,7 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
             {stage && <div className="x01-live-stage" aria-live="polite">{stage}</div>}
 
             <div className={`x01-hero-players count-${rows.length}`}>
-                {rows.map(({ player, isTurn, line, note, tags, score, scoreClass = '', scoreKey, below }, index) => (
+                {rows.map(({ player, partner = null, isTurn, line, note, tags, score, scoreClass = '', scoreKey, below }, index) => (
                     <div key={player.id} className={`x01-hero-player ${isTurn ? 'is-turn' : ''} ${rows.length === 2 && index === 1 ? 'is-mirrored' : ''}`} aria-current={isTurn ? 'true' : undefined}>
                         <span className="result-hero-portrait x01-hero-portrait">
                             {isTurn && <span className="x01-turn-halo" style={{ '--player-colour': PLAYER_COLORS[index] }} aria-hidden="true" />}
@@ -73,6 +74,7 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
                                 {player.nickname}
                                 {rows.length === 2 && index === 1 && <><PlayerFlight player={player} seat={index} /><PlayerShirt player={player} /></>}
                             </span>
+                            {partner && <span className="x01-hero-partner text-truncate" title={partner.nickname}>{t('with {{name}}', { name: partner.nickname })}</span>}
                             {line && <span className="x01-live-leg">{line}</span>}
                             {note && <span className="x01-live-note">{note}</span>}
                             <span className="x01-live-tags">

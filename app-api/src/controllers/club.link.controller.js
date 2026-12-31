@@ -7,8 +7,10 @@ import { otherClub, pairKey } from '../utils/club.links.js';
 /**
  * Connections between clubs: an admin of one club asks, an admin of the other
  * accepts. Once accepted, either club can invite the other into a shared
- * tournament (see utils/tournaments.js). A connection grants no other access
- * to the club's players, games or statistics.
+ * tournament or league (see utils/tournaments.js, utils/leagues.js). Each
+ * club's admin may also let the other club add its players to casual games
+ * (sharesPlayers); otherwise a connection grants no access to the club's
+ * players, games or statistics.
  */
 
 const Club = db.club;
@@ -57,6 +59,9 @@ const linkView = (link, clubId, byName) => {
         requestedByName: link.requestedByName ?? '',
         since: link.since ?? null,
         at: link.createdAt,
+        // whether this club lets the other add its players to games, and the other this club
+        sharesOurs: (link.sharesPlayers ?? []).map(String).includes(String(clubId)),
+        sharesTheirs: (link.sharesPlayers ?? []).map(String).includes(String(otherId)),
     };
 };
 
@@ -175,6 +180,35 @@ export const decide = async (req, res) => {
         logger.error(err, `Failed to decide the connection ${link._id}`);
         res.status(500).json({ message: 'The decision could not be saved.' });
     }
+};
+
+/**
+ * An admin lets the connected club add the club's players to its casual
+ * games, or stops it (share: true/false); the other club's admins hear it.
+ */
+export const share = async (req, res) => {
+    const club = await loadManagedClub(req, res);
+    if (!club) return;
+    const link = db.mongoose.isValidObjectId(req.params.linkId)
+        ? await ClubLink.findOne({ _id: req.params.linkId, clubs: club._id, status: 'accepted' })
+        : null;
+    if (!link) return res.status(404).json({ message: 'That connection was not found.' });
+    const before = (link.sharesPlayers ?? []).map(String).includes(String(club._id));
+    const on = req.body.share === true;
+    link.sharesPlayers = [...(link.sharesPlayers ?? []).filter(id => String(id) !== String(club._id)), ...(on ? [club._id] : [])];
+    await link.save();
+    const otherId = otherClub(link, club._id);
+    const other = await Club.findById(otherId, 'name logo').lean();
+    if (on && !before && otherId) {
+        await notifyAdmins(otherId, {
+            kind: 'clubPlayersShared',
+            title: `${club.name} shares its players with you`,
+            body: `Your members can now add players of ${club.name} to their games.`,
+            by: req.user._id, byName: nameOf(req.user),
+        });
+    }
+    logger.info(`${req.user.email} ${on ? 'shared' : 'stopped sharing'} the players of "${club.name}" with "${other?.name ?? otherId}"`);
+    res.json({ ...linkView(link, club._id, new Map([[otherId, other?.name ?? '']])), logo: other?.logo ?? '' });
 };
 
 /**

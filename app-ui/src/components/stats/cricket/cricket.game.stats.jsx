@@ -18,11 +18,12 @@ import CricketBoardPanel from './cricket.board.panel';
 import RoundsLineChart from '../charts/rounds.line.chart';
 import { CRICKET_NUMBERS, replayCricket, cricketFigures, cricketProgress, cricketMoments, hitsBySection } from '../../../utils/cricket.game.summary';
 import { cricketRematch } from '../../../utils/cricket.rematch';
-import UpLink from '../../elements/up.link';
+import { MatchUpLink, ToTheBracket } from '../common/match.links';
 import { variantOf } from '../../../utils/cricket.variants';
 import { t } from '../../../utils/i18n';
 import { CRICKET_LEVEL, judgeLevel } from '../../../rules/levels.play';
 import { GAME_COLORS } from '../../../utils/palette';
+import { teamsOf } from '../../../rules/x01';
 
 // the key figures of every player in the header
 const FIGURES = [
@@ -68,7 +69,8 @@ const CricketGameStats = ({ quick = false }) => {
                 if (!gameData) return setFailed(true);
                 const playerData = quick ? quickPlayersOf(gameData) : (await PlayerService.findPlayersByIds(gameData.players))
                     .filter(player => gameData.players.includes(player.id))
-                    .sort((a, b) => gameData.players.indexOf(a.id) - gameData.players.indexOf(b.id));
+                    // doubles: the partners side by side
+                    .sort((a, b) => (teamsOf(gameData)?.flat() ?? gameData.players).indexOf(a.id) - (teamsOf(gameData)?.flat() ?? gameData.players).indexOf(b.id));
                 setGame(gameData);
                 setPlayers(playerData);
             } catch (err) {
@@ -97,7 +99,8 @@ const CricketGameStats = ({ quick = false }) => {
     };
 
     // a game of a darts evening goes back to it; others offer a rematch
-    const actions = quick && game.evening
+    // a tournament match: on to its bracket, no rematch
+    const actions = game.tournament?.id ? <ToTheBracket tournamentId={game.tournament.id} /> : quick && game.evening
         ? <EveningGameActions eveningId={game.evening} />
         : !quick && game.hasWinner && nightOfGame(game.id)
             ? <EveningGameActions clubNight={nightOfGame(game.id)} />
@@ -106,13 +109,13 @@ const CricketGameStats = ({ quick = false }) => {
     return (
         <div className="container-fluid p-4 border-0">
             <div className="game-stats-page">
-                {!quick && <UpLink to="/games" label={t('Games')} />}
+                {!quick && <MatchUpLink game={game} to="/games" label={t('Games')} />}
                 <GameResultHeader
                     celebrate={justFinished && game.hasWinner}
                     game={game}
                     players={players}
                     title={variantOf(game) === 'Standard' ? t('Cricket · 15 to 20 and the bull') : t('Cricket {{variantOf}} · 15 to 20 and the bull', { variantOf: variantOf(game) })}
-                    subtitle={whenPlayed(game)}
+                    subtitle={`${teamsOf(game) ? `${t('Doubles')} · ` : ''}${whenPlayed(game)}`}
                     scoreOf={(player) => figures[player.id]?.points ?? 0}
                     // the points are the score; under them how much of the board the player closed
                     scoreDetailOf={(player) => t('{{length}} of 7 numbers closed', { length: CRICKET_NUMBERS.filter(n => replay.board[n].marks[player.id] >= 3).length })}
@@ -123,14 +126,16 @@ const CricketGameStats = ({ quick = false }) => {
                 />
 
                 {quick && <QuickGameInvite />}
-                {!quick && <GameBadges
+                {/* a quick game earns no badges, but its win is celebrated too */}
+                <GameBadges
                     gameType="cricket"
                     gameId={game.id}
                     players={players}
                     winner={players.find(player => game.playerModels[player.id]?.hasWonGame)}
                     celebrate={justFinished && game.hasWinner}
+                    withBadges={!quick}
                     className="mb-4"
-                />}
+                />
 
                 <MatchMoments moments={moments} players={players} color={GAME_COLOR} />
 

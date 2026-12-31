@@ -11,9 +11,11 @@ import { t } from '../../../utils/i18n';
  * score, legs and sets. The teams follow the throwing order (first and third
  * against second and fourth), so the teams and partners take turns.
  * players: the chosen players in their throwing order; doubles: on or off;
- * onChange(doubles); onOrder(players): another order, for other partners.
+ * onChange(doubles); onOrder(players): another order, for other partners;
+ * hint: what partners share in this game (X01's by default).
+ * X01, Cricket and Elimination.
  */
-const X01DoublesConfig = ({ players, doubles, onChange, onOrder }) => {
+const DoublesConfig = ({ players, doubles, onChange, onOrder, hint = null }) => {
     const teams = teamsOfOrder(players);
     if (players.length < 4 && !doubles) return null;
     const names = (team) => team.map(player => player.nickname).join(' & ');
@@ -45,7 +47,7 @@ const X01DoublesConfig = ({ players, doubles, onChange, onOrder }) => {
                             <div>
                                 <Button type="button" label={t('Change partners')} icon="pi pi-sync" size="small" severity="secondary" onClick={() => onOrder(changePartners(players))} />
                             </div>
-                            <span className="text-faint fs-8 text-center">{t('Partners share their score, legs and sets; each keeps their own average and figures. The teams follow the throwing order: the first and third against the second and fourth.')}</span>
+                            <span className="text-faint fs-8 text-center">{hint ?? t('Partners share their score, legs and sets; each keeps their own average and figures. The teams follow the throwing order: the first and third against the second and fourth.')}</span>
                         </>
                         : !doubles && <span className="text-faint fs-8 text-center">{t('Everyone for themselves, or with four players two teams of two who share their score.')}</span>}
                 </div>
@@ -54,4 +56,4 @@ const X01DoublesConfig = ({ players, doubles, onChange, onOrder }) => {
     );
 };
 
-export default X01DoublesConfig;
+export default DoublesConfig;

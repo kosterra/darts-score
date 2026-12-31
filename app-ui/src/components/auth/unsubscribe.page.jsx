@@ -61,7 +61,7 @@ const UnsubscribePage = () => {
             {done &&
                 <div className="d-flex flex-column gap-3 pt-2">
                     <Message severity="success" text={t('Done: no more of these mails.')} className="w-100 justify-content-start" />
-                    {!contact && <span className="text-subtle fs-7">{t('You can choose again any time on your profile, under Notifications.')}</span>}
+                    {!contact && <span className="text-subtle fs-7">{t('You can choose again any time in your settings, under Notifications.')}</span>}
                     <Button type="button" label={contact ? t('Open Legmate') : t('Choose your notifications')} icon={contact ? 'pi pi-home' : 'pi pi-bell'} severity="secondary" onClick={() => navigate(contact ? '/' : '/profile#notifications', { replace: true })} />
                 </div>}
         </AuthLayout>

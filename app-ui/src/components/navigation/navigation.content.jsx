@@ -4,7 +4,7 @@ import { Avatar } from 'primereact/avatar';
 import { Menu } from 'primereact/menu';
 import { Ripple } from 'primereact/ripple';
 import { MdDashboard } from "react-icons/md";
-import { FaScaleBalanced, FaChartLine, FaMedal, FaTrophy, FaUserPen, FaShieldHalved, FaChevronDown, FaChartSimple, FaRobot, FaRightFromBracket, FaPeopleGroup, FaUserGroup, FaBell, FaBug, FaUserGear, FaBolt, FaUserClock, FaChartColumn, FaStar, FaCalendarDays, FaGaugeHigh, FaDatabase, FaRankingStar } from "react-icons/fa6";
+import { FaScaleBalanced, FaChartLine, FaMedal, FaTrophy, FaUserPen, FaShieldHalved, FaChevronDown, FaCircleUser, FaRobot, FaRightFromBracket, FaPeopleGroup, FaUserGroup, FaBell, FaBug, FaUserGear, FaBolt, FaUserClock, FaChartColumn, FaStar, FaCalendarDays, FaGaugeHigh, FaDatabase, FaRankingStar } from "react-icons/fa6";
 import { GiDart } from "react-icons/gi";
 import { BsPersonFillCheck } from "react-icons/bs";
 
@@ -17,7 +17,7 @@ import AdminService from '../../services/admin.service';
 import { ALERTS_CHANGED } from '../admin/alert.events';
 import IntegrityService, { FAIR_PLAY_CHANGED } from '../../services/integrity.service';
 import { t } from '../../utils/i18n';
-import { playMenu, useUnreadNotifications } from './navigation.items';
+import { playMenu, usePopularTrainings, useUnreadNotifications } from './navigation.items';
 import { yearInDartsSeason } from '../../utils/year.in.darts';
 import { LOGO } from '../../utils/logo';
 
@@ -90,6 +90,8 @@ const useSections = () => {
     const myPlayer = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
 
     const play = playMenu(activeClub);
+    // the bot, one's own two most trained, then All trainings
+    const popular = usePopularTrainings(hasClub && !adminMenu ? activeClub.id : null);
     const sections = [
         // one's own: the dashboard and the statistics
         {
@@ -97,8 +99,8 @@ const useSections = () => {
             visible: hasClub,
             items: [
                 { label: t('Dashboard'), icon: MdDashboard, to: '/', end: true, tour: 'dashboard' },
-                { label: t('My statistics'), icon: FaChartSimple, to: myPlayer ? `/players/${myPlayer.id}` : '/me', visible: Boolean(myPlayer) },
-                // the look back only in its season (as the note on the dashboard); else from My statistics
+                { label: t('My profile'), icon: FaCircleUser, to: myPlayer ? `/players/${myPlayer.id}` : '/me', visible: Boolean(myPlayer) },
+                // the look back only in its season (as the note on the dashboard); else from My profile
                 { label: t('Year in darts'), icon: FaStar, to: '/year', visible: Boolean(myPlayer) && yearInDartsSeason() },
             ],
         },
@@ -114,7 +116,7 @@ const useSections = () => {
                 },
                 {
                     label: t('Training'), icon: FaRobot,
-                    children: play.training,
+                    children: [...play.training.slice(0, -1), ...popular, ...play.training.slice(-1)],
                 },
                 // what the club plays for: the tournaments and the leagues (their dates are in the club's calendar)
                 {
@@ -134,7 +136,7 @@ const useSections = () => {
                 {
                     label: t('Players'), icon: FaUserPen,
                     children: [
-                        // on the own player "My statistics" is the one that is marked
+                        // on the own player "My profile" is the one that is marked
                         { label: t('All players'), icon: FaUserPen, to: '/players', notActiveOn: myPlayer ? [`/players/${myPlayer.id}`] : [] },
                         { label: t('Compare'), icon: FaChartLine, to: '/stats/players' },
                     ],
@@ -397,7 +399,7 @@ const NavigationContent = ({ collapsed = false, onToggle, onNavigate }) => {
 
     const renderChild = (child) => child.to
         ? (
-            <NavLink key={child.label} to={child.to} end className={linkClass} onClick={onNavigate}>
+            <NavLink key={child.label} to={child.to} end className={linkClass} onClick={onNavigate} title={child.label}>
                 {child.icon && <child.icon className="nav-icon nav-child-icon" aria-hidden="true" />}
                 <span className="nav-label">{child.label}</span>
                 {child.tag && <span className="nav-tag">{child.tag}</span>}
@@ -534,7 +536,7 @@ const NavigationContent = ({ collapsed = false, onToggle, onNavigate }) => {
                     <div className="nav-group">
                         {/* the account, the player and playing: one page in three parts */}
                         <NavLink to="/profile" end className={linkClass} onClick={onNavigate}>
-                            <span className="nav-label">{t('Profile')}</span>
+                            <span className="nav-label">{t('Settings')}</span>
                             <Ripple />
                         </NavLink>
                         {!isGlobalAdmin && <>

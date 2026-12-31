@@ -111,6 +111,9 @@ export default (app) => {
     // Search players by name/nickname
     router.get('/search', PlayerController.findBySearchTerm);
 
+    // players of connected clubs that share them with this club, for the game setup
+    router.get('/connected', PlayerController.findConnected);
+
     // When each player last played in the club
     router.get('/last-played', PlayerController.lastPlayed);
 

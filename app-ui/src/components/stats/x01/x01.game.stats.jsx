@@ -19,6 +19,7 @@ import { plural, whenPlayed } from '../common/game.text';
 import X01LegsPanel from './x01.legs.panel';
 import X01StatsComparisonBars from './x01.stats.comparison.bars';
 import { legsOf, playerFigures, matchMoments } from '../../../utils/x01.game.summary';
+import { winCard, botMilestone } from '../../../utils/x01.win.card';
 import AverageTrendChart from '../charts/average.trend.chart';
 import HitsHeatmapChart from '../charts/hits.heatmap.chart';
 import DoublesChart from '../charts/doubles.chart';
@@ -46,6 +47,7 @@ const FIGURES = [
     { key: 'firstNine', label: t('First 9 average') },
     { key: 'checkoutRate', label: t('Checkout'), format: (value) => `${value} %`, detail: (figures) => figures.checkoutDetail },
     { key: 'highestCheckout', label: t('Highest checkout') },
+    { key: 'matchDarts', label: t('Match darts'), neutral: true },
     { key: 'bestLeg', label: t('Best leg'), format: (value) => t('{{value}} darts', { value: value }), lowerIsBetter: true },
     { key: 'highestVisit', label: t('Highest visit') },
     { key: 'oneEighties', label: t('180s') },
@@ -55,6 +57,9 @@ const FIGURES = [
     { key: 'ton', label: '100+' },
     { key: 'dartsThrown', label: t('Darts thrown'), neutral: true },
 ];
+
+// sets decide the score when more than one could be played, otherwise legs
+const bySetsOf = (game) => game.numberOfSets > 1;
 
 // a heading above a group of charts
 // a group of charts in the folded section
@@ -122,6 +127,18 @@ const X01GameStats = ({ training = false, quick = false }) => {
         ? Object.fromEntries(players.map(player => [player.id, playerFigures(game, player.id, legs)]))
         : {}, [game, players, legs]);
     const moments = useMemo(() => game ? matchMoments(game, legs) : [], [game, legs]);
+    // what the card of the win says: the score, the checkout that won it and its match dart
+    const card = useMemo(() => game && players ? winCard(game, legs, bySetsOf(game)) : {}, [game, players, legs]);
+    // against the bot: a first win, or the first against a bot this strong, is a moment of its own
+    const [milestone, setMilestone] = useState(training ? undefined : null);
+    useEffect(() => {
+        if (!training || !game || !justFinished) { setMilestone(null); return; }
+        const own = game.players.find(playerId => playerId !== BOT_ID);
+        if (!game.playerModels?.[own]?.hasWonGame) { setMilestone(null); return; }
+        X01TrainingService.loadBotWins(game.id)
+            .then(before => setMilestone(botMilestone(game, before)))
+            .catch(() => setMilestone(null));
+    }, [training, game, justFinished]);
     const { activeClub } = useAuth();
     // the moments worth a picture: a nine-darter, a checkout of 100 or more
     const shares = useMemo(() => {
@@ -258,18 +275,20 @@ const X01GameStats = ({ training = false, quick = false }) => {
                     actions={actions}
                 />
 
-                {/* trainings and quick games earn no badges */}
                 {quick && <QuickGameInvite />}
-                {!training && !quick &&
-                    <GameBadges
-                        gameType="x01"
-                        gameId={game.id}
-                        players={players}
-                        winner={players.find(player => game.playerModels[player.id]?.hasWonGame)}
-                        celebrate={justFinished && game.hasWinner}
-                        className="mb-4"
-                    />
-                }
+                {/* trainings and quick games earn no badges, but a win is celebrated all the same (the bot's not) */}
+                <GameBadges
+                    gameType="x01"
+                    gameId={game.id}
+                    players={players}
+                    winner={players.find(player => !player.isBot && game.playerModels[player.id]?.hasWonGame)}
+                    celebrate={justFinished && game.hasWinner && milestone !== undefined}
+                    title={milestone?.title}
+                    subtitle={milestone?.subtitle ?? card.subtitle}
+                    detail={card.detail}
+                    withBadges={!training && !quick}
+                    className="mb-4"
+                />
 
                 <MatchMoments moments={moments} players={players} color={GAME_COLOR} shares={shares} />
 

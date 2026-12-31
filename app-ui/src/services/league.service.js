@@ -16,8 +16,10 @@ const startMatch = (id, match, first) => requestJSON(`${API_URL}/${id}/matches/$
 const setResult = (id, match, winner) => requestJSON(`${API_URL}/${id}/matches/${match}/result`, { method: 'PUT', body: { winner } });
 // a match to another day (null: back to its matchday's)
 const moveMatch = (id, match, date) => requestJSON(`${API_URL}/${id}/matches/${match}/date`, { method: 'PUT', body: { date } });
+// an invited club's admin enters its players into a league between clubs
+const setClubPlayers = (id, players) => requestJSON(`${API_URL}/${id}/club-players`, { method: 'PUT', body: { players } });
 const moveMatchday = (id, day, date) => requestJSON(`${API_URL}/${id}/matchdays/${day}/date`, { method: 'PUT', body: { date } });
 
-const LeagueService = { loadLeagues, loadLeague, createLeague, updateLeague, deleteLeague, startLeague, cancelLeague, startMatch, setResult, moveMatch, moveMatchday };
+const LeagueService = { loadLeagues, loadLeague, createLeague, updateLeague, deleteLeague, startLeague, cancelLeague, startMatch, setResult, moveMatch, moveMatchday, setClubPlayers };
 
 export default LeagueService;

@@ -88,7 +88,7 @@ export const remove = async (req, res) => {
 // a global admin changes their own account in their profile
 const refuseSelf = (req, res) => {
     if (!req.user._id.equals(req.params.id)) return false;
-    res.status(409).json({ message: 'Change your own account in your profile.' });
+    res.status(409).json({ message: 'Change your own account in your settings.' });
     return true;
 };
 

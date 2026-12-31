@@ -125,7 +125,7 @@ export default (app) => {
         async (req, res) => {
             // so nobody locks out the installation: required only by an admin who uses it
             if ((req.body.policy === 'admins' || req.body.policy === 'everyone') && !isMfaEnabled(req.user)) {
-                return res.status(409).json({ message: 'Turn on two-step login for your own account first (Profile → Account).' });
+                return res.status(409).json({ message: 'Turn on two-step login for your own account first (Settings → Account).' });
             }
             const settings = await saveMfaSettings({ policy: req.body.policy, graceDays: req.body.graceDays });
             logger.info(`Two-step login set to "${settings.policy}" (${settings.graceDays} days) by ${req.user.email}`);

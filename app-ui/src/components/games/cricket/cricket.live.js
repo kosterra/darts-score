@@ -1,4 +1,5 @@
 import { CRICKET_NUMBERS } from '../../../utils/cricket.game.summary';
+import { teamOf } from '../../../utils/doubles';
 import { variantOf } from '../../../utils/cricket.variants';
 import { t, tn } from '../../../utils/i18n';
 
@@ -6,10 +7,12 @@ export const numberLabel = (number) => number === 25 ? 'Bull' : String(number);
 
 /**
  * The marks of every player on every number as they are now, the darts of
- * the visit being entered included: { [playerId]: { [number]: marks } }.
+ * the visit being entered included (in doubles on the partner's too, the
+ * marks are the team's): { [playerId]: { [number]: marks } }.
  */
 export const liveMarks = (game, currentSectionHit) => Object.fromEntries(game.players.map(id => {
-    const hits = id === game.currentPlayerTurn && currentSectionHit ? currentSectionHit : game.playerModels[id]?.sectionHit ?? {};
+    const throwing = teamOf(game, game.currentPlayerTurn).includes(id);
+    const hits = throwing && currentSectionHit ? currentSectionHit : game.playerModels[id]?.sectionHit ?? {};
     return [id, Object.fromEntries(CRICKET_NUMBERS.map(n => [n, Number(hits[String(n)] ?? 0)]))];
 }));
 
@@ -27,10 +30,12 @@ export const visitMarks = (darts) => darts.reduce((sum, dart) => {
  * What a player should aim at next: score on a number they closed while the
  * others still have it open (when they need points), otherwise close the next
  * number, from 20 down to the bull. { text, title } or null when all is closed.
+ * In doubles the others are the other team.
  */
 export const cricketTip = (game, marks, scores, playerId) => {
     const variant = variantOf(game);
-    const others = game.players.filter(id => id !== playerId);
+    const team = teamOf(game, playerId);
+    const others = game.players.filter(id => !team.includes(id));
     const open = (n, id) => (marks[id]?.[n] ?? 0) < 3;
     const toClose = CRICKET_NUMBERS.filter(n => open(n, playerId));
     const scoring = CRICKET_NUMBERS.filter(n => !open(n, playerId) && others.some(id => open(n, id)));

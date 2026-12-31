@@ -132,7 +132,7 @@ const UserEditor = ({ user, onHide, onSaved, onChanged, onError }) => {
                 <section className="d-flex flex-column gap-2">
                     <span className="text-subtle fs-7 fw-semibold">{t('New password')}</span>
                     <span className="text-faint fs-8">
-                        {t('Set a password and tell it to')}{' '}{user.firstname}{' '}{t('in person or by message. All their sessions are logged out; they can change it in their profile afterwards.')}
+                        {t('Set a password and tell it to')}{' '}{user.firstname}{' '}{t('in person or by message. All their sessions are logged out; they can change it in their settings afterwards.')}
                     </span>
                     <div className="d-flex flex-wrap gap-2">
                         <InputText

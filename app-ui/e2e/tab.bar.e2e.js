@@ -36,11 +36,11 @@ test('the tab bar of a phone: Play and Train open their choices, More the menu, 
 
     // Train: the trainings
     await bar.getByRole('button', { name: 'Train' }).click();
-    // with the trainings one trains most (here only one besides Around the Clock), before all the others
-    await expect(sheet.getByRole('link')).toHaveText(['X01 against the bot', 'Around the Clock', /Checkout/, 'More trainings']);
+    // with the trainings one trains most (here only one: Around the Clock is under All trainings), before all the others
+    await expect(sheet.getByRole('link')).toHaveText(['X01 against the bot', /Checkout/, 'All trainings']);
     await page.waitForTimeout(400);
     await page.screenshot({ path: 'test-results/tab-bar-train.png' });
-    await sheet.getByRole('link', { name: 'More trainings' }).click();
+    await sheet.getByRole('link', { name: 'All trainings' }).click();
     await expect(page).toHaveURL(/\/training\/more$/);
 
     // More: the whole menu in the drawer

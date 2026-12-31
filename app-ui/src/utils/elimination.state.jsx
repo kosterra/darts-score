@@ -19,6 +19,8 @@ import { eliminationBust, eliminationCanThrow, eliminationDartsMissing } from '.
 
 import { FETCH_GAME_SUCCESS, FETCH_PLAYERS_SUCCESS, SET_GAME, SET_LOADING, UPDATE_CURRENT_THROW } from './constants';
 import { t } from './i18n';
+import { teamOf } from './doubles';
+import { liveScores } from '../components/games/elimination/elimination.live';
 
 // quick: a quick game of the start page (or of a darts evening), the players only names
 const EliminationState = ({ children, quick = false }) => {
@@ -150,26 +152,14 @@ const EliminationState = ({ children, quick = false }) => {
      * next-highest scoring player (i.e. to be able to eliminate them).
      * Returns the gap to the player directly above, or '-' if leading.
      */
+    // what it takes to pass the next one above, '-' for the leader (in doubles the
+    // partner shares the score: only the other team counts)
     const getPointsToNextPlayer = (playerId) => {
         if (!state.players?.length || !state.game?.playerModels) return '-';
-
-        const liveScores = state.players.map(p => {
-            let score = state.game.playerModels[p.id]?.score ?? 0;
-            if (p.id === state.game.currentPlayerTurn) {
-                score += getCurrentThrowScore();
-            }
-            return { id: p.id, score };
-        });
-
-        const sorted = [...liveScores].sort((a, b) => a.score - b.score);
-        const index = sorted.findIndex(p => p.id === playerId);
-        if (index === -1) return '-';
-
-        const nextPlayer = sorted[index + 1];
-        if (!nextPlayer) return '-'; // already highest scorer
-
-        const diff = nextPlayer.score - sorted[index].score;
-        return diff > 0 ? diff : '-';
+        const scores = liveScores(state.game, getCurrentThrowScore());
+        const team = teamOf(state.game, playerId);
+        const above = state.game.players.filter(id => !team.includes(id)).map(id => scores[id] - scores[playerId]).filter(diff => diff > 0);
+        return above.length ? Math.min(...above) : '-';
     };
 
     // -------------------- Main Game Logic --------------------
@@ -224,10 +214,13 @@ const EliminationState = ({ children, quick = false }) => {
             }
             if (outcome.winner) {
                 const winnerPlayer = state.players?.find(p => p.id === playerId);
+                // in doubles the team wins
+                const team = teamOf(state.game, playerId);
+                const names = team.map(id => state.players?.find(p => p.id === id)?.nickname).filter(Boolean).join(' & ');
                 toast.current.show({
                     severity: 'success',
                     summary: t('Game Won!'),
-                    detail: t('{{name}} wins the game!', { name: winnerPlayer?.nickname || winnerPlayer?.name || t('A player') }),
+                    detail: team.length > 1 ? t('{{names}} win the game!', { names }) : t('{{name}} wins the game!', { name: winnerPlayer?.nickname || winnerPlayer?.name || t('A player') }),
                     life: 4000
                 });
             }

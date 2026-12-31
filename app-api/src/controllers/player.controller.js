@@ -17,6 +17,9 @@ import { relocateHistory } from '../utils/history.relocation.js';
 import { removeProfileImageIfUnused } from '../utils/player.images.js';
 import { ownBirthChange, selfBirthAge } from '../utils/birth.rules.js';
 import { NO_CLUB_FOR_GLOBAL_ADMINS, isGlobalAdminAccount } from '../utils/global.admins.js';
+import { playersMetInSharedTournaments } from '../utils/tournaments.js';
+import { clubsSharingPlayersWith } from '../utils/club.links.js';
+import { shirtOf } from '../utils/shirts.js';
 
 const Player = db.player;
 
@@ -130,6 +133,35 @@ export const findBySearchTerm = async (req, res) => {
     res.send(await toClient(players, req));
 };
 
+/**
+ * The players of connected clubs that let this club add them to its games
+ * (?search= by name), for the game setup: what a player list shows of them,
+ * with their club, never more. Members of this club are left out.
+ */
+export const findConnected = async (req, res) => {
+    const clubs = await clubsSharingPlayersWith(req.club._id);
+    if (!clubs.length) return res.json([]);
+    const condition = { clubs: { $in: clubs, $ne: req.club._id }, guest: { $ne: true }, anonymizedAt: null };
+    const searchTerm = req.query.search;
+    if (searchTerm) {
+        const regex = new RegExp(escapeRegex(String(searchTerm).slice(0, 50)), 'i');
+        condition.$or = [{ firstname: regex }, { lastname: regex }, { nickname: regex }];
+    }
+    const [players, names] = await Promise.all([
+        Player.find(condition, 'nickname firstname lastname profileImg country shirt clubs').sort({ nickname: 1 }).limit(300).lean(),
+        db.club.find({ _id: { $in: clubs } }, 'name').lean(),
+    ]);
+    const nameOf = new Map(names.map(club => [String(club._id), club.name]));
+    res.json(players.map(player => {
+        const club = (player.clubs ?? []).map(String).find(id => nameOf.has(id));
+        return {
+            id: String(player._id), nickname: player.nickname, firstname: player.firstname, lastname: player.lastname,
+            profileImg: player.profileImg, country: player.country, shirt: shirtOf(player),
+            otherClub: true, club: { id: club, name: nameOf.get(club) },
+        };
+    }));
+};
+
 const RECENT_GAMES = 100;
 
 /**
@@ -154,7 +186,10 @@ export const findByIds = async (req, res) => {
     logger.debug('players find by ids called!');
     const ids = req.body.playerIds.filter(id => db.mongoose.isValidObjectId(id));
     const players = await Player.find({ _id: { $in: ids }, ...knownInClub(req.club._id) });
-    res.send(players.map(p => p.toJSON()));
+    // the opponents from connected clubs in a shared tournament: only what its page shows of them
+    const found = new Set(players.map(player => String(player._id)));
+    const others = await playersMetInSharedTournaments(req.club._id, ids.filter(id => !found.has(String(id))));
+    res.send([...players.map(p => p.toJSON()), ...others]);
 };
 
 /**

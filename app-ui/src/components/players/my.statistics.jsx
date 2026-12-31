@@ -19,7 +19,7 @@ const MyStatistics = () => {
     if (player) return <Navigate replace to={`/players/${player.id}`} />;
     return (
         <div className="container-fluid p-4 border-0">
-            <Panel header={t('My statistics')}>
+            <Panel header={t('My profile')}>
                 <p className="text-subtle fs-7 m-0">
                     {t('You do not play in')}{' '}{activeClub?.name ?? t('this club')}{t(', so there are no statistics of your own here.')}
                     {' '}{t('Switch to a club you play in, or add yourself as a player under')}{' '}<Link to="/my-clubs">{t('My clubs')}</Link>.

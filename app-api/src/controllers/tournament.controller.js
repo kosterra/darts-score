@@ -7,7 +7,7 @@ import {
     readReplyToken, scheduleError, setResult, startMatch, tournamentView,
 } from '../utils/tournaments.js';
 import { screenToken, sendToPairing } from '../utils/screens.js';
-import { connectedClubIds } from '../utils/club.links.js';
+import { checkInvitedClubs } from '../utils/club.links.js';
 import { withChances } from '../utils/compare.js';
 
 /**
@@ -58,20 +58,6 @@ const answerWith = async (req, res, tournament, status = 200) => res.status(stat
     await tournamentView(tournament, { playerId: await myPlayerId(req), games: true }),
     [tournament.club, ...(tournament.invitedClubs ?? [])],
 ));
-
-// which connected clubs are invited to a shared tournament, from the body:
-// undefined leaves them unchanged; only clubs the host is connected with are kept.
-// Throws (422) when an unconnected club is named.
-const resolveInvitedClubs = async (hostId, body) => {
-    if (body.invitedClubs === undefined) return undefined;
-    const ids = Array.isArray(body.invitedClubs) ? [...new Set(body.invitedClubs.map(String))].filter(id => db.mongoose.isValidObjectId(id)) : [];
-    if (!ids.length) return [];
-    const connected = new Set(await connectedClubIds(hostId));
-    if (ids.some(id => !connected.has(id))) {
-        throw Object.assign(new Error('You can only invite clubs you are connected with.'), { status: 422 });
-    }
-    return ids;
-};
 
 /**
  * The club's tournaments, the newest first, with whether a new one can be set
@@ -125,7 +111,7 @@ export const create = async (req, res) => {
             const problem = scheduleError(setup);
             if (problem) return res.status(422).json({ message: problem });
         }
-        const invitedClubs = (await resolveInvitedClubs(req.club._id, req.body)) ?? [];
+        const invitedClubs = (await checkInvitedClubs(req.club._id, req.body)) ?? [];
         // on boards as the admins chose, else as many as the club has
         const boards = { count: req.body.boards?.count ?? req.club.boards ?? 0, out: [] };
         const tournament = await db.tournament.create({ ...setup, invitedClubs, boards, club: req.club._id, createdBy: req.user._id });
@@ -151,7 +137,7 @@ export const update = async (req, res) => {
         }
         Object.assign(tournament, setup);
         // the invited clubs can still change before the draw
-        const invitedClubs = await resolveInvitedClubs(req.club._id, req.body);
+        const invitedClubs = await checkInvitedClubs(req.club._id, req.body);
         if (invitedClubs !== undefined) {
             if (!['draft', 'registration', 'closed'].includes(tournament.status)) {
                 return res.status(409).json({ message: 'The invited clubs cannot change once the draw is held.' });

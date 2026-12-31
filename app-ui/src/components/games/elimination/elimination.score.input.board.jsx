@@ -8,6 +8,7 @@ import DartKeypad from '../common/dart.keypad';
 import useInputMode from '../common/use.input.mode';
 import { liveScores } from './elimination.live';
 import { t } from '../../../utils/i18n';
+import { teamOf } from '../../../utils/doubles';
 
 /**
  * The playing area of Elimination as on the X01 page: the board or the
@@ -46,7 +47,7 @@ const EliminationScoreInputBoard = () => {
     const nickname = (id) => players.find(player => player.id === id)?.nickname ?? '';
     // whom the score so far would send back to 0
     const scores = liveScores(game, throwScore);
-    const sentBack = game.players.filter(id => id !== game.currentPlayerTurn && throwScore > 0 && game.playerModels[id]?.score === scores[game.currentPlayerTurn]);
+    const sentBack = game.players.filter(id => !teamOf(game, game.currentPlayerTurn).includes(id) && throwScore > 0 && game.playerModels[id]?.score === scores[game.currentPlayerTurn]);
 
     const clearLast = () => {
         const index = darts.map(dart => dart.trim() !== '').lastIndexOf(true);

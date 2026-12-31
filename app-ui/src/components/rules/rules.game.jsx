@@ -194,7 +194,7 @@ const RulesGame = () => {
     return (
         <div className="container-fluid bg-transparent border-0 x01-game-page">
             <SaveStatus unsent={unsent} finished={Boolean(game?.hasWinner)} />
-            <LiveHero rulesId={kind} title={title} subtitle={subtitle} stage={stage} rows={heroRows} houseRules={houseRuleLines(kind, game.settings)} actions={<GameScreenButton kind="rules" game={game} />} />
+            <LiveHero playing={!game.hasWinner} rulesId={kind} title={title} subtitle={subtitle} stage={stage} rows={heroRows} houseRules={houseRuleLines(kind, game.settings)} actions={<GameScreenButton kind="rules" game={game} />} />
             <VisitInput
                 nickname={nameOf(current)}
                 input={input}

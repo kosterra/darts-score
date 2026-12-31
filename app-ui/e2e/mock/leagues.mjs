@@ -13,13 +13,27 @@ let next = 1;
 // for the calendar
 export const allLeagues = () => leagues;
 
-const viewOf = (league, players, me) => ({
-    ...league,
-    // the chances on the open matches, from the club rating
-    matches: withMockChances(league.matches ?? [], players.map(p => p.id)),
-    names: Object.fromEntries(players.map(p => [p.id, { id: p.id, nickname: p.nickname, firstname: p.firstname, lastname: p.lastname, shirt: shirtOf(p) }])),
-    myPlayer: me,
-});
+// a connected club and its players, for the leagues between clubs
+const BRAVO = { id: 'c9', name: 'Bravo Darts Club', logo: '', country: 'CH' };
+const BRAVO_PLAYERS = ['Bruno', 'Bea', 'Bix'].map((nickname, index) => ({ id: `b${index + 1}`, nickname, firstname: nickname, lastname: 'Bravo' }));
+
+const viewOf = (league, players, me) => {
+    const entries = league.entries ?? [];
+    const shared = (league.invitedClubs ?? []).length > 0;
+    const clubOf = (id) => entries.find(entry => entry.player === id)?.club ?? league.club;
+    const named = [...players, ...BRAVO_PLAYERS];
+    return {
+        ...league,
+        invitedClubs: league.invitedClubs ?? [],
+        entries,
+        shared,
+        clubs: shared ? Object.fromEntries([{ id: 'c1', name: process.env.SHOWCASE_T ? 'Red Lion Darts' : 'Test Club' }, BRAVO].map(club => [club.id, { ...club, host: club.id === league.club }])) : {},
+        // the chances on the open matches, from the club rating
+        matches: withMockChances(league.matches ?? [], players.map(p => p.id)),
+        names: Object.fromEntries(named.map(p => [p.id, { id: p.id, nickname: p.nickname, firstname: p.firstname, lastname: p.lastname, shirt: shirtOf(p), club: clubOf(p.id) }])),
+        myPlayer: me,
+    };
+};
 
 const start = (league) => {
     league.matches = leagueMatches(league.players, league.meetings);
@@ -39,6 +53,17 @@ const finishIfOver = (league) => {
 export const seedLeagues = (players, scenario) => {
     leagues = [];
     const ids = players.map(p => p.id);
+    // a league between clubs hosted by Bravo, this club invited and yet to enter its players
+    if (scenario === 'shared-draft') {
+        leagues.push({ id: `l${next++}`, club: BRAVO.id, status: 'draft', name: 'Lake League', description: 'Bravo against Test Club, home and away.', players: ['b1', 'b2', 'b3'], invitedClubs: ['c1'], entries: [], meetings: 2, everyDays: 14, firstDay: at(10), rules: RULES, matches: [], matchdays: [], winner: null });
+    }
+    // a league between clubs this club hosts, running: three of its players and two of Bravo's
+    if (scenario === 'shared-running') {
+        const league = { id: `l${next++}`, club: 'c1', name: 'Lake League', description: '', players: [...ids.slice(0, 3), 'b1', 'b2'], invitedClubs: [BRAVO.id], entries: [{ player: 'b1', club: BRAVO.id }, { player: 'b2', club: BRAVO.id }], meetings: 1, everyDays: 7, firstDay: at(-5), rules: RULES, matches: [], matchdays: [], winner: null };
+        start(league);
+        league.matches.filter(m => m.day === 1).forEach((m, i) => Object.assign(m, { status: 'done', winner: m.players[i % 2], score: { legs: i % 2 ? [1, 3] : [3, 2] }, game: `x${i}` }));
+        leagues.push(league);
+    }
     // a season of five running: the first matchday played, the second open
     if (scenario === 'running') {
         const league = { id: `l${next++}`, club: 'c1', name: 'Winter League', description: 'Tuesdays in the back room.', players: ids.slice(0, 5), meetings: 1, everyDays: 7, firstDay: at(-5), rules: RULES, matches: [], matchdays: [], winner: null };
@@ -78,6 +103,13 @@ export const leagueMock = (req, res, path, json, send, { players, me }) => {
     if (!rest && req.method === 'PUT') { Object.assign(league, json); return view(league); }
     if (!rest && req.method === 'DELETE') { leagues = leagues.filter(x => x !== league); return send(res, 200, {}); }
     if (rest === '/start') { start(league); return view(league); }
+    if (rest === '/club-players' && req.method === 'PUT') {
+        // as the API: the invited club's players replace those it entered before
+        const mine = new Set((league.entries ?? []).filter(entry => entry.club === 'c1').map(entry => entry.player));
+        league.entries = [...(league.entries ?? []).filter(entry => entry.club !== 'c1'), ...json.players.map(player => ({ player, club: 'c1' }))];
+        league.players = [...league.players.filter(id => !mine.has(id)), ...json.players];
+        return view(league);
+    }
     if (rest === '/cancel') { league.status = 'cancelled'; return view(league); }
     const day = rest.match(/^\/matchdays\/(\d+)\/date$/);
     if (day && league.status !== 'running') return send(res, 409, { message: 'The league is not running.' });

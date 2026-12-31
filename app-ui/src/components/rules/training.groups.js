@@ -56,24 +56,122 @@ export const trainingResult = (id, summary) => {
     const definition = trainingOf(id);
     const entry = summary.rules?.[id];
     if (!definition || !entry?.count) return { count: 0, last: null, best: null, lastAt: null };
-    const last = entry.latest?.at(-1);
+    // a result without a figure ("–", e.g. nothing checked out) says nothing on the card
+    const shown = (value) => {
+        const text = value == null ? null : definition.format(value);
+        return text === '–' ? null : text;
+    };
     return {
         count: entry.count,
-        last: last == null ? null : definition.format(last),
-        best: entry.best == null ? null : definition.format(entry.best),
+        last: shown(entry.latest?.at(-1)),
+        best: shown(entry.best),
         lastAt: entry.lastAt ?? null,
     };
 };
 
-// the two lines of a card: "last 85 · best 210" and "trained 9 times · yesterday" ([] while unknown)
-export const resultLines = (result, now = Date.now()) => {
-    if (!result) return [];
-    if (!result.count) return [t('Not trained yet')];
+/**
+ * How a player does in a game, from their statistics: { games, wins, lastAt }
+ * (games 0 when never), null while unknown. X01, Cricket, Elimination and
+ * Around the Clock by their id, the games of the rules engine by their kind.
+ */
+export const gameResult = (id, stats) => {
+    if (!stats) return null;
+    const { playedGames = {}, wonGames = {}, kpis = {}, lastPlayed = {} } = stats;
+    if (['x01', 'cricket', 'elimination', 'clock'].includes(id)) {
+        return { games: playedGames[id] ?? 0, wins: wonGames[id] ?? 0, lastAt: lastPlayed[id] ?? null };
+    }
+    const entry = kpis.rules?.[id];
+    return { games: entry?.games ?? 0, wins: entry?.wins ?? 0, lastAt: lastPlayed.rules?.[id] ?? null };
+};
+
+/**
+ * Who leads a game in the club (StatsService.loadGameLeaders): the most wins,
+ * with the player for the small avatar and what its tooltip says; null when
+ * nobody has won it yet.
+ */
+export const clubLeader = (id, leaders, playerId) => {
+    const entry = leaders?.[id];
+    if (!entry?.player) return null;
+    const mine = Boolean(playerId) && entry.player.id === String(playerId);
+    return {
+        value: tn(entry.wins, '{{count}} win', '{{count}} wins'),
+        player: entry.player,
+        mine,
+        hint: t('{{name}} · won {{wins}} of {{games}}', { name: mine ? t('You') : entry.player.nickname, wins: entry.wins, games: entry.games }),
+    };
+};
+
+/**
+ * The figures under a game's card, as the trainings' tiles: Won "5 of 12"
+ * and the Win rate, the club's leader last (in gold, as the club's best of a
+ * training), and a quiet line when last ("played yesterday", or Not played
+ * yet). null while the player's statistics are unknown and nobody leads.
+ */
+export const gameFigures = (result, leader = null, now = Date.now()) => {
+    const lead = leader && [{ key: 'club', label: t('Club leader'), value: leader.value, player: leader.player, mine: leader.mine, hint: leader.hint }];
+    if (!result) return lead ? { tiles: lead, meta: null } : null;
+    if (!result.games) return { tiles: lead || [], meta: t('Not played yet') };
     const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
-    return [
-        result.last != null && result.best != null && result.last !== result.best
-            ? t('last {{last}} · best {{best}}', { last: result.last, best: result.best })
-            : result.best != null ? t('best {{best}}', { best: result.best }) : null,
-        [tn(result.count, 'trained {{count}} time', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · '),
+    return {
+        tiles: [
+            { key: 'won', label: t('Won'), value: t('{{wins}} of {{games}}', { wins: result.wins, games: result.games }) },
+            { key: 'rate', label: t('Win rate'), value: `${Math.round(result.wins / result.games * 100)} %` },
+            ...(lead || []),
+        ],
+        meta: when ? t('played {{when}}', { when: when.charAt(0).toLocaleLowerCase() + when.slice(1) }) : null,
+    };
+};
+
+// whether a favourite (StatsService.loadFavourites) is of the game of a card: X01, … by type, the rules games by kind
+export const favouriteOf = (favourites, id) => (favourites ?? []).find(entry => (entry.type === 'rules' ? entry.kind === id : entry.type === id)) ?? null;
+
+/**
+ * What the club's records are asked for, from the player's summary: each
+ * training on the board the player trains most (?boards=kind/key,…), Around
+ * the Clock in the mode and scoring of the latest attempt (?atc=Double/Time).
+ */
+export const recordsQuery = (summary) => ({
+    boards: Object.entries(summary?.rules ?? {})
+        .filter(([, entry]) => entry?.board && typeof entry.board === 'object')
+        .map(([kind, entry]) => `${kind}/${Object.entries(entry.board).map(([key, value]) => `${key}:${value}`).join('|')}`)
+        .join(','),
+    atc: summary?.atc?.last ? `${summary.atc.last.mode ?? 'All'}/${summary.atc.last.timeMs != null ? 'Time' : 'Darts'}` : 'All/Time',
+});
+
+// the club's best of a training: { value, nickname, player, at, mine } ("1,437 points", "Ben", who holds it since when), null without one
+export const clubBest = (id, records, playerId) => {
+    if (!records) return null;
+    let record = null;
+    let value = null;
+    if (id === 'atc') {
+        record = records.atc;
+        value = record && (record.scoring === 'Darts' ? tn(record.value, '{{count}} dart', '{{count}} darts') : formatTrainingTime(record.value));
+    } else if (id === 'x01') {
+        record = records.bot;
+        value = record && average(record.average);
+    } else {
+        record = records.rules?.[id];
+        value = record && (trainingOf(id)?.format(record.score) ?? String(record.score));
+    }
+    if (!record || value == null) return null;
+    return { value, nickname: record.player?.nickname ?? '', player: record.player ?? null, at: record.createdAt ?? null, mine: Boolean(playerId) && record.player?.id === String(playerId) };
+};
+
+/**
+ * The figures under a training's card, as tiles: last (when it is not the
+ * best), best and the club's best with who holds it as a small avatar (the
+ * name on hover; the user's own is their Club record), and
+ * a quiet line how often and when ("trained 9 times · yesterday", or Not
+ * trained yet). null while the player's statistics are unknown.
+ */
+export const trainingFigures = (result, club = null, now = Date.now()) => {
+    if (!result) return null;
+    const tiles = [
+        result.last != null && result.last !== result.best && { key: 'last', label: t('Last'), value: result.last },
+        result.best != null && { key: 'best', label: t('Best'), value: result.best },
+        club && { key: 'club', label: club.mine ? t('Club record') : t('Club best'), value: club.value, player: club.player, at: club.at, mine: club.mine },
     ].filter(Boolean);
+    if (!result.count) return { tiles, meta: t('Not trained yet') };
+    const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
+    return { tiles, meta: [tn(result.count, 'trained once', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · ') };
 };

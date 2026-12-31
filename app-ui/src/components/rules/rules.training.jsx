@@ -24,6 +24,7 @@ import PracticeGoalNews from '../goals/practice.goal.news';
 import UpLink from '../elements/up.link';
 import RulesTrainingBoard from './rules.training.board';
 import RulesDoubles from './rules.doubles';
+import { bestLearned } from '../../utils/checkout.profile';
 import RulesProgress from './rules.progress';
 import { curveLength, hitRatePoints, usualHitRate } from '../../utils/hit.rate';
 import LiveHero from '../games/common/live.hero';
@@ -204,11 +205,11 @@ const TrainingWaysOut = ({ ways }) => {
             {routes.length > 0 && profile?.doubleSource === 'set' &&
                 <span className="x01-ways-note">
                     {(profile.favouriteDoubles?.length ?? 0) > 1
-                    ? t('Your favourite doubles first: {{doubles}} (set in the profile).', { doubles: profile.favouriteDoubles.join(', ') })
-                    : <>{t('Your favourite double first:')}{' '}{profile.favouriteDouble}{' '}{t('(set in the profile).')}</>}
+                    ? t('Your favourite doubles first: {{doubles}} (set in your settings).', { doubles: profile.favouriteDoubles.join(', ') })
+                    : <>{t('Your favourite double first:')}{' '}{profile.favouriteDouble}{' '}{t('(set in your settings).')}</>}
                 </span>}
-            {routes.length > 0 && profile?.doubleSource === 'history' && profile.doubles?.[0] &&
-                <span className="x01-ways-note">{t('Your best doubles first: {{double}} hit {{rate}} % of {{total}} darts in your games.', { double: profile.doubles[0].double, rate: profile.doubles[0].rate, total: profile.doubles[0].total })}</span>}
+            {routes.length > 0 && profile?.doubleSource === 'history' && bestLearned(profile) &&
+                <span className="x01-ways-note">{t('Your best doubles first: {{double}} hit {{rate}} % of {{total}} darts in your games.', { double: bestLearned(profile).double, rate: bestLearned(profile).rate, total: bestLearned(profile).total })}</span>}
         </div>
     );
 };
@@ -556,6 +557,7 @@ const RulesTraining = () => {
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
                 {resumed && !over && <ResumedNote startedAt={running.startedAt} deletesAt={deletesAt(readRunning(kind) ?? running)} onNew={askToStop} />}
                 <LiveHero
+                    playing={!over}
                     rulesId={kind}
                     title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}
                     // the double to throw at is the big figure already: not again under the title

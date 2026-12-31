@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import { bestLearned } from '../../../utils/checkout.profile';
 
 import X01Context from '../../../utils/x01.context';
 import { outModeOf } from '../../../utils/x01.rules';
@@ -30,18 +31,19 @@ const ProfileNote = ({ profile, about }) => {
             return (
                 <span className="x01-ways-note">
                     {(profile.favouriteDoubles?.length ?? 0) > 1
-                    ? t('Your favourite doubles first: {{doubles}} (set in the profile).', { doubles: profile.favouriteDoubles.join(', ') })
-                    : <>{t('Your favourite double first:')}{' '}{profile.favouriteDouble}{' '}{t('(set in the profile).')}</>}
+                    ? t('Your favourite doubles first: {{doubles}} (set in your settings).', { doubles: profile.favouriteDoubles.join(', ') })
+                    : <>{t('Your favourite double first:')}{' '}{profile.favouriteDouble}{' '}{t('(set in your settings).')}</>}
                 </span>
             );
         }
         if (profile.doubleSource === 'history') {
-            const best = profile.doubles[0];
+            const best = bestLearned(profile);
+            if (!best) return null;
             return <span className="x01-ways-note">{t('Your best doubles first: {{double}} hit {{rate}} % of {{total}} darts in your games.', { double: best.double, rate: best.rate, total: best.total })}</span>;
         }
         return null;
     }
-    if (profile.trebleSource === 'set') return <span className="x01-ways-note">{t('Your main treble:')}{' '}{profile.mainTreble}{' '}{t('(set in the profile).')}</span>;
+    if (profile.trebleSource === 'set') return <span className="x01-ways-note">{t('Your main treble:')}{' '}{profile.mainTreble}{' '}{t('(set in your settings).')}</span>;
     if (profile.trebleSource === 'history') return <span className="x01-ways-note">{t('Your main treble from your games:')}{' '}{profile.mainTreble}.</span>;
     return null;
 };

@@ -22,7 +22,7 @@ const dismissed = () => {
  * app is installed or the card is closed.
  */
 // where the card shows: the start page, the dashboard and the profile; with a
-// login also the user's own statistics (where My statistics and the start page lead)
+// login also the user's own statistics (where My profile and the start page lead)
 const PAGES = ['/', '/dashboard', '/me', '/profile'];
 
 const InstallHint = ({ loggedIn = false }) => {

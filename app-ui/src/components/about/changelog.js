@@ -9,6 +9,27 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: '2026.12.7',
+        changes: [
+            t('Casual games between clubs: under Connected clubs, an admin can let a connected club add your players to their games. Their players then show up in your game setup under Players of connected clubs, with their club; the game counts for each player in their own club as well.'),
+            t('Leagues between clubs: when setting up a league, invite a club you are connected with. Their admin enters their players on the league page, you start it once every club has; the matches are played as usual, the table shows each player\'s club, and each club counts its own players\' results.'),
+            t('Every win is celebrated, also in a quick game and against the bot, with the score and in X01 the checkout that won it and which match dart it was; Game shot! is for X01, the other games say Winner!. A first win against the bot, and the first against a bot that strong, get a card of their own. Around the Clock says New personal best! as the other trainings, and after a place on the podium the card comes without a second burst of confetti.'),
+            t('Fix: the ways out no longer finish on a double you seldom throw because a few darts at it went in. With favourite doubles set in your settings, only those count, then the usual doubles; without, up to three are learned from your games among the usual finishing doubles (D20, D16, D18, D8 …), each with at least 15 darts, and a double you go for often is not overtaken by a lucky few. The best double of the doubles chart is worked out the same way, and doubles with few darts are marked.'),
+            t('The X01 game shows which match dart it is ("Match dart 3"), and no longer shows Match dart once the three darts of a visit are in; after the game, Match darts says how many each player had.'),
+            t('After a game, whoever landed in the Hall of Shame is no longer tarred and feathered over the page; what they got stays listed under the game\'s badges.'),
+            t('Recent trainings shows the small picture of whoever trained, where a run of Bob\'s 27 went out ("out at D7"), and the latest 20 with Show all.'),
+            t('Fix: in Recent trainings, trainings with the same points no longer all get the same medal; as on the training\'s scoreboard, its own tiebreak decides (Bob\'s 27: whoever got further).'),
+            t('Darts A–Z has 17 more terms, among them Champagne shot, Champagne breakfast, Double top, Baby ton, Fish and Match dart, and more other names for terms already there.'),
+            t('Shared tournaments count for every club taking part: a match your players played in a connected club\'s tournament is now in your club\'s games, head to head, comparison, club figures and records and in the club view of a profile, with the other club\'s players by name; it stays the host\'s to delete, and each club\'s records and figures count only its own players.'),
+            t('My statistics is now called My profile, and Profile under your name at the bottom of the menu is now Settings: your account, your player, how you play and your notifications.'),
+            t('Tournaments and leagues in Cricket, Elimination or Around the Clock: choose the game once when setting one up, with its settings (the variant of Cricket, the target and how a game of Elimination starts and ends, the ring that counts in Around the Clock); every match is one game of it, decided by its winner, and the table ranks by wins.'),
+            t('Cricket and Elimination in doubles: with four players, two teams of two, the first and third against the second and fourth, as in X01. In Cricket partners share their marks and score, in Elimination one score (landing on the other team\'s score sends both back to zero); each keeps their own darts and figures, and both partners win. The game, the big screen and the result show the teams; a rematch and Play again keep them.'),
+            t('All games shows on every card how many of those games you won, your win rate and when you last played, how many play it beside its name, and Play again starts the game you play most, with the same settings and opponents, at once; the line above the button says against whom and with which settings; a gold tile shows who leads the club in that game, with the most wins. On All trainings, Train again starts a training you have done at once, set up as last time; every card shows the club\'s best with the same settings, and the training the coach recommends is marked Coach.'),
+            t('Fix: on a phone the tab bar is back as soon as a game or training is over, on its result, not only once you leave the page.'),
+            t('More games and More trainings are now All games and All trainings: All games also has X01, Cricket, Elimination and Around the Clock, every game and training is described in shorter words, and under Training the menu lists X01 against the bot and the two trainings you train most (Around the Clock is under All trainings).'),
+        ],
+    },
+    {
         version: '2026.12.6',
         changes: [
             t('After a training the goals it counts for are named once, each as a tag with how far it is now ("Bob\'s 27: 3 times · 1/3").'),

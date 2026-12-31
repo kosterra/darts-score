@@ -13,7 +13,7 @@ import RoundsLineChart from '../charts/rounds.line.chart';
 import { PLAYER_COLORS } from '../charts/chart.theme';
 import { TargetBars } from '../../training/atc.darts.result';
 import { TARGETS, hardestTargets, targetLabel } from '../../../utils/atc.darts';
-import UpLink from '../../elements/up.link';
+import { MatchUpLink, ToTheBracket } from '../common/match.links';
 import { clockProgress, clockRematch, clockResults, replayClock, skipsAhead } from '../../../utils/clock.game';
 import { t } from '../../../utils/i18n';
 import { CLOCK_LEVEL, judgeLevel } from '../../../rules/levels.play';
@@ -81,14 +81,15 @@ const ClockGameStats = () => {
         navigate(`/clock/${created.id}`);
     };
 
-    const actions = <GameResultActions goOnTo={game.hasWinner ? null : `/clock/${id}`} compare={players.length > 1 ? { players, type: 'clock' } : null} playerCount={game.players.length} onRestart={onRestartGame} onNewGame={() => navigate('/clock', { replace: true })} />;
+    // a tournament match: on to its bracket, no rematch
+    const actions = game.tournament?.id ? <ToTheBracket tournamentId={game.tournament.id} /> : <GameResultActions goOnTo={game.hasWinner ? null : `/clock/${id}`} compare={players.length > 1 ? { players, type: 'clock' } : null} playerCount={game.players.length} onRestart={onRestartGame} onNewGame={() => navigate('/clock', { replace: true })} />;
 
     const winners = players.filter(player => game.playerModels?.[player.id]?.hasWonGame);
 
     return (
         <div className="container-fluid p-4 border-0">
             <div className="game-stats-page">
-                <UpLink to="/games" label={t('Games')} />
+                <MatchUpLink game={game} to="/games" label={t('Games')} />
                 <GameResultHeader
                     celebrate={justFinished && game.hasWinner}
                     game={game}

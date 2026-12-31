@@ -78,7 +78,7 @@ export const yearReview = async (playerId, year) => {
     // the rival: the one played most against, and how it went (in doubles the partner played with, not against)
     const rivals = new Map();
     for (const game of together) {
-        const team = game.kind === 'x01' ? [id, ...partnersOf(game, id)] : [id];
+        const team = [id, ...partnersOf(game, id)];
         for (const other of (game.players ?? []).map(String).filter(entry => !team.includes(entry))) {
             const entry = rivals.get(other) ?? { player: other, games: 0, wins: 0 };
             entry.games += 1;

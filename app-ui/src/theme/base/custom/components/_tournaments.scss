@@ -499,6 +499,17 @@
 }
 
 .league-table { max-width: 32rem; }
+// a league between clubs: the nickname first, the club's tag after it giving way on a phone
+.league-player-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+
+    > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; max-width: 60%; }
+    .p-tag { min-width: 0; }
+    .p-tag-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 .league-matches {
     display: grid;
