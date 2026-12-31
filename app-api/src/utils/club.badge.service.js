@@ -51,7 +51,7 @@ const loadClubEvents = async (clubId) => {
         db.rulesTraining.find({ club: clubId }, 'kind createdAt player').lean(),
         // the club's own tournaments and those it was invited to, played to the final
         db.tournament.find({ $or: [{ club: clubId }, { invitedClubs: clubId }], status: 'finished' }, 'finishedAt winner').lean(),
-        db.league.find({ club: clubId, status: 'finished' }, 'finishedAt winner').lean(),
+        db.league.find({ $or: [{ club: clubId }, { invitedClubs: clubId }], status: 'finished' }, 'finishedAt winner').lean(),
     ]);
     const ends = [
         ...tournaments.map(entry => ({ kind: 'tournament', type: 'tournament', id: String(entry._id), at: entry.finishedAt, player: entry.winner ?? null })),

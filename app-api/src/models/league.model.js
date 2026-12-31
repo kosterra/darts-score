@@ -1,7 +1,7 @@
 import { LEAGUE_STATUSES, MEETINGS } from '../rules/leagues.js';
 import { EVENT_GAMES } from '../rules/tournaments.js';
 
-// A league of a club (see rules/leagues.js and utils/leagues.js): its players,
+// A league of a club, or between connected clubs (see rules/leagues.js and utils/leagues.js): its players,
 // how often they meet, the rules of every match, the matchdays with their
 // dates and every match (played as an X01 game, or decided by an admin).
 export default (mongoose) => {
@@ -21,6 +21,10 @@ export default (mongoose) => {
       game:        { type: String, enum: EVENT_GAMES, default: 'x01' },
       status:      { type: String, enum: LEAGUE_STATUSES, default: 'draft', index: true },
       players:     { type: [String], default: [] },
+      // a league between clubs: the connected clubs the host invited, and the club each
+      // of their players plays for (the host's own players are not listed here)
+      invitedClubs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'club' }], default: [], index: true },
+      entries:     { type: [{ _id: false, player: String, club: { type: mongoose.Schema.Types.ObjectId, ref: 'club' } }], default: [] },
       meetings:    { type: Number, enum: MEETINGS, default: 1 },
       rules,
       // the first matchday and how many days from one to the next

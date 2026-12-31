@@ -8285,10 +8285,10 @@ paths:
     get:
       tags:
         - Leagues
-      summary: 'The leagues of the club, the newest first'
+      summary: 'The leagues of the club and the leagues between clubs it is invited to, the newest first'
       responses:
         '200':
-          description: '{ leagues: [ ] } each as the app shows it: setup, status, players with their names (names), matchdays, matches, and the player asking (myPlayer)'
+          description: '{ leagues: [ ] } each as the app shows it: setup, status, players with their names (names, with the club each plays for), matchdays, matches, and the player asking (myPlayer); between clubs also shared: true, invitedClubs, entries ([{ player, club }] of the invited clubs'' players) and clubs ({ [id]: { id, name, logo, country, host } })'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -8321,6 +8321,11 @@ paths:
                   type: array
                   items:
                     type: string
+                invitedClubs:
+                  type: array
+                  items:
+                    type: string
+                  description: 'A league between clubs: connected clubs invited, whose admins enter their own players (only while it is a draft). players are then the host club''s own'
                 meetings:
                   type: integer
                   enum: [1, 2]
@@ -8400,6 +8405,11 @@ paths:
                   type: array
                   items:
                     type: string
+                invitedClubs:
+                  type: array
+                  items:
+                    type: string
+                  description: 'A league between clubs: connected clubs invited, whose admins enter their own players (only while it is a draft). players are then the host club''s own'
                 meetings:
                   type: integer
                   enum: [1, 2]
@@ -8464,6 +8474,47 @@ paths:
           schema:
             type: string
       operationId: deleteLeaguesByid
+  /api/leagues/{id}/club-players:
+    put:
+      tags:
+        - Leagues
+      summary: 'The players of an invited club in a league between clubs (that club''s admins, while it is a draft)'
+      description: 'The list replaces the club''s players before: members of the club, none playing for another club of the league already.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - players
+              properties:
+                players:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 'The league as the app shows it'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Not an admin of an invited club
+        '404':
+          description: No such league
+        '409':
+          description: 'Not possible in the state the league is in, or the club hosts it'
+        '422':
+          description: What was sent cannot be taken
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      operationId: putLeaguesByidClubPlayers
   /api/leagues/{id}/start:
     post:
       tags:

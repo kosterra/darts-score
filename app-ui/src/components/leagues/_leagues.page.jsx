@@ -15,6 +15,9 @@ import { Lines } from '../elements/skeletons';
 
 // one league in the list: its name, where it stands, and the line that matters now
 const LeagueRow = ({ league }) => {
+    const { activeClub } = useAuth();
+    // a league between clubs: the other clubs taking part
+    const others = league.shared ? Object.values(league.clubs ?? {}).filter(club => club.id !== activeClub?.id).map(club => club.name) : [];
     const status = LEAGUE_STATUS_WORDS[league.status];
     const played = league.matches.filter(isDecided).length;
     const line = {
@@ -29,7 +32,7 @@ const LeagueRow = ({ league }) => {
                 <span className={`game-type-icon ${league.status === 'finished' ? 'game-type-won' : 'game-type-league'}`} aria-hidden="true">{league.status === 'finished' ? <FaTrophy /> : <FaListOl />}</span>
                 <span className="tournament-row-text">
                     <span className="text-default fw-semibold text-truncate">{league.name}</span>
-                    <span className="text-subtle fs-8 text-truncate">{line}</span>
+                    <span className="text-subtle fs-8 text-truncate">{line}{others.length > 0 && ` · ${t('with {{clubs}}', { clubs: others.join(', ') })}`}</span>
                 </span>
                 <span className="tournament-row-tags">
                     {league.myPlayer && league.players.includes(league.myPlayer) && league.status === 'running' && <Tag value={t('You play')} severity="success" />}
@@ -42,7 +45,8 @@ const LeagueRow = ({ league }) => {
 
 /**
  * The leagues of the club: everyone against everyone in matchdays, the
- * table from the matches. Its admins set up new ones.
+ * table from the matches. Its admins set up new ones; the leagues between
+ * clubs it is invited to are listed too.
  */
 const LeaguesPage = () => {
     const { isClubAdmin } = useAuth();

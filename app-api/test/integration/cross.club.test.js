@@ -174,3 +174,71 @@ describe('a shared tournament', () => {
         expect(reach.status).toBe(404);
     });
 });
+
+describe('a league between clubs', () => {
+    const ELIMINATION = { targetScore: 101, gameInMode: 'Straight In', gameOutMode: 'Straight Out' };
+    const setup = () => ({ name: 'Two Clubs League', game: 'elimination', meetings: 1, everyDays: 7, firstDay: new Date(Date.now() + 7 * DAY).toISOString(), rules: ELIMINATION });
+
+    it('the host invites a connected club, only clubs it is connected with, and may save it short of players', async () => {
+        const stranger = await db.club.create({ name: 'Charlie Darts Club', admins: [] });
+        const refused = await as(state.alice, state.clubA).post('/api/leagues', { ...setup(), players: state.aPlayers.slice(0, 2), invitedClubs: [String(stranger._id)] });
+        expect(refused.status).toBe(422);
+
+        const created = await as(state.alice, state.clubA).post('/api/leagues', { ...setup(), players: state.aPlayers.slice(0, 2), invitedClubs: [state.clubB] });
+        expect(created.status).toBe(201);
+        expect(created.body).toMatchObject({ shared: true, status: 'draft', invitedClubs: [state.clubB], players: state.aPlayers.slice(0, 2) });
+        state.lId = created.body.id;
+        // the invited club's admin hears of it and sees the draft; its members do not yet
+        expect(await db.notification.exists({ kind: 'leagueInvited', club: state.clubB })).toBeTruthy();
+        const bList = await as(state.bob, state.clubB).get('/api/leagues');
+        expect(bList.body.leagues.map(league => league.id)).toContain(state.lId);
+        // an outsider cannot reach it
+        expect((await as(state.eve, state.clubB).get(`/api/leagues/${state.lId}`)).status).toBe(403);
+    });
+
+    it('the guest admin enters only its own players and cannot run the league; the host cannot start before', async () => {
+        expect((await as(state.alice, state.clubA).post(`/api/leagues/${state.lId}/start`)).status).toBe(409);
+        // another club's player, and the host using the guests' way
+        expect((await as(state.bob, state.clubB).put(`/api/leagues/${state.lId}/club-players`, { players: [state.aPlayers[3]] })).status).toBe(422);
+        expect((await as(state.alice, state.clubA).put(`/api/leagues/${state.lId}/club-players`, { players: [state.aPlayers[3]] })).status).toBe(409);
+        const entered = await as(state.bob, state.clubB).put(`/api/leagues/${state.lId}/club-players`, { players: state.bPlayers.slice(0, 2) });
+        expect(entered.status).toBe(200);
+        expect(entered.body.players).toEqual([...state.aPlayers.slice(0, 2), ...state.bPlayers.slice(0, 2)]);
+        expect(entered.body.names[state.bPlayers[0]].club).toBe(state.clubB);
+        // the host's admin changes its own players; the guests' stay
+        const changed = await as(state.alice, state.clubA).put(`/api/leagues/${state.lId}`, { ...setup(), players: state.aPlayers.slice(0, 1) });
+        expect(changed.status).toBe(200);
+        expect(changed.body.players).toEqual([state.aPlayers[0], ...state.bPlayers.slice(0, 2)]);
+        // the guest admin cannot change, start or delete the host's league
+        expect((await as(state.bob, state.clubB).put(`/api/leagues/${state.lId}`, { ...setup(), players: [] })).status).toBe(404);
+        expect((await as(state.bob, state.clubB).post(`/api/leagues/${state.lId}/start`)).status).toBe(404);
+        expect((await as(state.bob, state.clubB).del(`/api/leagues/${state.lId}`)).status).toBe(404);
+        expect((await as(state.alice, state.clubA).post(`/api/leagues/${state.lId}/start`)).status).toBe(200);
+    });
+
+    it('a match between the clubs is played from the guest club and counts for each club\'s own player', async () => {
+        const league = await db.league.findById(state.lId).lean();
+        const match = league.matches.find(entry => entry.players.includes(state.aPlayers[0]));
+        const started = await as(state.alice, state.clubA).post(`/api/leagues/${state.lId}/matches/${match.id}/start`, { first: state.bPlayers.find(id => match.players.includes(id)) });
+        expect(started.status).toBe(201);
+        const game = await db.elimination.findById(started.body.game).lean();
+        expect(game.guestClubs.map(String)).toEqual([state.clubB]);
+        const [b, a] = game.players;
+
+        // the guest club plays it (the game stays the host's); an outsider cannot
+        expect((await as(state.eve, state.clubB).get(`/api/games/elimination/${game._id}`)).status).toBe(403);
+        const won = await as(state.bob, state.clubB).put(`/api/games/elimination/${game._id}`, {
+            ...ELIMINATION, players: [b, a], numberOfPlayers: 2,
+            visits: [{ player: b, darts: ['T20', 'S20', 'S20'] }, { player: a, darts: ['0', '0', '0'] }, { player: b, darts: ['S1', '', ''] }],
+        });
+        expect(won.status).toBe(200);
+        expect(won.body.hasWinner).toBe(true);
+        const after = await db.league.findById(state.lId).lean();
+        expect(after.matches.find(entry => entry.id === match.id)).toMatchObject({ status: 'done', winner: b });
+        // one tally per club, each with its own player only
+        const tallies = await db.clubTally.find({ sourceId: String(game._id) }).lean();
+        expect(Object.fromEntries(tallies.map(tally => [String(tally.club), tally.players.map(String)]))).toEqual({ [state.clubA]: [a], [state.clubB]: [b] });
+        // a game of the league for the guest club's statistics
+        expect((await as(state.bob, state.clubB).get(`/api/leagues/${state.lId}`)).body.matches.find(entry => entry.id === match.id).status).toBe('done');
+    });
+});

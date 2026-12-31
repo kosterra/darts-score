@@ -29,6 +29,7 @@ vi.mock('../models/db.model.js', () => ({
             findById: async () => null,
         },
         tournament: { findById: () => lean(sharedTournament), find: () => lean([]) },
+        league: { find: () => lean([]) },
         user: { find: (query) => lean(byIds(users, query._id.$in)) },
         playerContact: { find: () => lean(contacts) },
         notification: { create: async (doc) => { notices.push(doc); return doc; } },

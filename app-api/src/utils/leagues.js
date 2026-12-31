@@ -1,6 +1,6 @@
 import logger from '../models/logger.model.js';
 import db from '../models/db.model.js';
-import { dueOf, leagueMatches, leagueSetupError, leagueTable, matchdayCount, matchdayDates, seasonOver } from '../rules/leagues.js';
+import { MAX_LEAGUE_PLAYERS, MIN_LEAGUE_PLAYERS, dueOf, leagueMatches, leagueSetupError, leagueTable, matchdayCount, matchdayDates, seasonOver } from '../rules/leagues.js';
 import { EVENT_GAMES, cleanRules, gameOfEvent, isDecided } from '../rules/tournaments.js';
 import { matchGameOf, matchModelOf, scoreOf as matchScoreOf } from './tournaments.js';
 import { deliverQuietly } from './notify.js';
@@ -8,12 +8,19 @@ import { untilSaved } from './retry.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
 import { shirtOf } from './shirts.js';
 import { withMatchGames } from './match.games.js';
+import { guestClubsOf } from './club.games.js';
 
 /**
  * The leagues of a club (see rules/leagues.js): set up by its admins with
  * the players, how often they meet and the rules; started with the whole
  * season in matchdays; every match an X01 game (or decided by an admin), the
  * table worked out from them. The admins move matchdays and single matches.
+ *
+ * A league between clubs: the host invites connected clubs, whose admins
+ * enter their own players while it is a draft (entries keeps the club of
+ * each). The host's admins run it; the match games are stored with the host,
+ * marked with the guest clubs (see club.games.js), and each club counts its
+ * own players' results.
  */
 
 export const NAME_MAX = 80;
@@ -35,16 +42,49 @@ const accountsOf = async (playerIds) => {
     return new Map(players.map(player => [String(player._id), player]));
 };
 
+// the club a player plays for in the league: their club's entry, else the host
+export const clubOfPlayer = (league, playerId) => String((league.entries ?? []).find(entry => String(entry.player) === String(playerId))?.club ?? league.club);
+
+// the host and the invited clubs
+export const clubsOfLeague = (league) => [String(league.club), ...(league.invitedClubs ?? []).map(String)];
+
+/**
+ * True when a club takes part in a league: it hosts it or is invited to it.
+ * Lets a club of a league between clubs act on its match games, which are
+ * stored with the host.
+ */
+export const participatesInLeague = async (clubId, leagueId) => {
+    if (!db.mongoose.isValidObjectId(leagueId)) return false;
+    const league = await db.league.findById(leagueId, 'club invitedClubs').lean();
+    return Boolean(league) && clubsOfLeague(league).includes(String(clubId));
+};
+
 const tellPlayers = async (league, playerIds, notice) => {
     const players = await accountsOf(playerIds);
     await deliverQuietly([...players.values()].filter(player => player.user).map(player => ({
-        user: player.user, club: league.club, link: `/leagues/${league._id}`, ...(typeof notice === 'function' ? notice(player) : notice),
+        user: player.user, club: clubOfPlayer(league, player._id), link: `/leagues/${league._id}`, ...(typeof notice === 'function' ? notice(player) : notice),
     })));
 };
 
 const tellAdmins = async (league, notice) => {
     const club = (await db.club.findById(league.club, 'admins').lean()) ?? { admins: [] };
     await deliverQuietly((club.admins ?? []).map(admin => ({ user: admin, club: league.club, link: `/leagues/${league._id}`, ...notice })));
+};
+
+/**
+ * The admins of clubs just invited to a league hear of it, to enter their
+ * players. clubIds: the newly invited ones.
+ */
+export const tellInvitedClubs = async (league, clubIds) => {
+    if (!clubIds.length) return;
+    const [host, clubs] = await Promise.all([
+        db.club.findById(league.club, 'name').lean(),
+        db.club.find({ _id: { $in: clubIds } }, 'admins').lean(),
+    ]);
+    await deliverQuietly(clubs.flatMap(club => (club.admins ?? []).map(admin => ({
+        user: admin, club: club._id, link: `/leagues/${league._id}`,
+        kind: 'leagueInvited', title: `${host?.name ?? '?'} invites you to ${league.name}`, body: 'Enter the players of your club on the league page.',
+    }))));
 };
 
 // ---------------------------------------------------------------------------
@@ -54,9 +94,13 @@ const tellAdmins = async (league, notice) => {
 /**
  * What an admin sent to set up a league, checked: { setup } or { error }.
  * Once it runs, only the name and description change (and the dates, on
- * their own way). The players have to be members of the club.
+ * their own way). The players have to be members of the club; in a league
+ * between clubs (invitedClubs: the clubs invited, undefined to keep them)
+ * these are the host's own, and the players the invited clubs entered stay
+ * while their club is invited. Such a draft may still be short of players:
+ * the others come from the invited clubs.
  */
-export const checkSetup = async (body, clubId, stored = null) => {
+export const checkSetup = async (body, clubId, stored = null, { invitedClubs } = {}) => {
     const name = String(body.name ?? stored?.name ?? '').trim();
     if (!name) return { error: 'Give the league a name.' };
     if (name.length > NAME_MAX) return { error: `The name is at most ${NAME_MAX} characters.` };
@@ -64,7 +108,12 @@ export const checkSetup = async (body, clubId, stored = null) => {
     if (description.length > DESCRIPTION_MAX) return { error: `The description is at most ${DESCRIPTION_MAX} characters.` };
     if (stored && stored.status !== 'draft') return { setup: { name, description } };
 
-    const players = (Array.isArray(body.players) ? body.players : stored?.players ?? []).map(String);
+    const invited = (invitedClubs ?? stored?.invitedClubs ?? []).map(String);
+    const entries = (stored?.entries ?? []).filter(entry => invited.includes(String(entry.club))).map(entry => ({ player: String(entry.player), club: entry.club }));
+    const guests = new Set(entries.map(entry => entry.player));
+    // the host's own players (the invited clubs' are theirs to change)
+    const own = [...new Set((Array.isArray(body.players) ? body.players : stored?.players ?? []).map(String))].filter(id => !guests.has(id));
+    const players = [...own, ...guests];
     const meetings = Number(body.meetings ?? stored?.meetings ?? 1);
     const everyDays = Number(body.everyDays ?? stored?.everyDays ?? 7);
     const firstDay = body.firstDay ? new Date(body.firstDay) : stored?.firstDay ?? null;
@@ -72,12 +121,40 @@ export const checkSetup = async (body, clubId, stored = null) => {
     // the game of every match (X01 by default)
     const game = body.game ?? stored?.game ?? 'x01';
     if (!EVENT_GAMES.includes(game)) return { error: 'Choose the game.' };
-    const problem = leagueSetupError({ players, meetings, rules, first: firstDay, everyDays, game });
+    // a league between clubs: the check of the players' number waits for the start
+    const counted = invited.length && players.length < MIN_LEAGUE_PLAYERS ? [...players, ...Array.from({ length: MIN_LEAGUE_PLAYERS }, (_, index) => `open-${index}`)] : players;
+    const problem = leagueSetupError({ players: counted, meetings, rules, first: firstDay, everyDays, game });
     if (problem) return { error: problem };
-    if (!players.every(id => db.mongoose.isValidObjectId(id))) return { error: 'Only players of the club play in its league.' };
-    const known = await db.player.countDocuments({ _id: { $in: players }, clubs: clubId });
-    if (known !== players.length) return { error: 'Only players of the club play in its league.' };
-    return { setup: { name, description, game, players, meetings, everyDays, firstDay, rules: cleanRules(rules, game) } };
+    if (!own.every(id => db.mongoose.isValidObjectId(id))) return { error: 'Only players of the club play in its league.' };
+    const known = await db.player.countDocuments({ _id: { $in: own }, clubs: clubId });
+    if (known !== own.length) return { error: 'Only players of the club play in its league.' };
+    return { setup: { name, description, game, players, invitedClubs: invited, entries, meetings, everyDays, firstDay, rules: cleanRules(rules, game) } };
+};
+
+/**
+ * The admin of an invited club enters its players into a league between
+ * clubs while it is a draft: the list replaces the club's players before.
+ * Members of that club only, none playing for another club already.
+ */
+export const setClubPlayers = async (league, clubId, playerIds) => {
+    if (league.status !== 'draft') throw failure('The league has started already.', 409);
+    const club = String(clubId);
+    if (!(league.invitedClubs ?? []).map(String).includes(club)) throw failure('Your club is not invited to this league.', 403);
+    const ids = [...new Set((Array.isArray(playerIds) ? playerIds : []).map(String))];
+    if (!ids.every(id => db.mongoose.isValidObjectId(id))) throw failure('Only players of the club play in its league.', 422);
+    const known = await db.player.countDocuments({ _id: { $in: ids }, clubs: clubId, guest: { $ne: true }, anonymizedAt: null });
+    if (known !== ids.length) throw failure('Only players of the club play in its league.', 422);
+    const before = new Set((league.entries ?? []).filter(entry => String(entry.club) === club).map(entry => String(entry.player)));
+    const others = league.players.map(String).filter(id => !before.has(id));
+    if (ids.some(id => others.includes(id))) throw failure('This player already plays in the league for another club.', 409);
+    if (others.length + ids.length > MAX_LEAGUE_PLAYERS) throw failure(`A league has at most ${MAX_LEAGUE_PLAYERS} players.`, 422);
+    league.entries = [
+        ...(league.entries ?? []).filter(entry => String(entry.club) !== club).map(entry => ({ player: String(entry.player), club: entry.club })),
+        ...ids.map(id => ({ player: id, club: clubId })),
+    ];
+    league.players = [...others, ...ids];
+    await league.save();
+    return league;
 };
 
 /**
@@ -87,6 +164,9 @@ export const checkSetup = async (body, clubId, stored = null) => {
  */
 export const startLeague = async (league) => {
     if (league.status !== 'draft') throw failure('The league has started already.', 409);
+    // between clubs: every invited club plays with at least one player
+    const entered = new Set((league.entries ?? []).map(entry => String(entry.club)));
+    if ((league.invitedClubs ?? []).some(club => !entered.has(String(club)))) throw failure('Every invited club has to enter its players first.', 409);
     const problem = leagueSetupError({ players: league.players, meetings: league.meetings, rules: league.rules, first: league.firstDay, everyDays: league.everyDays, game: gameOfEvent(league) });
     if (problem) throw failure(problem, 422);
     const players = league.players.map(String);
@@ -138,7 +218,9 @@ export const startMatch = async (league, matchKey, { first = null } = {}) => {
     const [a, b] = match.players;
     const players = first === b ? [b, a] : [a, b];
     const stored = matchGameOf(league, league.rules, players);
-    const game = await matchModelOf(league).create({ ...stored, club: league.club, friendly: false, league: { id: league._id, match: match.id } });
+    // between clubs: stored with the host, marked with the clubs of the other players
+    const guestClubs = guestClubsOf(league, players);
+    const game = await matchModelOf(league).create({ ...stored, club: league.club, ...(guestClubs.length && { guestClubs }), friendly: false, league: { id: league._id, match: match.id } });
     match.status = 'running';
     match.game = game._id;
     league.matches = matches;
@@ -164,9 +246,9 @@ const decide = async (league, matches, match, winner, extra = {}) => {
         const names = await accountsOf([league.winner]);
         await tellPlayers(league, league.players.map(String), { kind: 'leagueWon', title: `${names.get(league.winner)?.nickname ?? '?'} wins ${league.name}` });
         logger.info(`League ${league._id} won by ${league.winner}`);
-        // the club's badges for league seasons played to the end
+        // the clubs' badges for league seasons played to the end: the host and the clubs it invited
         const { syncClubsAfterEnd } = await import('./club.badge.service.js');
-        await syncClubsAfterEnd([league.club]);
+        await syncClubsAfterEnd(clubsOfLeague(league));
     }
 };
 
@@ -293,11 +375,21 @@ export const leagueView = async (league, { playerId = null, games = false } = {}
     const plainJson = typeof league.toJSON === 'function' ? league.toJSON() : league;
     const json = games ? { ...plainJson, matches: await withMatchGames(plainJson.matches ?? [], gameOfEvent(plainJson)) } : plainJson;
     const players = await db.player.find({ _id: { $in: (json.players ?? []).map(String) } }, 'nickname firstname lastname profileImg country shirt').lean();
+    // a league between clubs: the clubs taking part with their names, and each player's club
+    const shared = (json.invitedClubs ?? []).length > 0;
+    const clubDocs = shared ? await db.club.find({ _id: { $in: clubsOfLeague(json) } }, 'name logo country').lean() : [];
     return {
         ...json,
         players: (json.players ?? []).map(String),
+        invitedClubs: (json.invitedClubs ?? []).map(String),
+        entries: (json.entries ?? []).map(entry => ({ player: String(entry.player), club: String(entry.club) })),
+        shared,
+        clubs: Object.fromEntries(clubDocs.map(club => [String(club._id), {
+            id: String(club._id), name: club.name, logo: club.logo ?? '', country: club.country ?? '', host: String(club._id) === String(json.club),
+        }])),
         names: Object.fromEntries(players.map(player => [String(player._id), {
             id: String(player._id), nickname: player.nickname, firstname: player.firstname, lastname: player.lastname, profileImg: player.profileImg, country: player.country, shirt: shirtOf(player),
+            club: clubOfPlayer(json, player._id),
         }])),
         myPlayer: playerId ? String(playerId) : null,
     };

@@ -5,7 +5,7 @@ import { requireClubAdmin } from '../middleware/auth.middleware.js';
 import * as LeagueController from '../controllers/league.controller.js';
 import { LEAGUE_MATCH_ID } from '../rules/leagues.js';
 
-// the leagues of the selected club: its admins run them, its members play
+// the leagues of the selected club and those it is invited to: the host's admins run them, the members play
 export default (app) => {
     const router = Router();
     const id = param('id').isMongoId().withMessage('Invalid league.');
@@ -18,6 +18,8 @@ export default (app) => {
     // the club's admins
     router.post('/', requireClubAdmin, LeagueController.create);
     router.put('/:id', requireClubAdmin, id, validate, LeagueController.update);
+    // an invited club's admin enters its players into a league between clubs
+    router.put('/:id/club-players', requireClubAdmin, id, body('players').isArray({ max: 20 }).withMessage('Choose the players.'), validate, LeagueController.clubPlayers);
     router.delete('/:id', requireClubAdmin, id, validate, LeagueController.remove);
     router.post('/:id/start', requireClubAdmin, id, validate, LeagueController.start);
     router.post('/:id/cancel', requireClubAdmin, id, validate, LeagueController.cancel);

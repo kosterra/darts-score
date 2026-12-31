@@ -279,7 +279,7 @@ export const mergeTallies = (tallies) => {
 
 /**
  * The tallies the club rating of these clubs is worked out from: their own,
- * and for the games of a shared tournament they took part in the other
+ * and for the games of a shared tournament or league they took part in the other
  * clubs' tallies of the same games, joined by game (see mergeTallies).
  */
 export const ratingTallies = async (clubIds) => {
@@ -290,6 +290,11 @@ export const ratingTallies = async (clubIds) => {
         { $or: [{ club: { $in: ids } }, { invitedClubs: { $in: ids } }], 'invitedClubs.0': { $exists: true } },
         'club invitedClubs matches.game',
     ).lean();
+    // likewise the leagues between clubs
+    shared.push(...await db.league.find(
+        { $or: [{ club: { $in: ids } }, { invitedClubs: { $in: ids } }], 'invitedClubs.0': { $exists: true } },
+        'club invitedClubs matches.game',
+    ).lean());
     const games = [...new Set(shared.flatMap(tournament => (tournament.matches ?? []).map(match => match.game).filter(Boolean).map(String)))];
     const others = [...new Set(shared.flatMap(tournament => [tournament.club, ...(tournament.invitedClubs ?? [])].map(String)))].filter(id => !ids.includes(id));
     const theirs = games.length && others.length

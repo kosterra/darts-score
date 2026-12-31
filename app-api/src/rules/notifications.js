@@ -55,7 +55,7 @@ export const NOTIFICATION_TOPICS = [
     { id: 'goalEnding', group: 'admin', kinds: ['goalEnding'], inApp: true, mail: 'off' },
     { id: 'inviteUnused', group: 'admin', kinds: ['inviteUnused'], inApp: true, mail: 'off' },
     { id: 'tournamentAdmin', group: 'admin', kinds: ['tournamentClosed', 'tournamentOverdue'], inApp: true, mail: 'instant' },
-    { id: 'leagueAdmin', group: 'admin', kinds: ['leagueOverdue'], inApp: true, mail: 'off' },
+    { id: 'leagueAdmin', group: 'admin', kinds: ['leagueOverdue', 'leagueInvited'], inApp: true, mail: 'off' },
     { id: 'clubSummary', group: 'admin', kinds: [], mailOnly: true, mails: ['off', 'weekly'], inApp: false, mail: 'off' },
 
     { id: 'alertsCritical', group: 'global', kinds: ['alertCritical'], inApp: true, mail: 'instant' },

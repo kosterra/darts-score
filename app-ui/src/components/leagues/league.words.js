@@ -14,3 +14,6 @@ export const leagueName = (league, playerId) => league.names?.[playerId]?.nickna
 
 // the league as the match cards of the tournaments read it (players by id, the player asking)
 export const asTournament = (league) => ({ players: league.names ?? {}, entries: [], myPlayer: league.myPlayer, matches: league.matches ?? [], status: league.status, game: league.game });
+
+// a league between clubs: the club a player plays for, as a tag (null in a league of one club)
+export const leagueClubOf = (league, playerId) => (league.shared ? league.clubs?.[league.names?.[playerId]?.club] ?? null : null);
