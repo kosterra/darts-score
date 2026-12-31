@@ -57,6 +57,9 @@ const searchPlayers = async (searchTerm, { includeGuests = false } = {}) => {
     }
 };
 
+// players of connected clubs that share them with the club, for a game: [{ …, otherClub, club: { id, name } }]
+const connectedPlayers = () => requestJSON(API_URL + 'players/connected');
+
 // when each player last played in the club: { [playerId]: date }
 const lastPlayed = async () => {
     const response = await fetch(API_URL + 'players/last-played', { method: 'GET', headers: getHeaders(false) });
@@ -227,6 +230,7 @@ const PlayerService = {
     createPlayer,
     getPlayer,
     searchPlayers,
+    connectedPlayers,
     lastPlayed,
     findPlayersByIds,
     updatePlayer,

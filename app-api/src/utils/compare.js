@@ -295,8 +295,19 @@ export const ratingTallies = async (clubIds) => {
         { $or: [{ club: { $in: ids } }, { invitedClubs: { $in: ids } }], 'invitedClubs.0': { $exists: true } },
         'club invitedClubs matches.game',
     ).lean());
-    const games = [...new Set(shared.flatMap(tournament => (tournament.matches ?? []).map(match => match.game).filter(Boolean).map(String)))];
-    const others = [...new Set(shared.flatMap(tournament => [tournament.club, ...(tournament.invitedClubs ?? [])].map(String)))].filter(id => !ids.includes(id));
+    // and the casual games between clubs: hosted by these clubs or with their players
+    const casual = (await Promise.all([db.x01, db.cricket, db.elimination, db.clock].map(model => model.find(
+        { 'guestClubs.0': { $exists: true }, 'tournament.id': { $exists: false }, 'league.id': { $exists: false }, $or: [{ club: { $in: ids } }, { guestClubs: { $in: ids } }] },
+        'club guestClubs',
+    ).lean()))).flat();
+    const games = [...new Set([
+        ...shared.flatMap(tournament => (tournament.matches ?? []).map(match => match.game).filter(Boolean).map(String)),
+        ...casual.map(game => String(game._id)),
+    ])];
+    const others = [...new Set([
+        ...shared.flatMap(tournament => [tournament.club, ...(tournament.invitedClubs ?? [])].map(String)),
+        ...casual.flatMap(game => [game.club, ...(game.guestClubs ?? [])].map(String)),
+    ])].filter(id => !ids.includes(id));
     const theirs = games.length && others.length
         ? await db.clubTally.find({ club: { $in: others }, sourceId: { $in: games } }, RATING_FIELDS).lean()
         : [];

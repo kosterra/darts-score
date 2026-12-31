@@ -36,12 +36,14 @@ const PlayerAvatar = ({ player, className = 'avatar-md' }) => (
  * initialIds: the players of the last game, chosen once the list has loaded
  * single: one player only, e.g. for a training: a tap chooses that player
  * minPlayers: how many players are needed, e.g. 1 for a training
+ * withConnected: also the players of connected clubs that share them with the
+ *   club (not for trainings, which stay within the club)
  *
  * When the user has a player in the club but did not choose it, a note says
  * whom the game counts for, with a way to add themselves: a scorer may well
  * set up a game of others, but more often it is a slip.
  */
-const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, minPlayers = MIN_PLAYERS }) => {
+const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, minPlayers = MIN_PLAYERS, withConnected = !single }) => {
     const { isClubAdmin, isGlobalAdmin, activeClub } = useAuth();
     const me = playerInClub(useMyPlayers(!isGlobalAdmin), activeClub?.id);
     const [players, setPlayers] = useState([]);
@@ -51,6 +53,9 @@ const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, min
     const [dragged, setDragged] = useState(null);
     const [bullOff, setBullOff] = useState(false);
     const [showAll, setShowAll] = useState(false);
+    // players of connected clubs that share them: offered below the club's own
+    const [connected, setConnected] = useState([]);
+    const [showConnected, setShowConnected] = useState(false);
     const restored = useRef(false);
 
     const load = async () => {
@@ -77,6 +82,7 @@ const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, min
     // once on mount: the last game's players are restored from the first props only
     useEffect(() => {
         load();
+        if (withConnected) PlayerService.connectedPlayers().then(setConnected).catch(() => setConnected([]));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -89,6 +95,13 @@ const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, min
         : offered.filter((player, index) => index < SHOWN_PLAYERS || selected.some(chosen => chosen.id === player.id)),
     [offered, showAll, search, selected]);
     const hidden = offered.length - shown.length;
+    // the connected clubs' players not chosen yet (the chosen ones are in the grid above), matching the search
+    const connectedOffered = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        return connected.filter(player => !all.some(known => known.id === player.id))
+            .filter(player => !term || [player.nickname, player.firstname, player.lastname, player.club?.name].some(text => String(text ?? '').toLowerCase().includes(term)));
+    }, [connected, all, search]);
+    const connectedShown = showConnected || search.trim() ? connectedOffered : [];
     const positionOf = (player) => selected.findIndex(chosen => chosen.id === player.id);
     const isFull = !single && selected.length >= MAX_PLAYERS;
 
@@ -149,7 +162,7 @@ const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, min
                             <PlayerAvatar player={player} />
                             <span className="player-pick-name">{player.nickname}</span>
                             <span className="player-pick-detail">
-                                {player.guest ? t('Guest') : when ? t('Played {{when}}', { when: when }) : `${player.firstname} ${player.lastname}`}
+                                {player.guest ? t('Guest') : player.otherClub ? player.club?.name : when ? t('Played {{when}}', { when: when }) : `${player.firstname} ${player.lastname}`}
                             </span>
                         </button>
                     );
@@ -170,7 +183,23 @@ const PlayerPicker = ({ selected, onChange, initialIds = [], single = false, min
                     <Button type="button" label={t('Show all {{length}} players', { length: offered.length })} icon="pi pi-chevron-down" size="small" text onClick={() => setShowAll(true)} />
                 </div>
             }
-            {!loading && !offered.length && search && <div className="text-faint fs-7 mt-2">{t('No player matches “')}{search}”.</div>}
+            {connected.length > 0 &&
+                <div className="player-picker-connected mt-3">
+                    {!search.trim() &&
+                        <Button type="button" label={showConnected ? t('Hide the players of connected clubs') : t('Players of connected clubs ({{count}})', { count: connectedOffered.length })} icon={showConnected ? 'pi pi-chevron-up' : 'pi pi-link'} size="small" text onClick={() => setShowConnected(open => !open)} />}
+                    {connectedShown.length > 0 &&
+                        <div className="player-picker-grid mt-2" role="group" aria-label={t('Players of connected clubs')}>
+                            {connectedShown.map(player => (
+                                <button key={player.id} type="button" className="player-pick-card" aria-pressed={false} disabled={isFull} onClick={() => choose(player)}>
+                                    <PlayerAvatar player={player} />
+                                    <span className="player-pick-name">{player.nickname}</span>
+                                    <span className="player-pick-detail">{player.club?.name}</span>
+                                </button>
+                            ))}
+                        </div>}
+                    {(showConnected || search.trim()) && <div className="text-faint fs-8 mt-2">{t('Their clubs let you add them to your games: the game counts for them in their own club as well.')}</div>}
+                </div>}
+            {!loading && !offered.length && !connectedShown.length && search && <div className="text-faint fs-7 mt-2">{t('No player matches “')}{search}”.</div>}
 
             {withoutMe &&
                 <div className="player-picker-not-me mt-3" role="status">

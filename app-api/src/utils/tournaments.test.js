@@ -38,9 +38,13 @@ vi.mock('../models/db.model.js', () => ({
         x01: {
             create: async (doc) => { const game = { ...doc, _id: `game${games.length + 1}` }; games.push(game); created.push(game); return game; },
             findById: async (id) => games.find(game => game._id === String(id)) ?? null,
-            find: (query) => lean(byIds(games, query._id.$in)),
+            // by ids (the match games), or [] for the games between clubs of the rating
+            find: (query) => lean(query._id ? byIds(games, query._id.$in) : []),
             updateOne: async () => ({}),
         },
+        cricket: { find: () => lean([]) },
+        elimination: { find: () => lean([]) },
+        clock: { find: () => lean([]) },
     },
 }));
 vi.mock('./notify.js', () => ({

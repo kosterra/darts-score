@@ -48,6 +48,8 @@ import { normalizeClubRules, normalizeGamePreferences, ruleViolations } from '..
 const quickGames = new Map();
 const evenings = new Map();
 
+// the connection of /__test/connections, null without
+let connection = null;
 const CLUB_NAME = process.env.SHOWCASE_T ? 'Red Lion Darts' : 'Test Club';
 const user = { onboarding: process.env.NEW_USER ? { tourDoneAt: null, firstStepsHiddenAt: null } : { tourDoneAt: '2026-01-01T00:00:00Z', firstStepsHiddenAt: '2026-01-01T00:00:00Z' }, id: 'u1', email: 'test@example.com', firstname: process.env.SHOWCASE_T ? 'Lex' : 'Test', lastname: process.env.SHOWCASE_T ? 'Brunner' : 'User', language: process.env.USER_LANG ?? null, role: process.env.AS_PLAYER || process.env.CLUB_ADMIN ? 'user' : 'globalAdmin' };
 let notificationPrefs = {};
@@ -176,6 +178,10 @@ http.createServer((req, res) => {
         if (path === '/__test/boards') { seedBoards(json, players.filter(p => !p.guest)); return send(res, 200, {}); }
         if (/^\/api\/(calendar|boards\/|screen\/boards-)/.test(path) && boardsMock(req, res, path, json, send, { players: players.filter(p => !p.guest), me: 'p1', isAdmin: club.role === 'admin', club }) !== false) return;
         if (path.startsWith('/api/calendar') && calendarMock(req, res, path, json, send, { players: players.filter(p => !p.guest), me: 'p1', isAdmin: club.role === 'admin', url }) !== false) return;
+        // a connection with Bravo Darts Club that shares its players with this club (or none)
+        if (path === '/__test/connections') { connection = json.connected ? { id: 'k1', club: 'c9', clubName: 'Bravo Darts Club', logo: '', country: 'CH', status: 'accepted', incoming: false, outgoing: false, since: new Date(Date.now() - 30 * 864e5), sharesOurs: false, sharesTheirs: true } : null; return send(res, 200, {}); }
+        if (path === '/api/players/connected') return send(res, 200, connection?.sharesTheirs ? ['Bruno', 'Bea', 'Bix'].map((nickname, index) => ({ id: `b${index + 1}`, nickname, firstname: nickname, lastname: 'Bravo', profileImg: '', otherClub: true, club: { id: 'c9', name: 'Bravo Darts Club' } })) : []);
+        if (connection && req.method === 'PUT' && /^\/api\/clubs\/[^/]+\/connections\/k1\/share$/.test(path)) { connection.sharesOurs = json.share === true; return send(res, 200, connection); }
         if (path === '/__test/leagues') { seedLeagues(players.filter(p => !p.guest), json.scenario); return send(res, 200, {}); }
         if (path.startsWith('/api/leagues') && leagueMock(req, res, path, json, send, { players: players.filter(p => !p.guest), me: 'p1' }) !== false) return;
         if (path === '/__test/tournaments') { seedTournaments(players, json.scenario); return send(res, 200, {}); }
@@ -1163,8 +1169,9 @@ http.createServer((req, res) => {
             ] });
         }
         if (path.startsWith('/api/stats/badges/game/')) return send(res, 200, { finished: true, players: [], club: process.env.CLUB_BADGES ? [{ ...publicClubBadge(CLUB_BADGES.find(b => b.id === 'clubGames-100')), earnedAt: new Date(), nickname: 'Anna' }] : [] });
-        // the clubs a club is connected with, to play shared tournaments: none here
-        if (req.method === 'GET' && /^\/api\/clubs\/[^/]+\/connections(\/connectable)?$/.test(path)) return send(res, 200, []);
+        // the clubs a club is connected with: none, or the one of /__test/connections
+        if (req.method === 'GET' && /^\/api\/clubs\/[^/]+\/connections$/.test(path)) return send(res, 200, connection ? [connection] : []);
+        if (req.method === 'GET' && /^\/api\/clubs\/[^/]+\/connections\/connectable$/.test(path)) return send(res, 200, []);
         console.log('unhandled', req.method, path);
         send(res, 200, req.method === 'GET' ? [] : {});
     });

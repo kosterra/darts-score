@@ -1969,6 +1969,40 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
       operationId: deleteClubsByidConnectionsBylinkId
+  /api/clubs/{id}/connections/{linkId}/share:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags:
+        - Club connections
+      summary: Let the connected club add this club's players to its games
+      description: 'Club admins. share: true lets the members of the connected club pick this club''s players for their casual games (the games count for each club''s own players); false stops it. The other club''s admins hear when it is turned on.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - share
+              properties:
+                share:
+                  type: boolean
+      responses:
+        '200':
+          description: 'The connection as the club sees it, with sharesOurs and sharesTheirs'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: putClubsByidConnectionsBylinkIdShare
   /api/users:
     get:
       tags:
@@ -4303,6 +4337,28 @@ paths:
         - $ref: '#/components/parameters/ClubId'
       description: Club admins only.
       operationId: postPlayersMe
+  /api/players/connected:
+    get:
+      tags:
+        - Players
+      summary: Players of connected clubs that share them, for the game setup
+      description: The players of connected clubs whose admins let this club add them to games, without its own members; only what a player list shows, with their club.
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - name: search
+          in: query
+          required: false
+          description: Case-insensitive search across firstname, lastname and nickname
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'The players: [{ id, nickname, firstname, lastname, profileImg, country, shirt, otherClub: true, club: { id, name } }]'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getPlayersConnected
   /api/players/search:
     get:
       tags:

@@ -242,3 +242,54 @@ describe('a league between clubs', () => {
         expect((await as(state.bob, state.clubB).get(`/api/leagues/${state.lId}`)).body.matches.find(entry => entry.id === match.id).status).toBe('done');
     });
 });
+
+describe('a casual game between clubs', () => {
+    const ELIMINATION = { targetScore: 101, gameInMode: 'Straight In', gameOutMode: 'Straight Out' };
+    const game = (players, visits = []) => ({ ...ELIMINATION, players, numberOfPlayers: players.length, visits });
+
+    it('takes a connected club\'s players only once that club shares them, and lists them with their club', async () => {
+        const [b, a] = [state.bPlayers[0], state.aPlayers[0]];
+        expect((await as(state.bob, state.clubB).post('/api/games/elimination', game([b, a]))).status).toBe(422);
+        expect((await as(state.bob, state.clubB).get('/api/players/connected')).body).toEqual([]);
+        // only club A's admin decides for club A
+        expect((await as(state.bob, state.clubB).put(`/api/clubs/${state.clubA}/connections/${state.linkId}/share`, { share: true })).status).toBe(403);
+        const shared = await as(state.alice).put(`/api/clubs/${state.clubA}/connections/${state.linkId}/share`, { share: true });
+        expect(shared.status).toBe(200);
+        expect(shared.body).toMatchObject({ sharesOurs: true, sharesTheirs: false });
+        expect(await db.notification.exists({ kind: 'clubPlayersShared', club: state.clubB })).toBeTruthy();
+        const listed = await as(state.bob, state.clubB).get('/api/players/connected?search=a');
+        expect(listed.body.map(player => player.id).sort()).toEqual([...state.aPlayers].sort());
+        expect(listed.body[0]).toMatchObject({ otherClub: true, club: { id: state.clubA, name: 'Alpha Darts Club' } });
+        expect(listed.body[0].user).toBeUndefined();
+        // sharing is one way: club A cannot add club B's players
+        expect((await as(state.alice, state.clubA).post('/api/games/elimination', game([a, b]))).status).toBe(422);
+    });
+
+    it('is stored with the club that played it, seen and played on by the guest club, and counts each player for their club', async () => {
+        const [b, a] = [state.bPlayers[0], state.aPlayers[0]];
+        const created = await as(state.bob, state.clubB).post('/api/games/elimination', game([b, a]));
+        expect(created.status).toBe(201);
+        const id = created.body._id ?? created.body.id;
+        const stored = await db.elimination.findById(id).lean();
+        expect(String(stored.club)).toBe(state.clubB);
+        expect(stored.guestClubs.map(String)).toEqual([state.clubA]);
+        // club A sees it; an outsider does not
+        expect((await as(state.alice, state.clubA).get(`/api/games/elimination/${id}`)).status).toBe(200);
+        expect((await as(state.eve, state.clubA).get(`/api/games/elimination/${id}`)).status).toBe(403);
+        const won = await as(state.alice, state.clubA).put(`/api/games/elimination/${id}`, game([b, a], [{ player: b, darts: ['T20', 'S20', 'S20'] }, { player: a, darts: ['0', '0', '0'] }, { player: b, darts: ['S1', '', ''] }]));
+        expect(won.status).toBe(200);
+        expect(won.body.hasWinner).toBe(true);
+        const tallies = await db.clubTally.find({ sourceId: String(id) }).lean();
+        expect(Object.fromEntries(tallies.map(tally => [String(tally.club), tally.players.map(String)]))).toEqual({ [state.clubA]: [a], [state.clubB]: [b] });
+        // only the club that stored it deletes it
+        expect((await as(state.alice, state.clubA).del(`/api/games/elimination/${id}`)).status).toBe(404);
+        // the names of the other club's player for the game page
+        const names = await as(state.alice, state.clubA).post('/api/players/find', { playerIds: [b, a] });
+        expect(names.body.map(player => player.id).sort()).toEqual([a, b].sort());
+    });
+
+    it('takes no new players once the club stops sharing', async () => {
+        await as(state.alice).put(`/api/clubs/${state.clubA}/connections/${state.linkId}/share`, { share: false });
+        expect((await as(state.bob, state.clubB).post('/api/games/elimination', game([state.bPlayers[1], state.aPlayers[1]]))).status).toBe(422);
+    });
+});

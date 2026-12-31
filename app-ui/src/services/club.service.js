@@ -88,6 +88,8 @@ const decideJoinRequest = (clubId, requestId, accept) =>
 const loadConnections = (clubId) => requestJSON(`${API_URL}/${clubId}/connections`);
 const loadConnectable = (clubId, q = '') => requestJSON(`${API_URL}/${clubId}/connections/connectable${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 const requestConnection = (clubId, otherClubId) => requestJSON(`${API_URL}/${clubId}/connections`, { method: 'POST', body: { clubId: otherClubId } });
+// whether the connected club may add this club's players to its games
+const shareConnection = (clubId, linkId, share) => requestJSON(`${API_URL}/${clubId}/connections/${linkId}/share`, { method: 'PUT', body: { share } });
 const decideConnection = (clubId, linkId, accept) => requestJSON(`${API_URL}/${clubId}/connections/${linkId}`, { method: 'PUT', body: { accept } });
 const removeConnection = (clubId, linkId) => requestJSON(`${API_URL}/${clubId}/connections/${linkId}`, { method: 'DELETE' });
 
@@ -115,6 +117,7 @@ const ClubService = {
     loadConnectable,
     requestConnection,
     decideConnection,
+    shareConnection,
     removeConnection
 };
 

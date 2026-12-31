@@ -114,7 +114,7 @@ export const participatesInTournament = async (clubId, tournamentId) => {
 
 /**
  * Players of other clubs a club met in its shared tournaments and leagues
- * (hosted or joined), among the given ids: with what the event page shows of them
+ * (hosted or joined) and in casual games between clubs, among the given ids: with what the event page shows of them
  * already (names, picture, country, shirt), never more. → [{ id, … }]
  */
 export const playersMetInSharedTournaments = async (clubId, ids) => {
@@ -132,9 +132,13 @@ export const playersMetInSharedTournaments = async (clubId, ids) => {
         status: { $ne: 'draft' },
         players: { $in: wanted },
     }, 'players').lean();
+    // and in the games between clubs it played or its players took part in (casual games too)
+    const between = { 'guestClubs.0': { $exists: true }, $or: [{ club: clubId }, { guestClubs: clubId }], players: { $in: wanted } };
+    const games = await Promise.all([db.x01, db.cricket, db.elimination, db.clock, db.rulesGame].map(model => model.find(between, 'players').limit(500).lean()));
     const met = new Set([
         ...tournaments.flatMap(tournament => tournament.entries.filter(entry => entry.status === 'in').map(entry => String(entry.player))),
         ...leagues.flatMap(league => league.players.map(String)),
+        ...games.flat().flatMap(game => (game.players ?? []).map(String)),
     ].filter(id => wanted.includes(id)));
     if (!met.size) return [];
     const players = await db.player.find({ _id: { $in: [...met] } }, 'nickname firstname lastname profileImg country shirt bestLevel').lean();

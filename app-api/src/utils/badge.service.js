@@ -132,8 +132,9 @@ export const syncGameBadges = async (clubId, game, type = null) => {
 };
 
 /**
- * After a finished game of a tournament or of a league between clubs (see
- * utils/tournaments.js, utils/leagues.js): every
+ * After a finished game of a tournament, of a league between clubs, or a
+ * casual game with players of a connected club (see utils/tournaments.js,
+ * utils/leagues.js, utils/club.links.js): every
  * player's own badges (in whatever club they play), then — per club that took
  * part — the club tally of that club's players and its club badges. So a game
  * played between connected clubs counts for each club's own players only.
@@ -145,16 +146,28 @@ export const syncTournamentGameBadges = async (game, type = null) => {
         const players = await db.player.find({ _id: { $in: ids }, guest: { $ne: true } });
         for (const player of players) await syncPlayerBadges(player, { notify: true });
         await checkGoalsAfterGame(game);
+        if (!type) return [];
         const eventId = game.tournament?.id ?? game.league?.id;
-        if (!type || !eventId) return [];
-        const model = game.tournament?.id ? db.tournament : db.league;
-        const tournament = await model.findById(eventId, 'club invitedClubs entries').lean();
-        if (!tournament) return [];
-        // each player's club in this tournament, from their entry (the host by default)
-        const clubOf = new Map((tournament.entries ?? []).map(entry => [String(entry.player), entry.club ? String(entry.club) : String(tournament.club)]));
+        const host = String(game.club);
+        let clubOf;
+        if (eventId) {
+            const model = game.tournament?.id ? db.tournament : db.league;
+            const tournament = await model.findById(eventId, 'club invitedClubs entries').lean();
+            if (!tournament) return [];
+            // each player's club in this tournament or league, from their entry (the host by default)
+            clubOf = new Map((tournament.entries ?? []).map(entry => [String(entry.player), entry.club ? String(entry.club) : String(tournament.club)]));
+        } else {
+            // a casual game with players of connected clubs: a member of the host plays for it,
+            // anyone else for the guest club they belong to
+            const guests = (game.guestClubs ?? []).map(String);
+            clubOf = new Map(players.map(player => {
+                const clubs = (player.clubs ?? []).map(String);
+                return [String(player._id), clubs.includes(host) ? host : clubs.find(id => guests.includes(id)) ?? host];
+            }));
+        }
         const byClub = new Map();
         for (const id of ids) {
-            const club = clubOf.get(id) ?? String(tournament.club);
+            const club = clubOf.get(id) ?? host;
             if (!byClub.has(club)) byClub.set(club, []);
             byClub.get(club).push(id);
         }
