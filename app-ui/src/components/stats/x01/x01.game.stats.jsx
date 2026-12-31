@@ -135,8 +135,8 @@ const X01GameStats = ({ training = false, quick = false }) => {
         if (!training || !game || !justFinished) { setMilestone(null); return; }
         const own = game.players.find(playerId => playerId !== BOT_ID);
         if (!game.playerModels?.[own]?.hasWonGame) { setMilestone(null); return; }
-        X01TrainingService.loadTrainings(own)
-            .then(trainings => setMilestone(botMilestone(game, own, trainings)))
+        X01TrainingService.loadBotWins(game.id)
+            .then(before => setMilestone(botMilestone(game, before)))
             .catch(() => setMilestone(null));
     }, [training, game, justFinished]);
     const { activeClub } = useAuth();

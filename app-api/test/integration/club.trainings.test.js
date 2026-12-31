@@ -153,3 +153,24 @@ describe('the club\'s recent trainings', () => {
         expect((await of(state.alice, state.pia)).map(entry => entry.kind)).toEqual(['bobs27', 'singles']);
     });
 });
+
+describe('the wins against the bot for the card of a win', () => {
+    it('counts every other win of the player, not only the newest 50, with the strongest bot beaten', async () => {
+        const club = await db.club.create({ name: 'Bot Darts Club', admins: [state.aliceUser] });
+        const player = await db.player.create({ nickname: 'Bo', firstname: 'Bo', lastname: 'Player', clubs: [club._id], dateOfBirth: new Date('1990-05-15') });
+        const id = String(player._id);
+        const training = (average, won, days) => ({ club: club._id, players: [id, 'bot'], bot: { average }, hasWinner: true, createdAt: new Date(Date.now() - days * DAY), playerModels: { [id]: { hasWonGame: won } } });
+        // an old win against a strong bot behind 55 newer ones against weaker bots, a loss against a stronger one
+        const { insertedIds } = await db.x01Training.collection.insertMany([
+            training(80, true, 200), training(95, false, 150),
+            ...Array.from({ length: 55 }, (_, index) => training(40, true, 100 - index)),
+            training(85, true, 0),
+        ]);
+        const ask = (trainingId) => api().get(`/api/training/x01/${trainingId}/bot-wins`).set('Cookie', state.alice).set('X-Club-Id', String(club._id));
+        const latest = await ask(String(insertedIds[57]));
+        expect(latest.status).toBe(200);
+        expect(latest.body).toEqual({ wins: 56, best: 80 });
+        // another club's training is not found
+        expect((await api().get(`/api/training/x01/${insertedIds[57]}/bot-wins`).set('Cookie', state.alice).set('X-Club-Id', state.club)).status).toBe(404);
+    });
+});

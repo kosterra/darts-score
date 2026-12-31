@@ -17,6 +17,7 @@ export default (app) => {
         if (!found) return res.status(404).json({ message: 'Training not found.' });
         next();
     }, getX01TrainingStats);
+    router.get('/:id/bot-wins', TrainingController.botWins);
     router.put('/:id', validateX01Create, validate, TrainingController.update);
     router.delete('/:id', TrainingController.remove);
 

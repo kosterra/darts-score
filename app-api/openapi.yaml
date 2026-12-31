@@ -7451,6 +7451,41 @@ paths:
         - $ref: '#/components/parameters/ClubId'
         - $ref: '#/components/parameters/Id'
       operationId: deleteTrainingX01Byid
+  /api/training/x01/{id}/bot-wins:
+    get:
+      tags:
+        - X01 training
+      summary: The player's other wins against the bot
+      description: >-
+        For the card of a win: how many of the player's other trainings in the club they won, and the highest average of a bot they
+        beat (null without a win).
+      responses:
+        '200':
+          description: The wins
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - wins
+                  - best
+                properties:
+                  wins:
+                    type: integer
+                  best:
+                    type:
+                      - number
+                      - 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+        - $ref: '#/components/parameters/ClubId'
+        - $ref: '#/components/parameters/Id'
+      operationId: getTrainingX01ByidBotWins
   /api/training/x01/{id}/stats:
     get:
       tags:

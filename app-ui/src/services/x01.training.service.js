@@ -19,9 +19,11 @@ const loadTrainings = (playerId, level = null) => {
 };
 // the charts of a training, as for a game
 const loadX01GameStats = (id) => requestJSON(`${API_URL}/${id}/stats`);
+// the player's other wins against the bot: { wins, best }
+const loadBotWins = (id) => requestJSON(`${API_URL}/${id}/bot-wins`);
 // clubId: the club of the training, the selected one when left out
 const deleteTraining = (id, clubId) => requestJSON(`${API_URL}/${id}`, { method: 'DELETE', clubId });
 
-const X01TrainingService = { loadX01GameStats, createX01Game, loadX01GameById, updateX01Game, loadTrainings, deleteTraining };
+const X01TrainingService = { loadX01GameStats, createX01Game, loadX01GameById, updateX01Game, loadTrainings, loadBotWins, deleteTraining };
 
 export default X01TrainingService;

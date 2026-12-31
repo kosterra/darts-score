@@ -1,5 +1,4 @@
 import { sidesOf } from '../rules/x01';
-import { BOT_ID } from './x01.bot';
 import { matchDartsOf } from './x01.match.darts';
 import { t } from './i18n';
 
@@ -30,15 +29,13 @@ export const winCard = (game, legs, bySets) => {
 /**
  * A win against the bot worth a card of its own: the first one at all, or
  * the first against a bot this strong (its average); null otherwise.
- * trainings: the player's trainings (this one may be among them).
+ * before: the player's other wins against the bot, { wins, best } (best: the
+ * highest average of a bot beaten), as the server counts them.
  */
-export const botMilestone = (game, playerId, trainings = []) => {
+export const botMilestone = (game, before) => {
+    if (!before) return null;
     const strength = Number(game.bot?.average) || 0;
-    const wins = trainings.filter(training => String(training.id ?? training._id) !== String(game.id)
-        && training.players?.includes(BOT_ID)
-        && training.playerModels?.[playerId]?.hasWonGame);
-    if (!wins.length) return { title: t('First win against the bot!'), subtitle: t('beats the bot') };
-    const before = Math.max(...wins.map(training => Number(training.bot?.average) || 0));
-    if (strength > before) return { title: t('Best win against the bot!'), subtitle: t('beats a bot with a {{average}} average', { average: Math.round(strength) }) };
+    if (!before.wins) return { title: t('First win against the bot!'), subtitle: t('beats the bot') };
+    if (strength > (Number(before.best) || 0)) return { title: t('Best win against the bot!'), subtitle: t('beats a bot with a {{average}} average', { average: Math.round(strength) }) };
     return null;
 };

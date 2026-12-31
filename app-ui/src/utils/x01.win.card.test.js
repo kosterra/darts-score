@@ -18,16 +18,15 @@ describe('the card of an X01 win', () => {
 });
 
 describe('a win against the bot worth a card', () => {
-    const won = (id, average) => ({ id, players: ['bot', 'p'], bot: { average }, playerModels: { p: { hasWonGame: true } } });
-    const lost = (id, average) => ({ id, players: ['bot', 'p'], bot: { average }, playerModels: { p: { hasWonGame: false } } });
     const now = { id: 'now', bot: { average: 55 } };
 
     it('the first win at all', () => {
-        expect(botMilestone(now, 'p', [lost('x', 40), won('now', 55)]).title).toBe('First win against the bot!');
+        expect(botMilestone(now, { wins: 0, best: null }).title).toBe('First win against the bot!');
     });
 
     it('the first against a bot that strong, and nothing against a weaker one', () => {
-        expect(botMilestone(now, 'p', [won('x', 45)])).toEqual({ title: 'Best win against the bot!', subtitle: 'beats a bot with a 55 average' });
-        expect(botMilestone(now, 'p', [won('x', 60)])).toBeNull();
+        expect(botMilestone(now, { wins: 3, best: 45 })).toEqual({ title: 'Best win against the bot!', subtitle: 'beats a bot with a 55 average' });
+        expect(botMilestone(now, { wins: 1, best: 60 })).toBeNull();
+        expect(botMilestone(now, null)).toBeNull();
     });
 });

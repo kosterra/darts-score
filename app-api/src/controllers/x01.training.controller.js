@@ -127,6 +127,24 @@ export const findByPlayer = async (req, res) => {
     res.json(await withHumans(trainings));
 };
 
+/**
+ * The player's wins against the bot besides this training, for the card of a
+ * win: { wins, best } (best: the highest average of a bot beaten, null without
+ * a win). All of the player's trainings in the club count, not only the newest.
+ */
+export const botWins = async (req, res) => {
+    if (!db.mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Not found.' });
+    const training = await Training.findOne({ _id: req.params.id, club: req.club._id }, 'players');
+    const playerId = training && humanOf(training.players);
+    if (!playerId || !db.mongoose.isValidObjectId(playerId) || !(await seesTrainingsOf(req, playerId))) return res.status(404).json({ message: 'Not found.' });
+    const won = { club: req.club._id, players: playerId, _id: { $ne: training._id }, hasWinner: true, [`playerModels.${playerId}.hasWonGame`]: true };
+    const [wins, strongest] = await Promise.all([
+        Training.countDocuments(won),
+        Training.findOne(won, 'bot.average').sort({ 'bot.average': -1 }).lean(),
+    ]);
+    res.json({ wins, best: wins ? Number(strongest?.bot?.average) || 0 : null });
+};
+
 export const remove = async (req, res) => {
     if (!db.mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Not found.' });
     const training = await Training.findOne({ _id: req.params.id, club: req.club._id });
