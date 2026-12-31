@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2026.12.7',
         changes: [
             t('Casual games between clubs: under Connected clubs, an admin can let a connected club add your players to their games. Their players then show up in your game setup under Players of connected clubs, with their club; the game counts for each player in their own club as well.'),
             t('Leagues between clubs: when setting up a league, invite a club you are connected with. Their admin enters their players on the league page, you start it once every club has; the matches are played as usual, the table shows each player\'s club, and each club counts its own players\' results.'),
