@@ -16,6 +16,7 @@ import { whenPlayed } from '../common/game.text';
 import HitsHeatmapChart from '../charts/hits.heatmap.chart';
 import CricketBoardPanel from './cricket.board.panel';
 import RoundsLineChart from '../charts/rounds.line.chart';
+import { legsOf, legsWonLabel } from '../../../utils/legs';
 import { CRICKET_NUMBERS, replayCricket, cricketFigures, cricketProgress, cricketMoments, hitsBySection } from '../../../utils/cricket.game.summary';
 import { cricketRematch } from '../../../utils/cricket.rematch';
 import { MatchUpLink, ToTheBracket } from '../common/match.links';
@@ -115,10 +116,13 @@ const CricketGameStats = ({ quick = false }) => {
                     game={game}
                     players={players}
                     title={variantOf(game) === 'Standard' ? t('Cricket · 15 to 20 and the bull') : t('Cricket {{variantOf}} · 15 to 20 and the bull', { variantOf: variantOf(game) })}
-                    subtitle={`${teamsOf(game) ? `${t('Doubles')} · ` : ''}${whenPlayed(game)}`}
-                    scoreOf={(player) => figures[player.id]?.points ?? 0}
-                    // the points are the score; under them how much of the board the player closed
-                    scoreDetailOf={(player) => t('{{length}} of 7 numbers closed', { length: CRICKET_NUMBERS.filter(n => replay.board[n].marks[player.id] >= 3).length })}
+                    subtitle={`${teamsOf(game) ? `${t('Doubles')} · ` : ''}${legsOf(game) > 1 ? `${t('Best of {{count}} legs', { count: legsOf(game) })} · ` : ''}${whenPlayed(game)}`}
+                    // in a game of legs the legs won are the score; else the points,
+                    // under them how much of the board the player closed
+                    scoreOf={(player) => legsOf(game) > 1 ? game.playerModels[player.id]?.legsWon ?? 0 : figures[player.id]?.points ?? 0}
+                    scoreDetailOf={(player) => legsOf(game) > 1
+                        ? legsWonLabel(game.playerModels[player.id]?.legsWon ?? 0)
+                        : t('{{length}} of 7 numbers closed', { length: CRICKET_NUMBERS.filter(n => replay.board[n].marks[player.id] >= 3).length })}
                     rows={FIGURES}
                     levelOf={(player) => judgeLevel(CRICKET_LEVEL, figures[player.id])}
                     figures={figures}
@@ -139,7 +143,7 @@ const CricketGameStats = ({ quick = false }) => {
 
                 <MatchMoments moments={moments} players={players} color={GAME_COLOR} />
 
-                <CricketBoardPanel board={replay.board} players={players} closing={progress.closing} />
+                <CricketBoardPanel board={replay.board} players={players} closing={progress.closing} leg={legsOf(game) > 1 ? replay.legs : null} />
 
                 <div className="row g-4">
                     {/* the points over the game follow the standard rules */}

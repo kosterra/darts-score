@@ -7677,7 +7677,7 @@ paths:
                         format: date-time
                       rules:
                         type: object
-                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple)'
+                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple); the last three also numberOfLegs (Best of 1, 3, 5, 7, 9 or 11)'
                 open:
                   type: boolean
                   description: Open the registration at once (new tournaments only)
@@ -7776,7 +7776,7 @@ paths:
                         format: date-time
                       rules:
                         type: object
-                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple)'
+                        description: 'X01: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs; Cricket: variant (Standard, Cut-throat, No-score); Elimination: targetScore, gameInMode, gameOutMode; Around the Clock: mode (All, Single, Double, Triple); the last three also numberOfLegs (Best of 1, 3, 5, 7, 9 or 11)'
       responses:
         '200':
           description: 'The tournament as the app shows it: setup, status, rounds, entries, matches, the names of its players (players), counts of the registration, and the entry of the player asking (me)'
@@ -8397,7 +8397,7 @@ paths:
                   description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 rules:
                   type: object
-                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock)'
+                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock); numberOfLegs for the last three (Best of 1, 3, 5, 7, 9 or 11)'
                 start:
                   type: boolean
       responses:
@@ -8481,7 +8481,7 @@ paths:
                   description: 'The game every match is played in (x01 by default): a match of Cricket, Elimination or Around the Clock is one game; changeable while nothing has been played'
                 rules:
                   type: object
-                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock)'
+                  description: 'The rules of every match, by the game: startingScore, legInMode, legOutMode, setMode, numberOfSets, legMode, numberOfLegs (X01); variant (Cricket); targetScore, gameInMode, gameOutMode (Elimination); mode (Around the Clock); numberOfLegs for the last three (Best of 1, 3, 5, 7, 9 or 11)'
                 start:
                   type: boolean
       responses:
@@ -10548,6 +10548,16 @@ components:
         - numberOfPlayers
         - players
       properties:
+        numberOfLegs:
+          type: integer
+          description: Best of so many legs (1 is one game)
+          enum:
+            - 1
+            - 3
+            - 5
+            - 7
+            - 9
+            - 11
         numberOfPlayers:
           type: integer
           enum:
@@ -10612,6 +10622,16 @@ components:
         - numberOfPlayers
         - players
       properties:
+        numberOfLegs:
+          type: integer
+          description: Best of so many legs (1 is one game)
+          enum:
+            - 1
+            - 3
+            - 5
+            - 7
+            - 9
+            - 11
         targetScore:
           type: integer
           example: 301
@@ -11623,6 +11643,16 @@ components:
         - mode
         - players
       properties:
+        numberOfLegs:
+          type: integer
+          description: Best of so many legs (1 is one game)
+          enum:
+            - 1
+            - 3
+            - 5
+            - 7
+            - 9
+            - 11
         mode:
           type: string
           enum:

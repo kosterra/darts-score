@@ -42,9 +42,10 @@ export const knockBacks = (game, scores, playerId) => game.players
 
 /**
  * A player's visits (or a team's: playerId a list) with what they scored and
- * their total after each: [{ darts, roundScore, total, bust }].
+ * their total after each: [{ darts, roundScore, total, bust }]. In a game of
+ * legs only those of the leg being played (once over: the last one).
  */
-export const visitsOf = (game, playerId) => (game.allThrows ?? [])
+export const visitsOf = (game, playerId) => (game.allThrows ?? []).slice(Number(game.legStart) || 0)
     .filter(visit => [].concat(playerId).includes(visit?.playerId))
     .map(visit => ({
         darts: (visit.darts ?? []).filter(dart => dart && dart.trim() !== ''),

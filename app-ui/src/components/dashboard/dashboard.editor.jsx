@@ -11,8 +11,11 @@ import { t } from '../../utils/i18n';
 // a widget lies across (nearly) the whole row: it is moved before or after it by height, not by side
 const FULL_ROW = 0.9;
 // near the top or bottom of the window the page scrolls along while dragging, the closer the faster
-const SCROLL_EDGE = 90;
-const SCROLL_SPEED = 18;
+const SCROLL_EDGE = 120;
+const SCROLL_SPEED = 26;
+// after a change of places the pointer moves this far before the next one: a widget does not
+// flip back and forth when the pointer rests near the middle of the one beside it
+const SETTLE_PX = 24;
 // how long the widgets glide to their new place
 const GLIDE_MS = 180;
 // the copy that follows the pointer is at most this wide, so it never hides the dashboard
@@ -70,7 +73,15 @@ const EditorTile = memo(
     function EditorTile({ widget, dragged, fresh, actions, renderWidget, tileRef, focusRef }) {
         return (
             <div className={widget.cols} ref={tileRef}>
-                <div className={`dashboard-tile ${widget.section ? 'is-section' : ''} ${dragged ? 'is-dragged' : ''} ${fresh ? 'is-new' : ''}`}>
+                {/* with a mouse the whole widget is grabbed, not only its bar (on a touch screen the
+                    bar alone, so the page still scrolls under a finger) */}
+                <div
+                    className={`dashboard-tile ${widget.section ? 'is-section' : ''} ${dragged ? 'is-dragged' : ''} ${fresh ? 'is-new' : ''}`}
+                    onPointerDown={(event) => {
+                        if (event.pointerType !== 'mouse' || event.button > 0 || event.target.closest('button, input, .p-selectbutton')) return;
+                        actions.current.start(event, widget.id);
+                    }}
+                >
                     <div className="dashboard-tile-bar">
                         <button
                             type="button"
@@ -137,6 +148,8 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
     const pointer = useRef(null);
     // where the widgets stood before they changed places, to let them glide from there
     const before = useRef(null);
+    // where the pointer was at the last change of places while dragging
+    const settledAt = useRef(null);
     // where the widgets stand while dragging: measured at the start and after each change of
     // places, not on every move (that would lay the dashboard out again each frame)
     const stands = useRef(null);
@@ -246,6 +259,9 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
         // once on the dashboard it moves as the others (the dashboard may not be drawn again yet)
         const joining = incoming.current && !incoming.current.joined;
         if (joining && !over) return;
+        // just moved: not again until the pointer went on a little
+        const settled = settledAt.current;
+        if (settled && Math.hypot(x - settled.x, y - settled.y) < SETTLE_PX) return;
         stands.current ??= positions();
         const where = stands.current;
         const others = ids.filter(other => other !== id);
@@ -254,7 +270,10 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
                 incoming.current.joined = true;
                 insert(incoming.current.item, target);
                 stands.current = null;
-            } else if (ids.includes(id) && ids.indexOf(id) !== target) moveTo(id, target);
+            } else if (ids.includes(id) && ids.indexOf(id) !== target) {
+                settledAt.current = { x, y };
+                moveTo(id, target);
+            }
         };
         for (const [index, other] of others.entries()) {
             const rect = where.get(other);
@@ -326,6 +345,7 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
         };
         const end = (event) => {
             pointer.current = null;
+            settledAt.current = null;
             stands.current = null;
             const item = incoming.current?.joined ? incoming.current.item : null;
             incoming.current = null;

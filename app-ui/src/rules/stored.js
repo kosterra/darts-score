@@ -16,9 +16,9 @@ export const REPLAY = { x01: replayX01, x01training: replayX01, cricket: replayC
 // what a game shows that follows from its visits alone and is not stored
 export const DERIVED = {
     x01: ['allSetsThrows', 'currentLegThrows', 'currentThrow', 'currentSet', 'currentSetLeg', 'setsPlayed', 'legsPlayed', 'startingPlayerLeg', 'startingPlayerSet'],
-    cricket: ['allThrows', 'currentThrow'],
-    elimination: ['allThrows', 'currentThrow', 'startingPlayer'],
-    clock: ['throws'],
+    cricket: ['allThrows', 'currentThrow', 'currentLeg', 'legStarter', 'legStart', 'legs'],
+    elimination: ['allThrows', 'currentThrow', 'startingPlayer', 'currentLeg', 'legStart', 'legs'],
+    clock: ['throws', 'currentLeg', 'legs'],
 };
 DERIVED.x01training = DERIVED.x01;
 

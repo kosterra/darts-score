@@ -110,8 +110,12 @@ describe('the game of a tournament or league', () => {
 
     it('keeps only the settings of the game', () => {
         const x01 = presetRules(presetById('clubNight'), 2);
-        expect(cleanRules({ ...x01, variant: 'No-score' }, 'cricket')).toEqual({ variant: 'No-score' });
-        expect(cleanRules({ mode: 'Double', numberOfLegs: 5 }, 'clock')).toEqual({ mode: 'Double' });
+        expect(cleanRules({ ...x01, variant: 'No-score', numberOfLegs: 1 }, 'cricket')).toEqual({ variant: 'No-score' });
+        // Best of legs: an odd count up to 11 is kept, anything else is one leg
+        expect(cleanRules({ mode: 'Double', numberOfLegs: 5 }, 'clock')).toEqual({ mode: 'Double', numberOfLegs: 5 });
+        expect(cleanRules({ mode: 'Double', numberOfLegs: 4 }, 'clock')).toEqual({ mode: 'Double' });
+        expect(rulesError({ mode: 'Double', numberOfLegs: 4 }, 'clock')).toBe('Choose Best of 1, 3, 5, 7, 9 or 11 legs.');
+        expect(rulesError({ mode: 'Double', numberOfLegs: 3 }, 'clock')).toBeNull();
         expect(cleanRules({ targetScore: '501', gameInMode: 'Double In', gameOutMode: 'Straight Out', startingScore: 501 }, 'elimination')).toEqual({ targetScore: 501, gameInMode: 'Double In', gameOutMode: 'Straight Out' });
         expect(cleanRules({ ...x01, variant: 'Standard' })).toEqual(x01);
     });

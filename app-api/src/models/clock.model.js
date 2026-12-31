@@ -16,6 +16,8 @@ export default (mongoose) => {
       // a double moves on two numbers and a treble three (only with every ring counting)
       skipAhead:         { type: Boolean, default: false },
       numberOfPlayers:   { type: Number, enum: [2, 3, 4] },
+      // Best of so many legs (1: one game, as games always were)
+      numberOfLegs:      { type: Number, enum: [1, 3, 5, 7, 9, 11], default: 1 },
       currentPlayerTurn: String,
       players:           [String],
       // every visit in order, { player, darts: ['T20', 'D16', '0'] }: the game follows from them

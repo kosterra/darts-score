@@ -11,9 +11,14 @@
  * (0 a miss, 1 a hit, or 1–3 with skipAhead), "throws": clockThrows and
  * clockVisits turn one into the other.
  *
+ * Legs (game.numberOfLegs, Best of): each leg is such a race, its winner the
+ * one first; a leg finished level is played again. Then everyone starts at 1
+ * again and the next player throws first. The darts, hits and darts per
+ * target count over all legs; the order of a leg goes by its own darts.
+ *
  * No texts and no React here: the API keeps a copy of this file.
  */
-import { DARTS_PER_VISIT, replayGame } from './engine.js';
+import { DARTS_PER_VISIT, legCountOf, legsToWin, replayGame } from './engine.js';
 
 // 1 to 20 and the bull
 export const TARGETS = 21;
@@ -53,11 +58,18 @@ export const dartOfValue = (value, target, game) => {
     return `${RING[game.mode]}${number}`;
 };
 
-const newPlayer = () => ({ target: 0, darts: 0, hits: 0, perTarget: Array(TARGETS).fill(0), finished: false, visits: 0 });
+// darts, hits and perTarget over all legs; legDarts and legVisits of the leg being played
+const newPlayer = () => ({ target: 0, darts: 0, hits: 0, perTarget: Array(TARGETS).fill(0), finished: false, visits: 0, legDarts: 0, legVisits: 0, legsWon: 0 });
 
 export const newClockState = (settings, players) => ({
     mode: settings.mode,
     skipAhead: Boolean(settings.skipAhead) && settings.mode === 'All',
+    numberOfLegs: legCountOf(settings),
+    // the leg played, the index of who started it, and the legs played:
+    // [{ winner (null: level, played again), targets: where everyone got to }]
+    currentLeg: 1,
+    legStarter: 0,
+    legs: [],
     order: [...players],
     current: 0,
     visit: [],
@@ -80,6 +92,7 @@ export const clockStep = (state, value) => {
     const id = order[state.current];
     const player = players[id];
     player.darts += 1;
+    player.legDarts += 1;
     player.perTarget[player.target] += 1;
     if (value > 0) {
         player.hits += 1;
@@ -95,18 +108,48 @@ export const clockStep = (state, value) => {
 
     if (player.finished || state.visit.length >= DARTS_PER_VISIT) {
         player.visits += 1;
-        if (player.finished && state.lastRound === null) state.lastRound = player.visits;
+        player.legVisits += 1;
+        if (player.finished && state.lastRound === null) state.lastRound = player.legVisits;
         state.visit = [];
-        const hasTurnLeft = (other) => !players[other].finished && (state.lastRound === null || players[other].visits < state.lastRound);
+        const hasTurnLeft = (other) => !players[other].finished && (state.lastRound === null || players[other].legVisits < state.lastRound);
         let next = null;
         for (let step = 1; step <= order.length; step++) {
             const index = (state.current + step) % order.length;
             if (hasTurnLeft(order[index])) { next = index; break; }
         }
-        if (next === null) state.done = true;
+        if (next === null) endLeg(state);
         else state.current = next;
     }
     return state;
+};
+
+/**
+ * The leg is over: its winner (the one first, alone) counts it; with legs
+ * still to win a new leg starts, the next player throwing first; a level leg
+ * is played again. Changes "state" itself.
+ */
+const endLeg = (state) => {
+    if (legCountOf(state) <= 1) {
+        state.done = true;
+        return;
+    }
+    const first = legResults(state).filter(result => result.rank === 1);
+    const winner = first.length === 1 ? first[0].playerId : null;
+    // where everyone got to in the leg, before they start again
+    state.legs = [...(state.legs ?? []), { winner, targets: Object.fromEntries(state.order.map(id => [id, state.players[id].target])) }];
+    if (winner) {
+        state.players[winner].legsWon += 1;
+        if (state.players[winner].legsWon >= legsToWin(state.numberOfLegs)) {
+            state.done = true;
+            return;
+        }
+    }
+    for (const id of state.order) Object.assign(state.players[id], { target: 0, finished: false, legDarts: 0, legVisits: 0 });
+    state.finished = [];
+    state.lastRound = null;
+    state.legStarter = ((state.legStarter ?? 0) + 1) % state.order.length;
+    state.current = state.legStarter;
+    state.currentLeg = (state.currentLeg ?? 1) + 1;
 };
 
 /**
@@ -114,15 +157,17 @@ export const clockStep = (state, value) => {
  * the others by how far they got. The same result shares a place; the 1st are
  * the winners.
  */
-export const clockResults = (state) => {
+export const clockResults = (state, { leg = false } = {}) => {
+    // with legs: who won most of them first, then as in the last leg (leg: the order of the leg alone)
+    const legs = !leg && legCountOf(state) > 1;
     const key = (id) => {
         const player = state.players[id];
         // finished before unfinished, fewer darts, further on
-        return [player.finished ? 0 : 1, player.finished ? player.darts : -player.target, player.darts];
+        return [legs ? -(player.legsWon ?? 0) : 0, player.finished ? 0 : 1, player.finished ? player.legDarts ?? player.darts : -player.target, player.legDarts ?? player.darts];
     };
     const compare = (a, b) => {
         const [x, y] = [key(a), key(b)];
-        return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+        return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3];
     };
     const sorted = [...state.order].sort((a, b) => compare(a, b) || state.order.indexOf(a) - state.order.indexOf(b));
     let rank = 0;
@@ -141,6 +186,9 @@ export const clockResults = (state) => {
         };
     });
 };
+
+// the order of the leg being played
+const legResults = (state) => clockResults(state, { leg: true });
 
 export const CLOCK = {
     id: 'clock',
@@ -186,7 +234,7 @@ export const clockVisits = (game, throws) => {
 };
 
 // the values of the darts of the visits
-export const clockThrows = (game, visits) => replayGame(CLOCK, { players: game.players, settings: { mode: game.mode, skipAhead: game.skipAhead }, visits }).state.throws;
+export const clockThrows = (game, visits) => replayGame(CLOCK, { players: game.players, settings: { mode: game.mode, skipAhead: game.skipAhead, numberOfLegs: legCountOf(game) }, visits }).state.throws;
 
 /**
  * The player models and turn of the game: every player's progress, and once
@@ -203,10 +251,13 @@ export const clockModels = (state) => {
 
 // the whole game from what is stored ({ mode, skipAhead, players, visits, … })
 export const replayClockGame = (stored) => {
-    const { state } = replayGame(CLOCK, { players: stored.players, settings: { mode: stored.mode, skipAhead: stored.skipAhead }, visits: stored.visits ?? [] });
+    const { state } = replayGame(CLOCK, { players: stored.players, settings: { mode: stored.mode, skipAhead: stored.skipAhead, numberOfLegs: legCountOf(stored) }, visits: stored.visits ?? [] });
     return {
         ...stored,
         skipAhead: skipsAhead(stored),
+        numberOfLegs: state.numberOfLegs,
+        currentLeg: state.currentLeg,
+        legs: state.legs,
         visits: stored.visits ?? [],
         throws: state.throws,
         currentPlayerTurn: state.order[state.current],

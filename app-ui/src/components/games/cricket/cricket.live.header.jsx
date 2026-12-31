@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { houseRuleLines } from '../../../utils/club.rules.labels';
 import CricketContext from '../../../utils/cricket.context';
 import LiveHero from '../common/live.hero';
+import WonCount from '../common/won.count';
 import { CRICKET_NUMBERS, replayCricket } from '../../../utils/cricket.game.summary';
 import { variantOf } from '../../../utils/cricket.variants';
 import { cricketTip, liveMarks, visitMarks } from './cricket.live';
@@ -29,7 +30,10 @@ const CricketLiveHeader = () => {
     // the score of the visit being entered is the team's in doubles
     const throwing = teamOf(game, game.currentPlayerTurn);
     const scores = Object.fromEntries(game.players.map(id => [id, throwing.includes(id) ? getCurrentThrowScore() : game.playerModels[id]?.score ?? 0]));
-    const { visits } = replayCricket(game);
+    const { visits: all, legs: legNumber } = replayCricket(game);
+    // in a game of legs only the leg being played counts here
+    const legs = Number(game.numberOfLegs) > 1 ? Number(game.numberOfLegs) : 1;
+    const visits = legs > 1 ? all.filter(visit => visit.leg === legNumber) : all;
     const round = visits.filter(visit => visit.playerId === game.currentPlayerTurn).length + 1;
 
     // who leads on points right now (the lowest score in cut-throat), nobody when level;
@@ -65,10 +69,13 @@ const CricketLiveHeader = () => {
                 <>
                     <span className="x01-live-route" title={tip?.title}>{tip?.text ?? t('All closed')}</span>
                     <span className="x01-live-won">
-                        <span className="x01-won">
-                            <span className="x01-won-label">{t('Closed')}</span>
-                            <span className="x01-won-number">{closed} / 7</span>
-                        </span>
+                        {/* with legs the legs won in place of how much is closed (the marks show that) */}
+                        {legs > 1
+                            ? <WonCount label={t('Legs')} won={game.playerModels[player.id]?.legsWon ?? 0} count={legs} />
+                            : <span className="x01-won">
+                                <span className="x01-won-label">{t('Closed')}</span>
+                                <span className="x01-won-number">{closed} / 7</span>
+                            </span>}
                     </span>
                 </>
             ),
@@ -82,7 +89,9 @@ const CricketLiveHeader = () => {
             houseRules={houseRuleLines('cricket', game)}
             actions={<GameScreenButton kind="cricket" game={game} quick={quick} />}
             title={`${t('Cricket{{value}}', { value: variant === 'Standard' ? '' : ` · ${variant}` })}${game.doubles && game.players.length === 4 ? ` · ${t('Doubles')}` : ''}`}
-            subtitle={t('{{value}} · Round {{round}}', { value: RULES[variant] ?? RULES.Standard, round: round })}
+            subtitle={legs > 1
+                ? t('{{value}} · Best of {{count}} legs · Leg {{leg}}, round {{round}}', { value: RULES[variant] ?? RULES.Standard, count: legs, leg: game.currentLeg ?? 1, round })
+                : t('{{value}} · Round {{round}}', { value: RULES[variant] ?? RULES.Standard, round: round })}
             rows={rows}
         />
     );

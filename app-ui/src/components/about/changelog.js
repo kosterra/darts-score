@@ -9,6 +9,17 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('Arranging the dashboard is easier: with a mouse you grab a widget anywhere on it, not only by its bar, it no longer jumps back and forth while you hold it beside another, and the page scrolls along sooner near the edges.'),
+            t('Fix: in Shortest leg a bust now says Bust and hides the darts not thrown, as in X01, instead of leaving the empty fields open.'),
+            t('Shortest leg shows the visits of the leg as a big figure, and the average after every visit as a curve against your usual average, with the average beside the visit.'),
+            t('Trainings celebrate like games: a 180, a finish of 100 or more, the Big Fish, a finish on the bull, Bed and breakfast, and in Shortest leg the nine-darter.'),
+            t('When a training is over, a new personal best shows straight away with your best so far, before you save it, and the panel for entering darts steps aside.'),
+            t('Cricket, Elimination and Around the Clock can be played over legs, Best of 3, 5, 7, 9 or 11, as X01: every leg starts afresh, the next player throws first, and the header shows the legs won. A level leg of Around the Clock is played again. Club admins set the legs in the club\'s game rules (a default, the choices, or locked), and tournaments and leagues in these games choose them for every match.'),
+        ],
+    },
+    {
         version: '2026.12.7',
         changes: [
             t('Casual games between clubs: under Connected clubs, an admin can let a connected club add your players to their games. Their players then show up in your game setup under Players of connected clubs, with their club; the game counts for each player in their own club as well.'),

@@ -503,7 +503,14 @@
 
     // where the dragged widget will land: a dashed frame, the widget itself only hinted at;
     // the copy under the pointer carries it
+    // with a mouse a widget is grabbed anywhere on it
+    @media (hover: hover) and (pointer: fine) {
+        cursor: grab;
+        &:hover:not(.is-dragged) { background: ink(0.04); }
+    }
+
     &.is-dragged {
+        cursor: grabbing;
         border: 2px dashed with-alpha($primaryColor, 0.85);
         background: with-alpha($primaryColor, 0.08);
 

@@ -15,9 +15,21 @@ export const groupName = (group) => t('Group {{letter}}', { letter: String.fromC
 // games of a tournament or league the game and its settings ("Cricket, Cut-throat", "Elimination 301, Double Out")
 export const rulesText = (rules, game = 'x01') => {
     if (!rules) return '';
+    if (game !== 'x01') {
+        const text = gameRulesText(rules, game);
+        return Number(rules.numberOfLegs) > 1 ? `${text}, ${t('Best of {{count}} legs', { count: Number(rules.numberOfLegs) })}` : text;
+    }
+    return x01RulesText(rules);
+};
+
+const gameRulesText = (rules, game) => {
     if (game === 'cricket') return [t('Cricket'), rules.variant !== 'Standard' && t(rules.variant)].filter(Boolean).join(', ');
     if (game === 'clock') return [t('Around the Clock'), rules.mode !== 'All' && t(rules.mode)].filter(Boolean).join(', ');
     if (game === 'elimination') return `${t('Elimination')} ${rules.targetScore}, ${[rules.gameInMode !== 'Straight In' && t(rules.gameInMode), t(rules.gameOutMode)].filter(Boolean).join(' / ')}`;
+    return '';
+};
+
+const x01RulesText = (rules) => {
     const legs = rules.legMode === 'First to' ? t('First to {{count}} legs', { count: rules.numberOfLegs }) : t('Best of {{count}} legs', { count: rules.numberOfLegs });
     const text = rules.numberOfSets > 1
         ? `${rules.setMode === 'First to' ? t('First to {{count}} sets', { count: rules.numberOfSets }) : t('Best of {{count}} sets', { count: rules.numberOfSets })} (${legs})`
@@ -29,9 +41,9 @@ export const rulesText = (rules, game = 'x01') => {
 // the games of a tournament or league, chosen once for all its matches
 export const EVENT_GAME_WORDS = {
     x01: { label: t('X01'), hint: t('Legs and sets as you set them for every round.') },
-    cricket: { label: t('Cricket'), hint: t('Every match is one game of Cricket.') },
-    elimination: { label: t('Elimination'), hint: t('Every match is one game of Elimination.') },
-    clock: { label: t('Around the Clock'), hint: t('Every match is one game of Around the Clock.') },
+    cricket: { label: t('Cricket'), hint: t('Every match is played in Cricket: one game, or Best of so many legs.') },
+    elimination: { label: t('Elimination'), hint: t('Every match is played in Elimination: one game, or Best of so many legs.') },
+    clock: { label: t('Around the Clock'), hint: t('Every match is played in Around the Clock: one game, or Best of so many legs.') },
 };
 
 // the presets with their names and what they are

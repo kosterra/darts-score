@@ -8,6 +8,8 @@ import PlayerPicker from '../config_components/player.picker';
 import DoublesConfig from '../config_components/doubles.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import FlyingDartsConfig from '../config_components/flying.darts.config';
+import LegsConfig from '../config_components/legs.config';
+import { legsSummary } from '../../../utils/legs';
 import GameSetupMemory from '../config_components/game.setup.memory';
 import { missingPlayers, playersSummary } from '../config_components/game.setup.summary';
 import CricketModels from '../../../models/cricket.models';
@@ -54,7 +56,7 @@ const CricketConfig = () => {
     const [starting, setStarting] = useState(false);
     // the variant and the house rules that differ from the usual ones
     const variantLabel = CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant;
-    const settingsPart = useSetupSettings({ game: 'cricket', club, settings, remembered, playerCount: sides, summary: [variantLabel, isDoubles ? t('Doubles') : null, ...houseRuleLines('cricket', settings), friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
+    const settingsPart = useSetupSettings({ game: 'cricket', club, settings, remembered, playerCount: sides, summary: [variantLabel, legsSummary(settings.numberOfLegs), isDoubles ? t('Doubles') : null, ...houseRuleLines('cricket', settings), friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
     const formats = settingsPart.formats;
     // a setting changed in the open settings keeps them open
     const changeSetting = (key, value) => {
@@ -140,11 +142,12 @@ const CricketConfig = () => {
                             </div>
                         </div>
                     </div>
+                    <LegsConfig club={club} value={settings.numberOfLegs} onChange={(value) => changeSetting('numberOfLegs', value)} />
                     <HouseRules game="cricket" club={club} settings={settings} onChange={changeSetting} />
                     <FlyingDartsConfig value={flyingDarts} onChange={(value) => { settingsPart.keepOpen(); setFlyingDarts(value); }} />
                     <FriendlyGame club={club} value={friendly} onChange={(value) => { settingsPart.keepOpen(); setFriendlyChosen(value); }} />
                     </SetupSettings>
-                    <GameSetupStart summary={[t('Cricket{{value}} · {{playersSummary}}', { value: variant === DEFAULT_VARIANT ? '' : ` ${CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant}`, playersSummary: playersSummary(players) }), isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null].filter(Boolean).join(' · ')} missing={missing} loading={starting} onStart={handleSubmit} />
+                    <GameSetupStart summary={[t('Cricket{{value}} · {{playersSummary}}', { value: variant === DEFAULT_VARIANT ? '' : ` ${CRICKET_VARIANTS.find(option => option.value === variant)?.label ?? variant}`, playersSummary: playersSummary(players) }), legsSummary(settings.numberOfLegs), isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null].filter(Boolean).join(' · ')} missing={missing} loading={starting} onStart={handleSubmit} />
                 </div>}
             </Panel>
             <Toast ref={toast} position="bottom-right" />

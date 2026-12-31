@@ -36,12 +36,14 @@ export const clockResults = resultsOf;
 export const withClockState = (game) => replayClockGame({ ...game, visits: clockVisits(game, game.throws ?? []) });
 
 // a new game: the players in throwing order, no darts yet
-export const newClockGame = ({ players, mode, skipAhead = false }) => withClockState({
+export const newClockGame = ({ players, mode, skipAhead = false, numberOfLegs = 1 }) => withClockState({
     isSoloGame: false,
     numberOfPlayers: players.length,
     players: [...players],
     mode,
     skipAhead: Boolean(skipAhead) && mode === 'All',
+    // Best of so many legs (1: one race, as games always were)
+    ...(Number(numberOfLegs) > 1 ? { numberOfLegs: Number(numberOfLegs) } : {}),
     throws: [],
 });
 
@@ -58,7 +60,7 @@ export const clockRematch = (game, { switchPlayers = false, shuffle = false, ran
             [players[index], players[other]] = [players[other], players[index]];
         }
     }
-    return newClockGame({ players, mode: game.mode, skipAhead: game.skipAhead });
+    return newClockGame({ players, mode: game.mode, skipAhead: game.skipAhead, numberOfLegs: game.numberOfLegs });
 };
 
 /**
@@ -69,11 +71,16 @@ export const clockProgress = (game) => {
     // each player's numbers hit after each of their turns
     const afterTurn = Object.fromEntries(game.players.map(id => [id, [0]]));
     const throws = game.throws ?? [];
+    let legsSoFar = 0;
     for (let count = 1; count <= throws.length; count++) {
         const state = replayClock({ ...game, throws: throws.slice(0, count) });
+        const legsBefore = legsSoFar;
+        legsSoFar = state.legs?.length ?? 0;
         for (const id of state.order) {
             const { visits, target } = state.players[id];
-            if (visits === afterTurn[id].length) afterTurn[id].push(target);
+            // the dart that ended a leg: where the player got to, not the fresh start of the next leg
+            const ended = (state.legs?.length ?? 0) > legsBefore ? state.legs.at(-1).targets?.[id] : null;
+            if (visits === afterTurn[id].length) afterTurn[id].push(ended ?? target);
         }
     }
     const rounds = Math.max(...game.players.map(id => afterTurn[id].length - 1));

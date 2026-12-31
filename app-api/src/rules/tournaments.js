@@ -26,6 +26,9 @@ export const EVENT_GAMES = ['x01', 'cricket', 'elimination', 'clock'];
 export const gameOfEvent = (event) => (EVENT_GAMES.includes(event?.game) ? event.game : 'x01');
 const CRICKET_VARIANTS = ['Standard', 'Cut-throat', 'No-score'];
 const CLOCK_MODES = ['All', 'Single', 'Double', 'Triple'];
+// Best of so many legs in Cricket, Elimination and Around the Clock (none given: one)
+const GAME_LEG_COUNTS = [1, 3, 5, 7, 9, 11];
+const gameLegsOf = (rules) => (rules?.numberOfLegs == null ? 1 : Number(rules.numberOfLegs));
 export const ELIMINATION_TARGETS = [101, 170, 201, 301, 401, 501, 701, 1001];
 // the rules a round starts with in each game (X01's from the presets)
 export const DEFAULT_GAME_RULES = {
@@ -104,6 +107,7 @@ export const maxLegs = (rules) => {
  */
 export const rulesError = (rules, game = 'x01') => {
     if (!rules || typeof rules !== 'object') return 'The rules of a round are missing.';
+    if (game !== 'x01' && EVENT_GAMES.includes(game) && !GAME_LEG_COUNTS.includes(gameLegsOf(rules))) return 'Choose Best of 1, 3, 5, 7, 9 or 11 legs.';
     if (game === 'cricket') return CRICKET_VARIANTS.includes(rules.variant) ? null : 'Choose the variant of Cricket.';
     if (game === 'clock') return CLOCK_MODES.includes(rules.mode) ? null : 'Choose which ring counts in Around the Clock.';
     if (game === 'elimination') {
@@ -127,9 +131,10 @@ export const rulesError = (rules, game = 'x01') => {
 
 // only what a round's rules are made of in the game, as numbers where they are numbers
 export const cleanRules = (rules, game = 'x01') => {
-    if (game === 'cricket') return { variant: rules.variant };
-    if (game === 'clock') return { mode: rules.mode };
-    if (game === 'elimination') return { targetScore: Number(rules.targetScore), gameInMode: rules.gameInMode, gameOutMode: rules.gameOutMode };
+    const legs = gameLegsOf(rules) > 1 && GAME_LEG_COUNTS.includes(gameLegsOf(rules)) ? { numberOfLegs: gameLegsOf(rules) } : {};
+    if (game === 'cricket') return { variant: rules.variant, ...legs };
+    if (game === 'clock') return { mode: rules.mode, ...legs };
+    if (game === 'elimination') return { targetScore: Number(rules.targetScore), gameInMode: rules.gameInMode, gameOutMode: rules.gameOutMode, ...legs };
     return cleanX01Rules(rules);
 };
 const cleanX01Rules = (rules) => ({

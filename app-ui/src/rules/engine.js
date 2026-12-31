@@ -35,6 +35,11 @@ import { parseDart } from './darts.js';
 
 export const DARTS_PER_VISIT = 3;
 
+// the legs of a game played as Best of (Cricket, Elimination, Around the Clock): how many win it
+export const LEG_COUNTS = [1, 3, 5, 7, 9, 11];
+export const legCountOf = (game) => (LEG_COUNTS.includes(Number(game?.numberOfLegs)) ? Number(game.numberOfLegs) : 1);
+export const legsToWin = (count) => Math.floor((Number(count) || 1) / 2) + 1;
+
 export const settingsOf = (definition, settings = {}) => ({
     ...Object.fromEntries((definition.options ?? []).map(option => [option.key, option.default])),
     ...settings,

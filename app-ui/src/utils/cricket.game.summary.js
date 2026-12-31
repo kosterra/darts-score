@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { legStartsOf, roundLabel } from './legs';
 
 /**
  * What the statistics page of one Cricket game shows, worked out by replaying
@@ -22,24 +23,38 @@ const thrown = (darts) => (Array.isArray(darts) ? darts : []).filter(dart => dar
 
 /**
  * Replays the game. Returns every visit with what it did and the final board:
- * { visits: [{ index, playerId, turn, darts, marks, points, closed, totalPoints, closedMarks }],
+ * { visits: [{ index, playerId, leg, turn (over the game), legTurn, darts, marks, points, closed, totalPoints, closedMarks }],
  *   board: { [number]: { marks: { [playerId]: count }, points: { [playerId]: points }, closedBy, closedAt } } }
  * "marks" counts every mark on 15–20 and the bull, as marks per round does;
  * closedMarks is how far a player is towards closing all seven numbers (0–21).
  */
 export const replayCricket = (game) => {
     const players = game?.players ?? [];
-    const counts = Object.fromEntries(players.map(id => [id, Object.fromEntries(CRICKET_NUMBERS.map(n => [n, 0]))]));
-    const totals = Object.fromEntries(players.map(id => [id, 0]));
-    const turns = Object.fromEntries(players.map(id => [id, 0]));
-    const board = Object.fromEntries(CRICKET_NUMBERS.map(n => [n, {
+    const freshCounts = () => Object.fromEntries(players.map(id => [id, Object.fromEntries(CRICKET_NUMBERS.map(n => [n, 0]))]));
+    const freshBoard = () => Object.fromEntries(CRICKET_NUMBERS.map(n => [n, {
         marks: Object.fromEntries(players.map(id => [id, 0])),
         points: Object.fromEntries(players.map(id => [id, 0])),
         closedBy: null,
         closedAt: null,
     }]));
+    let counts = freshCounts();
+    let board = freshBoard();
+    const totals = Object.fromEntries(players.map(id => [id, 0]));
+    const turns = Object.fromEntries(players.map(id => [id, 0]));
+    const legTurns = Object.fromEntries(players.map(id => [id, 0]));
+    // numbers closed first over all legs
+    const closedFirst = Object.fromEntries(players.map(id => [id, 0]));
+    // in a game of legs every leg starts with an empty board: where each leg's visits begin
+    const legStarts = legStartsOf(game);
+    let leg = 1;
 
     const visits = (game?.allThrows ?? []).filter(visit => counts[visit?.playerId]).map((visit, index) => {
+        if (legStarts.includes(index) && index > 0) {
+            leg += 1;
+            counts = freshCounts();
+            board = freshBoard();
+            players.forEach(id => { totals[id] = 0; legTurns[id] = 0; });
+        }
         const { playerId } = visit;
         const mine = counts[playerId];
         const others = players.filter(id => id !== playerId);
@@ -63,6 +78,7 @@ export const replayCricket = (game) => {
                 closed.push(hit.number);
                 if (!board[hit.number].closedBy) {
                     board[hit.number].closedBy = playerId;
+                    closedFirst[playerId] += 1;
                     board[hit.number].closedAt = index;
                 }
             }
@@ -70,10 +86,13 @@ export const replayCricket = (game) => {
 
         totals[playerId] += points;
         turns[playerId] += 1;
+        legTurns[playerId] += 1;
         return {
             index,
             playerId,
+            leg,
             turn: turns[playerId],
+            legTurn: legTurns[playerId],
             darts: thrown(visit.darts),
             marks,
             points,
@@ -84,7 +103,7 @@ export const replayCricket = (game) => {
     });
 
     players.forEach(id => CRICKET_NUMBERS.forEach(n => { board[n].marks[id] = counts[id][n]; }));
-    return { visits, board };
+    return { visits, board, closedFirst, legs: leg };
 };
 
 /**
@@ -106,7 +125,7 @@ export const cricketFigures = (game, playerId, replay = replayCricket(game)) => 
         bestPoints: visits.length ? Math.max(...visits.map(visit => visit.points)) : null,
         triples: hitsOf(/^T(1[5-9]|20)$/i),
         bulls: hitsOf(/^S25$/i) + 2 * hitsOf(/^D25$/i),
-        closedFirst: CRICKET_NUMBERS.filter(n => replay.board[n].closedBy === playerId).length,
+        closedFirst: replay.closedFirst?.[playerId] ?? CRICKET_NUMBERS.filter(n => replay.board[n].closedBy === playerId).length,
         dartsThrown: Number(model.totalThrow?.game?.darts ?? darts.length),
         rounds,
     };
@@ -139,10 +158,10 @@ export const cricketMoments = (game, replay = replayCricket(game)) => {
     const best = (key) => replay.visits.reduce((top, visit) => visit[key] > (top?.[key] ?? 0) ? visit : top, null);
 
     const bestMarks = best('marks');
-    if (bestMarks) moments.push({ id: 'marks', label: t('Best round'), value: t('{{marks}} marks', { marks: bestMarks.marks }), playerId: bestMarks.playerId, detail: t('round {{turn}}', { turn: bestMarks.turn }) });
+    if (bestMarks) moments.push({ id: 'marks', label: t('Best round'), value: t('{{marks}} marks', { marks: bestMarks.marks }), playerId: bestMarks.playerId, detail: roundLabel(bestMarks, replay.legs) });
 
     const bestPoints = best('points');
-    if (bestPoints) moments.push({ id: 'points', label: t('Most points in a round'), value: bestPoints.points, playerId: bestPoints.playerId, detail: t('round {{turn}}', { turn: bestPoints.turn }) });
+    if (bestPoints) moments.push({ id: 'points', label: t('Most points in a round'), value: bestPoints.points, playerId: bestPoints.playerId, detail: roundLabel(bestPoints, replay.legs) });
 
     const darts = replay.visits.flatMap(visit => visit.darts);
     const triples = darts.filter(dart => /^T(1[5-9]|20)$/i.test(dart)).length;

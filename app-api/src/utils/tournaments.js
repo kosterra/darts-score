@@ -581,8 +581,9 @@ export const startMatch = async (tournament, matchKey, { first = null } = {}) =>
 // what a decided game shows in the bracket: sets (when played in sets) and legs, in the order of the
 // match's players; a game of Cricket, Elimination or Around the Clock only its winner (no score)
 export const scoreOf = (view, match, rules, game = 'x01') => {
-    if (game !== 'x01') return null;
     const models = view?.playerModels ?? {};
+    // Cricket, Elimination and Around the Clock: the legs when played over legs, else only the winner
+    if (game !== 'x01') return Number(rules.numberOfLegs) > 1 ? { legs: match.players.map(id => models[id]?.legsWon ?? 0) } : null;
     const score = { legs: match.players.map(id => models[id]?.legsWon?.game ?? 0) };
     if (rules.numberOfSets > 1) score.sets = match.players.map(id => models[id]?.setsWon ?? 0);
     return score;

@@ -20,7 +20,7 @@ const game = {
 describe('replayElimination', () => {
     it('knocks a player back to 0 when an opponent lands on their score', () => {
         const replay = replayElimination(game);
-        expect(replay.eliminations).toEqual([{ visit: 1, turn: 1, by: 'b', victim: 'a', at: 60 }]);
+        expect(replay.eliminations).toEqual([{ visit: 1, leg: 1, turn: 1, legTurn: 1, by: 'b', victim: 'a', at: 60 }]);
         expect(replay.visits.map(v => [v.playerId, v.before, v.after])).toEqual([
             ['a', 0, 60], ['b', 0, 60], ['a', 0, 79], ['b', 60, 63], ['a', 79, 100],
         ]);
@@ -85,5 +85,23 @@ describe('replayElimination with busts', () => {
         expect(visits[1]).toMatchObject({ score: 0, before: 0, after: 0, bust: true });
         expect(eliminations).toEqual([]);
         expect(finalScores).toEqual({ a: 60, b: 0 });
+    });
+});
+
+describe('replayElimination over legs', () => {
+    it('starts every leg from 0 and counts its rounds', () => {
+        const game = {
+            players: ['a', 'b'], targetScore: 40, numberOfLegs: 3,
+            legs: [{ winner: 'a', visits: 1 }],
+            allThrows: [
+                { playerId: 'a', darts: ['D20', '', ''], roundScore: 40 },
+                { playerId: 'b', darts: ['S20', '', ''], roundScore: 20 },
+                { playerId: 'a', darts: ['S10', '', ''], roundScore: 10 },
+            ],
+        };
+        const replay = replayElimination(game);
+        expect(replay.legs).toBe(2);
+        expect(replay.visits.map(v => [v.leg, v.legTurn, v.before, v.after])).toEqual([[1, 1, 0, 40], [2, 1, 0, 20], [2, 1, 0, 10]]);
+        expect(replay.finalScores).toEqual({ a: 10, b: 20 });
     });
 });

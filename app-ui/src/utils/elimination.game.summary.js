@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { legStartsOf, roundLabel } from './legs';
 
 /**
  * What the statistics page of one Elimination game shows, worked out by
@@ -21,8 +22,8 @@ const dartValue = (dart) => {
 const thrown = (darts) => (Array.isArray(darts) ? darts : []).filter(dart => dart !== '' && dart != null);
 
 /**
- * Replays the game:
- * { visits: [{ index, playerId, turn, darts, score, before, after }],
+ * Replays the game; in a game of legs every leg starts again from 0:
+ * { visits: [{ index, playerId, leg, turn (over the game), legTurn, darts, score, before, after }],
  *   eliminations: [{ visit, turn, by, victim, at }] }
  * "at" is the score the victim lost; after a visit "after" is the player's score.
  */
@@ -30,29 +31,39 @@ export const replayElimination = (game) => {
     const players = game?.players ?? [];
     const scores = Object.fromEntries(players.map(id => [id, 0]));
     const turns = Object.fromEntries(players.map(id => [id, 0]));
+    const legTurns = Object.fromEntries(players.map(id => [id, 0]));
     const eliminations = [];
+    const legStarts = legStartsOf(game);
+    let leg = 1;
 
     const visits = (game?.allThrows ?? []).filter(visit => visit?.playerId in scores).map((visit, index) => {
+        if (index > 0 && legStarts.includes(index)) {
+            leg += 1;
+            players.forEach(id => { scores[id] = 0; legTurns[id] = 0; });
+        }
         const { playerId } = visit;
         const before = scores[playerId];
         turns[playerId] += 1;
-        if (visit.bust) return { index, playerId, turn: turns[playerId], darts: thrown(visit.darts), score: 0, before, after: before, bust: true };
+        legTurns[playerId] += 1;
+        const where = { index, playerId, leg, turn: turns[playerId], legTurn: legTurns[playerId] };
+        if (visit.bust) return { ...where, darts: thrown(visit.darts), score: 0, before, after: before, bust: true };
         let running = before;
         thrown(visit.darts).forEach(dart => {
             running += dartValue(dart);
             players.filter(id => id !== playerId).forEach(id => {
                 if (running > 0 && scores[id] === running) {
-                    eliminations.push({ visit: index, turn: turns[playerId], by: playerId, victim: id, at: scores[id] });
+                    eliminations.push({ visit: index, leg, turn: turns[playerId], legTurn: legTurns[playerId], by: playerId, victim: id, at: scores[id] });
                     scores[id] = 0;
                 }
             });
             scores[playerId] = running;
         });
         scores[playerId] = running;
-        return { index, playerId, turn: turns[playerId], darts: thrown(visit.darts), score: visit.roundScore ?? running - before, before, after: running };
+        return { ...where, darts: thrown(visit.darts), score: visit.roundScore ?? running - before, before, after: running };
     });
 
-    return { visits, eliminations, finalScores: scores };
+    // finalScores: those of the last leg
+    return { visits, eliminations, finalScores: scores, legs: leg };
 };
 
 /**
@@ -84,7 +95,9 @@ export const eliminationRace = (game, replay = replayElimination(game)) => {
     const players = game?.players ?? [];
     const current = Object.fromEntries(players.map(id => [id, 0]));
     const rows = [{ round: 0, ...current }];
-    replay.visits.forEach(visit => {
+    replay.visits.forEach((visit, i) => {
+        // a new leg: everyone back to 0
+        if (i > 0 && visit.leg !== replay.visits[i - 1].leg) players.forEach(id => { current[id] = 0; });
         current[visit.playerId] = visit.after;
         replay.eliminations.filter(event => event.visit === visit.index).forEach(event => { current[event.victim] = 0; });
         rows.push({ round: visit.index + 1, ...current });
@@ -128,10 +141,10 @@ export const eliminationHits = (playerId, replay) => {
 export const eliminationMoments = (game, replay = replayElimination(game)) => {
     const moments = [];
     const highest = replay.visits.reduce((top, visit) => visit.score > (top?.score ?? 0) ? visit : top, null);
-    if (highest) moments.push({ id: 'highest', label: t('Highest visit'), value: highest.score, playerId: highest.playerId, detail: t('round {{turn}}', { turn: highest.turn }) });
+    if (highest) moments.push({ id: 'highest', label: t('Highest visit'), value: highest.score, playerId: highest.playerId, detail: roundLabel(highest, replay.legs) });
 
     const biggest = replay.eliminations.reduce((top, event) => event.at > (top?.at ?? 0) ? event : top, null);
-    if (biggest) moments.push({ id: 'knockout', label: t('Biggest knock-out'), value: t('{{at}} points', { at: biggest.at }), playerId: biggest.by, detail: t('round {{turn}}', { turn: biggest.turn }), victim: biggest.victim });
+    if (biggest) moments.push({ id: 'knockout', label: t('Biggest knock-out'), value: t('{{at}} points', { at: biggest.at }), playerId: biggest.by, detail: roundLabel(biggest, replay.legs), victim: biggest.victim });
 
     if (replay.eliminations.length) {
         moments.push({ id: 'eliminations', label: replay.eliminations.length === 1 ? t('Knock-out') : t('Knock-outs'), value: replay.eliminations.length, playerId: null, detail: t('in this game') });
@@ -139,7 +152,9 @@ export const eliminationMoments = (game, replay = replayElimination(game)) => {
 
     const winnerId = (game?.players ?? []).find(id => game.playerModels?.[id]?.hasWonGame);
     const finish = winnerId ? [...replay.visits].reverse().find(visit => visit.playerId === winnerId) : null;
-    if (finish) moments.push({ id: 'finish', label: t('Winning visit'), value: finish.score, playerId: winnerId, detail: t('round {{turn}}, {{join}}', { turn: finish.turn, join: finish.darts.join(' ') }) });
+    if (finish) moments.push({ id: 'finish', label: t('Winning visit'), value: finish.score, playerId: winnerId, detail: replay.legs > 1
+        ? t('leg {{leg}}, round {{turn}}, {{join}}', { leg: finish.leg, turn: finish.legTurn, join: finish.darts.join(' ') })
+        : t('round {{turn}}, {{join}}', { turn: finish.turn, join: finish.darts.join(' ') }) });
 
     if (winnerId && replay.eliminations.some(event => event.victim === winnerId)) {
         moments.push({ id: 'comeback', label: t('Comeback'), value: t('Back from 0'), playerId: winnerId, detail: t('won after a knock-out') });

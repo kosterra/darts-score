@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { GiDart } from "react-icons/gi";
 import { MdQueryStats } from "react-icons/md";
-import { FaPeopleGroup, FaRegClock, FaBullseye, FaUserGroup, FaMobileScreen, FaRobot, FaBookOpen, FaLanguage, FaWandMagicSparkles, FaScaleBalanced, FaPeopleArrows, FaTableCellsLarge, FaBell, FaPalette } from "react-icons/fa6";
+import { FaPeopleGroup, FaBullseye, FaUserGroup, FaMobileScreen, FaRobot, FaBookOpen, FaLanguage, FaWandMagicSparkles, FaScaleBalanced, FaPeopleArrows, FaTableCellsLarge, FaBell, FaPalette, FaCalendarDays, FaHandshake, FaShareNodes, FaChalkboardUser } from "react-icons/fa6";
 
 import PublicService from '../../services/public.service';
 import PublicGameCard from './public.game.card';
@@ -41,6 +41,14 @@ const SHOWCASE = [
         alt: t('The statistics of an X01 game: the players, their figures side by side and the charts'),
     },
     {
+        eyebrow: t('Training'),
+        title: t('Practise on your own, and see it pay off'),
+        text: t('Thirteen trainings: Around the Clock against the stopwatch, X01 against a bot at your own level, and eleven more from Bob\'s 27 to Catch 40. Every run is kept with its score, against your personal best and the club record.'),
+        points: [t('Personal bests and the club records of every training'), t('X01 against a bot as strong as you, or stronger'), t('The Coach: where your darts miss, with a tip and an exercise'), t('Goals for the week, and your form over time')],
+        shot: 'training',
+        alt: t('A run of Bob\'s 27: the doubles hit so far and the board to tap the darts on'),
+    },
+    {
         eyebrow: t('With friends'),
         title: t('A darts evening, with a table and awards'),
         text: t('Two to eight friends, game after game of X01, Cricket or Elimination, without an account. After every game the table of the evening, at the end the awards, from the champion to the wooden spoon.'),
@@ -61,8 +69,8 @@ const SHOWCASE = [
         title: t('Your own tournament or league, from club night to World Championship'),
         text: t('Club admins set up a knockout tournament for 8 to 64 players, with a group stage if they like, or a league with matchdays, in a few clicks, starting from the formats of the PDC. Every member is invited and enters with one tap; the draw, the bracket, the tables and the next round take care of themselves.'),
         points: [t('Seeded by the club rating or drawn at random'), t('Every match a game of X01, Cricket, Elimination or Around the Clock'), t('The bracket and the tables live, the winner goes on by itself'), t('Played together with connected clubs, too')],
-        shot: 'tournament',
-        alt: t('The bracket of a tournament: the last 16 played, the quarter-finals going on'),
+        shot: 'league',
+        alt: t('The table of a league: the first matchdays played, the next matches to come'),
     },
     {
         eyebrow: t('Progress'),
@@ -89,14 +97,14 @@ const WAYS = [
     {
         to: '/register', icon: <FaPeopleGroup />, eyebrow: t('Your club'), buttonIcon: 'pi pi-arrow-right', action: t('Create an account and your club'), main: true,
         question: t('A club, a pub team or a group that plays darts regularly?'),
-        points: [t('Statistics, records and head to head over time'), t('Levels, badges, trainings and tournaments'), t('A login for every player, free and without ads')],
+        points: [t('Statistics, records and head to head over time'), t('Levels, badges, trainings, tournaments and leagues'), t('A login for every player, free and without ads')],
     },
 ];
 
 const FEATURES = [
     { icon: <FaBullseye />, title: t('Eleven games'), text: t('X01, Cricket, Elimination and Around the Clock, plus Shanghai, Killer, Halve-It, Golf, Tactics, Baseball and Scram, for one to four players.') },
     { icon: <MdQueryStats />, title: t('Statistics that mean something'), text: t('Averages, checkout rates and head-to-head for every player and game.') },
-    { icon: <FaRegClock />, title: t('Training'), text: t('Around the Clock against the stopwatch, X01 against a bot as strong as you, and six more trainings from Bob\'s 27 to Catch 40.') },
+    { icon: <FaChalkboardUser />, title: t('A coach and goals'), text: t('The Coach finds in your trainings where your darts go, with a tip and an exercise; goals for the week keep you at it.') },
     { icon: <FaRobot />, title: t('A bot to practise with'), text: t('Easy, normal, hard or pro, or one that plays at your own level.') },
     { icon: <FaPeopleGroup />, title: t('Made for clubs'), text: t('Several admins, a login for every player, and new members who join on their own if you let them.') },
     { icon: <FaUserGroup />, title: t('Friends and family too'), text: t('Your own group for friends, the flatshare or the family, and a guest for a single game in seconds.') },
@@ -107,6 +115,9 @@ const FEATURES = [
     { icon: <FaScaleBalanced />, title: t('Fair play'), text: t('Legmate checks every game for scores that cannot be thrown; a game entered by mistake goes when its players agree, or a club admin decides.') },
     { icon: <FaPeopleArrows />, title: t('Who beats whom'), text: t('Compare two to four players in any game: the score of wins, the streaks, the highlights of their duels and, from the club rating, the chances for the next game.') },
     { icon: <FaTableCellsLarge />, title: t('A Dashboard of your own'), text: t('What waits for you, your favourite games started again with one tap, your training and your form, arranged as you like.') },
+    { icon: <FaCalendarDays />, title: t('The club calendar'), text: t('Club nights every week, who is coming, and the dates of tournaments and leagues, also in the calendar on your phone.') },
+    { icon: <FaHandshake />, title: t('Play with other clubs'), text: t('Connect with another club for tournaments and leagues together, and add each other\'s players to a game; each club keeps its own results.') },
+    { icon: <FaShareNodes />, title: t('Your year in darts'), text: t('Every December a look back at your games, records and rivals, and a picture to share of a nine-darter, a big checkout or a tournament win.') },
     { icon: <FaBell />, title: t('Nothing missed'), text: t('Badges, records, tournaments and requests in the app or by mail, at once, daily or weekly, and your week on Mondays: you choose.') },
     { icon: <FaPalette />, title: t('Your look'), text: t('Dark, light, pure black for OLED screens or high contrast, in the colour of your club or your own.') },
     { icon: <GiDart />, title: t('You decide what is public'), text: t('Clubs are private unless their admins open them up, and every player chooses whether their name is shown.') },
@@ -128,6 +139,7 @@ const FAQ = [
     { q: t('Do I need a dartboard with electronics?'), a: t('No. Legmate is for steel and soft tip on any board: you enter the darts on the phone, tablet or PC next to it.') },
     { q: t('Can a player be in more than one club?'), a: t('Yes. One account plays in several clubs, with one player whose statistics, badges and darts go along.') },
     { q: t('Can we play tournaments and leagues?'), a: t('Yes: club admins set up knockout tournaments for 8 to 64 players, also with a group stage, and leagues with matchdays, in X01, Cricket, Elimination or Around the Clock, with a date and rules for every round. The members enter with one tap, also from the invitation mail, the bracket and the tables show every match live, and connected clubs can play them together.') },
+    { q: t('Can several clubs play together?'), a: t('Yes. Two clubs connect once, when the admins of both agree. Then they hold tournaments and leagues together and, where a club allows it, add each other\'s players to a game. Each club keeps its own results, and sees no more of the other club\'s players than the game needs.') },
     { q: t('What do leg, bust or Madhouse mean?'), a: <>{t('The basics of the game and every term you hear at the oche, explained in your language:')}{' '}<Link to="/darts-terms">{t('Darts A–Z')}</Link>.</> },
     { q: t('Found a problem, or have an idea?'), a: <>{t('Tell us, every message is read:')}{' '}<Link to="/contact">{t('Contact')}</Link>. {t('What changed lately is under')}{' '}<Link to="/whats-new">{t('What\'s new')}</Link>.</> },
     { q: t('Can we run Legmate ourselves?'), a: t('Yes. Legmate is open source under the AGPLv3 and runs with Docker on your own server.') },

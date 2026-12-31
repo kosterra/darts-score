@@ -1,6 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from 'primereact/avatar';
-import { FaCircle, FaRegCircle } from 'react-icons/fa';
 import { GiDart } from 'react-icons/gi';
 
 import X01Context from '../../../utils/x01.context';
@@ -11,6 +10,7 @@ import { legSummaryOf, nextOfTeam } from '../../../utils/x01.live';
 import { teamsOf } from '../../../rules/x01';
 import { checkoutRoutes, formatRoute, scoringTip, setupSuggestions } from '../../../utils/checkout.routes';
 import RouteLine from '../common/route.line';
+import WonCount from '../common/won.count';
 import { matchDartsInVisit, matchDartsOf } from '../../../utils/x01.match.darts';
 import { heldBy, useClubShame } from '../../badges/hall.of.shame.data';
 import ShameMedal from '../../badges/shame.medal';
@@ -32,22 +32,6 @@ import usePlaying from '../../../utils/use.playing';
 const plural = (count, word) => t(count === 1 ? `{{count}} ${word}` : `{{count}} ${word}s`, { count });
 // legs or sets needed to win: the majority of a "Best of", all of a "First to"
 const needed = (mode, count) => mode === 'Best of' ? Math.round(count / 2) : count;
-
-// legs or sets won as circles out of those needed, or as a number when there are too many
-const WonCount = ({ label, won, mode, count }) => {
-    const needed = mode === 'Best of' ? Math.round(count / 2) : count;
-    const circles = mode === 'Best of' ? count <= 5 : count <= 4;
-    return (
-        <span className="x01-won">
-            <span className="x01-won-label">{label}</span>
-            {circles
-                ? <span className="x01-won-circles" aria-label={t('{{won}} of {{needed}}', { won: won, needed: needed })}>
-                    {Array.from({ length: needed }, (_, index) => index < won ? <FaCircle key={index} className="text-gold" /> : <FaRegCircle key={index} className="text-gold" />)}
-                </span>
-                : <span className="x01-won-number">{won}</span>}
-        </span>
-    );
-};
 
 /**
  * The top of a running X01 game in the look of the statistics page: what is

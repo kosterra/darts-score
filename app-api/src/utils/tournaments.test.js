@@ -699,10 +699,10 @@ describe('another game than X01', () => {
         expect(service.rulesText({ targetScore: 501, gameInMode: 'Double In', gameOutMode: 'Straight Out' }, 'en', 'elimination')).toBe('Elimination 501, Double In / Straight Out');
     });
 
-    it('starts a match as one game with only the settings of the game', () => {
-        const cricket = service.matchGameOf({ game: 'cricket' }, { variant: 'No-score', numberOfLegs: 5 }, ['a', 'b']);
-        expect(cricket).toMatchObject({ variant: 'No-score', players: ['a', 'b'], currentPlayerTurn: 'a', numberOfPlayers: 2 });
-        expect(cricket).not.toHaveProperty('numberOfLegs');
+    it('starts a match with only the settings of the game, its legs too', () => {
+        const cricket = service.matchGameOf({ game: 'cricket' }, { variant: 'No-score', numberOfLegs: 5, numberOfSets: 3 }, ['a', 'b']);
+        expect(cricket).toMatchObject({ variant: 'No-score', numberOfLegs: 5, players: ['a', 'b'], currentPlayerTurn: 'a', numberOfPlayers: 2 });
+        expect(cricket).not.toHaveProperty('numberOfSets');
         expect(cricket).not.toHaveProperty('startingPlayerLeg');
         const elimination = service.matchGameOf({ game: 'elimination' }, { targetScore: 101, gameInMode: 'Straight In', gameOutMode: 'Straight Out' }, ['b', 'a']);
         expect(elimination).toMatchObject({ targetScore: 101, players: ['b', 'a'], currentPlayerTurn: 'b' });
@@ -710,6 +710,8 @@ describe('another game than X01', () => {
 
     it('has no score of legs', () => {
         expect(service.scoreOf({ playerModels: { a: { legsWon: { game: 1 } } } }, { players: ['a', 'b'] }, {}, 'cricket')).toBeNull();
+        // played over legs: the legs each won
+        expect(service.scoreOf({ playerModels: { a: { legsWon: 2 }, b: { legsWon: 1 } } }, { players: ['a', 'b'] }, { numberOfLegs: 3 }, 'cricket')).toEqual({ legs: [2, 1] });
         expect(service.scoreOf({ playerModels: { a: { legsWon: { game: 1 } } } }, { players: ['a', 'b'] }, { numberOfSets: 1 })).toEqual({ legs: [1, 0] });
     });
 });

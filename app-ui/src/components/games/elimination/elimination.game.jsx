@@ -42,7 +42,8 @@ const EliminationGame = () => {
 
     const ordered = game.players.map(id => players.find(player => player.id === id)).filter(Boolean);
     const stats = Object.fromEntries(ordered.map(player => {
-        const visits = visitsOf(game, player.id);
+        // the figures count over every leg
+        const visits = visitsOf({ ...game, legStart: 0 }, player.id);
         const model = game.playerModels[player.id] ?? {};
         // a bust scores 0, as in X01
         const scored = visits.reduce((sum, visit) => sum + visit.roundScore, 0);

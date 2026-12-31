@@ -20,7 +20,7 @@ const averagesOf = (darts) => {
 // the share of hits of darts as stored ('T20', 'H', …) after every dart, in percent (one decimal);
 // in a training with curve 'average' the average after every visit instead
 const ratesOf = (definition, darts, settings) => {
-    if (definition.curve === 'average') return averagesOf(darts);
+    if (definition.curve === 'average') return definition.averages ? definition.averages(darts) : averagesOf(darts);
     let hits = 0;
     return darts.map((value, index) => {
         const dart = definition.input === 'hitmiss' ? (value === 'H' ? 'H' : 'M') : parseDart(value);

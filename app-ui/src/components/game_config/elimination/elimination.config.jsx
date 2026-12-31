@@ -9,6 +9,8 @@ import PlayerPicker from '../config_components/player.picker';
 import DoublesConfig from '../config_components/doubles.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import FlyingDartsConfig from '../config_components/flying.darts.config';
+import LegsConfig from '../config_components/legs.config';
+import { legsSummary } from '../../../utils/legs';
 import GameSetupMemory from '../config_components/game.setup.memory';
 import { missingPlayers, playersSummary } from '../config_components/game.setup.summary';
 import EliminationModels from '../../../models/elimination.models';
@@ -50,7 +52,7 @@ const EliminationConfig = () => {
     };
     const [starting, setStarting] = useState(false);
     // as X01 says it: Straight In goes without saying
-    const settingsPart = useSetupSettings({ game: 'elimination', club, settings: game, remembered, playerCount: sides, summary: [game.targetScore, game.gameInMode === 'Straight In' ? game.gameOutMode : `${game.gameInMode} / ${game.gameOutMode}`, isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
+    const settingsPart = useSetupSettings({ game: 'elimination', club, settings: game, remembered, playerCount: sides, summary: [game.targetScore, game.gameInMode === 'Straight In' ? game.gameOutMode : `${game.gameInMode} / ${game.gameOutMode}`, legsSummary(game.numberOfLegs), isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null].filter(Boolean).join(' · ') });
     const formats = settingsPart.formats;
     const toast = useRef(null);
     const navigate = useNavigate();
@@ -76,12 +78,12 @@ const EliminationConfig = () => {
         setPlayers([]);
         setFriendlyChosen(false);
     };
-    const summary = [`${game.targetScore} · ${game.gameInMode} / ${game.gameOutMode}`, isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null, playersSummary(players)].filter(Boolean).join(' · ');
+    const summary = [`${game.targetScore} · ${game.gameInMode} / ${game.gameOutMode}`, legsSummary(game.numberOfLegs), isDoubles ? t('Doubles') : null, friendly ? t('Friendly') : null, playersSummary(players)].filter(Boolean).join(' · ');
 
     const handleSubmit = async () => {
         if (missing) return;
         setStarting(true);
-        saveSetup('elimination', { settings: { targetScore: game.targetScore, gameInMode: game.gameInMode, gameOutMode: game.gameOutMode, flyingDarts: game.flyingDarts }, players, friendly, doubles: isDoubles });
+        saveSetup('elimination', { settings: { targetScore: game.targetScore, gameInMode: game.gameInMode, gameOutMode: game.gameOutMode, numberOfLegs: game.numberOfLegs, flyingDarts: game.flyingDarts }, players, friendly, doubles: isDoubles });
         const playerIds = players.map(p => p.id);
         const playerModels = {};
         playerIds.forEach(pid => {
@@ -147,6 +149,7 @@ const EliminationConfig = () => {
                         inLocked={club.locked('gameInMode')}
                         outLocked={club.locked('gameOutMode')}
                     />
+                    <LegsConfig club={club} value={game.numberOfLegs} onChange={(value) => changeSetting('numberOfLegs', value)} />
                     <FlyingDartsConfig value={game.flyingDarts} onChange={(value) => changeSetting('flyingDarts', value)} />
                     <FriendlyGame club={club} value={friendly} onChange={(value) => { settingsPart.keepOpen(); setFriendlyChosen(value); }} />
                     </SetupSettings>
