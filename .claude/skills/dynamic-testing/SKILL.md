@@ -17,7 +17,7 @@ Last run: **2026-10-31** (findings below, all fixed the same day).
 docker build --target production -t darts-score:throwaway .
 docker network create ts-net
 docker run -d --name ts-mongo --network ts-net -e MONGO_INITDB_ROOT_USERNAME=ts -e MONGO_INITDB_ROOT_PASSWORD=tspass \
-  -e GLIBC_TUNABLES=glibc.pthread.rseq=1 mongo:8.0
+  mongo:8.0.38-noble
 docker run -d --name ts-api --network ts-net -p 127.0.0.1:3101:3001 -e NODE_ENV=production \
   -e DB_HOST=ts-mongo -e DB_PORT=27017 -e DB_NAME=ts -e DB_USER=ts -e DB_PASSWORD=tspass \
   -e SESSION_SECRET=throwaway-session-secret-0123456789 -e MFA_KEY=throwaway-mfa-key-0123456789abcdef \
