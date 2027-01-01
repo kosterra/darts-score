@@ -14,6 +14,8 @@ const CHANGELOG = [
             t('X01 can be played with two clear legs: the deciding set, or the match without sets, is only won two legs ahead, and level two legs past the target (5–5 when first to 3) one sudden-death leg decides. For two players or teams; the game shows when two clear legs are needed and the sudden-death leg, and Nerves of Steel counts the sudden-death leg. Tournaments and leagues can set it for every round, and the World Matchplay and World Championship formats have it, as the PDC plays them.'),
             t('A game with a handicap shows each player\'s starting score and in/out under their name on its result, and the games lists and Recent games say Handicap instead of one starting score.'),
             t('In more than one club, a notification shows the logo and name of the club it belongs to, so a rating passed in another club is not taken for this one.'),
+            t('In trainings, undo brings the visit entered last back into the dart fields, as in X01, where each dart can be cleared with its ×; a dart of the visit being thrown is undone on its own.'),
+            t('The ways out of the checkout trainings give the same tips as X01: without a finish or a setup, what to score, and in Shortest leg on the way down from 501 what to score to leave a finish, or the treble to stay on.'),
         ],
     },
     {

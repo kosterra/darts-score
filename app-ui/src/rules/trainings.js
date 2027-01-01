@@ -1192,8 +1192,8 @@ export const SHORTEST_LEG = {
         return left === 0 ? t('Checked out!') : left > 170 ? t('{{left}} left', { left }) : t('Check out {{left}}', { left });
     },
     hero: (state, ctx) => shortLegShown(state, ctx).left,
-    // the ways out once a finish is in reach
-    checkout: (state) => (state.left <= 170 ? { left: state.left, dartsLeft: 3 - state.inVisit } : null),
+    // the ways out, as in X01: a finish once in reach, before it what to score on the way down
+    checkout: (state) => (state.left >= 2 ? { left: state.left, dartsLeft: 3 - state.inVisit } : null),
     inVisit: (state) => state.inVisit,
     // the last dart bust: the visit is over, its points do not count
     bust: (state) => Boolean(state.bust),

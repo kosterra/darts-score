@@ -202,11 +202,40 @@ test('Bull practice to its last dart: the hit rate as the result, on the scorebo
 test('Shortest leg: what is left from 501, the way out once a finish is in reach', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('oche.x01Input', 'keypad'));
     await start(page, 'shortleg');
-    await expect(page.getByText('501 left')).toBeVisible();
+    await expect(page.getByText('501 left', { exact: true })).toBeVisible();
+    // far from a finish the ways out say which treble to stay on, as in X01
+    await expect(page.locator('.x01-ways-panel')).toContainText('Aim at');
     const keypad = page.locator('.x01-keypad');
     await keypad.locator('.x01-keypad-rings').getByText('Treble', { exact: true }).click();
     await keypad.getByRole('button', { name: 'Treble 20', exact: true }).click();
     await expect(page.locator('.rules-hero-figures')).toContainText('1Darts');
+});
+
+test('Shortest leg: undo brings the visit entered last back into the fields, then takes one dart at a time', async ({ page, isMobile }) => {
+    await page.addInitScript(() => localStorage.setItem('oche.x01Input', 'keypad'));
+    await start(page, 'shortleg');
+    const keypad = page.locator('.x01-keypad');
+    const field = (index) => page.locator(`input[name="d-${index}"]`);
+    await keypad.locator('.x01-keypad-rings').getByText('Treble', { exact: true }).click();
+    await keypad.getByRole('button', { name: 'Treble 20', exact: true }).click();
+    await keypad.locator('.x01-keypad-rings').getByText('Single', { exact: true }).click();
+    await keypad.getByRole('button', { name: 'Single 19', exact: true }).click();
+    await page.getByRole('button', { name: 'Enter score', exact: true }).last().click();
+    await expect(field(1)).toHaveValue('');
+    const undo = page.locator('button.x01-undo[aria-label="Undo dart"]:visible');
+    // the visit comes back, with the dart counted as a miss
+    await undo.click();
+    await expect(field(1)).toHaveValue('T20');
+    await expect(field(2)).toHaveValue('S19');
+    await expect(field(3)).toHaveValue('0');
+    // a dart of the visit in the fields: only that one
+    await undo.click();
+    await expect(field(3)).toHaveValue('');
+    await expect(field(2)).toHaveValue('S19');
+    // and the × clears any of them (where the fields have it)
+    if (isMobile) return;
+    await page.getByRole('button', { name: 'Clear dart 1' }).click();
+    await expect(field(1)).toHaveValue('S19');
 });
 
 test('Shortest leg with the board: each dart marked where it was tapped, Enter score at any time as in X01', async ({ page }) => {

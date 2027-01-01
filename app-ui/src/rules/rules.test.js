@@ -456,7 +456,8 @@ describe('trainings', () => {
         expect(SHORTEST_LEG.averages(['T20', 'T20', 'T20', 'T20', 'T20', 'T20', 'T20', 'T20', 'T20', 'T20'])).toEqual([180, 180, 120]);
         expect(SHORTEST_LEG.status(bust.state, { settings: { legs: 3 } }).find(([label]) => label === 'Average')[1]).toBe('120.0');
         expect(SHORTEST_LEG.bust(train(SHORTEST_LEG, ['T20'], { legs: 3 }).state)).toBe(false);
-        expect(SHORTEST_LEG.checkout(SHORTEST_LEG.init())).toBeNull();
+        // from 501 too: what to score on the way down, as in X01
+        expect(SHORTEST_LEG.checkout(SHORTEST_LEG.init())).toEqual({ left: 501, dartsLeft: 3 });
         // a result saved before the figures of X01 were kept: its legs
         expect(SHORTEST_LEG.figures({ score: 9, legs: [9, 9, 9], darts: 27, average: 167 }).at(-1)).toEqual(['Legs', '9 · 9 · 9']);
     });
