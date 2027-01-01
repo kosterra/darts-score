@@ -35,7 +35,8 @@ const x01RulesText = (rules) => {
         ? `${rules.setMode === 'First to' ? t('First to {{count}} sets', { count: rules.numberOfSets }) : t('Best of {{count}} sets', { count: rules.numberOfSets })} (${legs})`
         : legs;
     const special = rules.startingScore !== 501 || rules.legInMode !== 'Straight In' || rules.legOutMode !== 'Double Out';
-    return special ? `${rules.startingScore} ${t(rules.legInMode)} / ${t(rules.legOutMode)}, ${text}` : text;
+    const clear = rules.twoClearLegs ? `, ${t('two clear legs')}` : '';
+    return special ? `${rules.startingScore} ${t(rules.legInMode)} / ${t(rules.legOutMode)}, ${text}${clear}` : `${text}${clear}`;
 };
 
 // the games of a tournament or league, chosen once for all its matches
@@ -53,8 +54,8 @@ export const PRESET_WORDS = {
     miniWorld: { label: t('Mini World Championship'), hint: t('In sets of best of 5 legs: best of 3 sets, the final best of 5.') },
     playersChampionship: { label: t('Players Championship'), hint: t('PDC floor event: best of 11 legs in every round.') },
     europeanTour: { label: t('European Tour'), hint: t('PDC: best of 11 legs, the semi-finals 13, the final 15.') },
-    worldMatchplay: { label: t('World Matchplay'), hint: t('PDC, legs only: first to 10, 11, 16, 17 and 18 in the final.') },
-    worldChampionship: { label: t('World Championship'), hint: t('PDC, in sets of best of 5 legs: first to 3 sets up to first to 7 in the final.') },
+    worldMatchplay: { label: t('World Matchplay'), hint: t('PDC, legs only: first to 10, 11, 16, 17 and 18 in the final, won by two clear legs.') },
+    worldChampionship: { label: t('World Championship'), hint: t('PDC, in sets of best of 5 legs: first to 3 sets up to first to 7 in the final; the deciding set is won by two clear legs.') },
 };
 
 // how the members hear of the registration: the choice, what it does, and what opening it says

@@ -687,6 +687,9 @@ describe('the words of a round', () => {
         expect(service.rulesText({ startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'Best of', numberOfLegs: 5 })).toBe('Best of 5 legs');
         expect(service.rulesText({ startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'First to', numberOfSets: 3, legMode: 'Best of', numberOfLegs: 5 })).toBe('First to 3 sets (Best of 5 legs)');
         expect(service.rulesText({ startingScore: 301, legInMode: 'Double In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'First to', numberOfLegs: 3 })).toBe('301 Double In / Double Out, First to 3 legs');
+        expect(service.rulesText({ startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'First to', numberOfLegs: 10, twoClearLegs: true })).toBe('First to 10 legs, two clear legs');
+        // a match game of such a round plays by it
+        expect(service.matchGameOf({}, { startingScore: 501, legInMode: 'Straight In', legOutMode: 'Double Out', setMode: 'Best of', numberOfSets: 1, legMode: 'First to', numberOfLegs: 10, twoClearLegs: true }, ['a', 'b']).twoClearLegs).toBe(true);
     });
 });
 

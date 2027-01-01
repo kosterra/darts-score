@@ -9,6 +9,8 @@ export default (mongoose) => {
     _id: false,
     startingScore: Number, legInMode: String, legOutMode: String,
     setMode: String, numberOfSets: Number, legMode: String, numberOfLegs: Number,
+    // X01: the deciding set (without sets, the match) won by two clear legs, sudden death two legs past the target
+    twoClearLegs: Boolean,
     // the other games: Cricket's variant, Elimination's target and modes, Around the Clock's ring
     variant: String, targetScore: Number, gameInMode: String, gameOutMode: String, mode: String,
   };

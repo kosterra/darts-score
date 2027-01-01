@@ -51,7 +51,8 @@ export const rulesText = (rules, language = 'en', game = 'x01') => {
         ? `${tr(language, rules.setMode === 'First to' ? 'First to {{count}} sets' : 'Best of {{count}} sets', { count: rules.numberOfSets })} (${legs})`
         : legs;
     const special = rules.startingScore !== 501 || rules.legInMode !== 'Straight In' || rules.legOutMode !== 'Double Out';
-    return special ? `${rules.startingScore} ${tr(language, rules.legInMode)} / ${tr(language, rules.legOutMode)}, ${text}` : text;
+    const clear = rules.twoClearLegs ? `, ${tr(language, 'two clear legs')}` : '';
+    return special ? `${rules.startingScore} ${tr(language, rules.legInMode)} / ${tr(language, rules.legOutMode)}, ${text}${clear}` : `${text}${clear}`;
 };
 
 // the rounds of a tournament as lines of a mail, the first round first

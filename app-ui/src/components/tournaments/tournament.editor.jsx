@@ -21,6 +21,7 @@ import { DEFAULT_GAME_RULES, GROUP_ROUND, INVITE_CHANNELS, MAX_PLAYERS_CHOICES, 
 import { EVENT_GAME_WORDS, INVITE_WORDS, PRESET_WORDS, roundName, rulesText } from './tournament.words';
 import { EventGameChoice, EventGameRules } from './event.game';
 import { Lines } from '../elements/skeletons';
+import { toWinX01 } from '../../rules/x01';
 import SetsLegsConfigOptions from '../game_config/config_options/sets.legs.config.options';
 import DateTimeField from '../elements/date.time.field';
 import SetupBox from '../elements/setup.box';
@@ -71,8 +72,8 @@ const FORMAT_WORDS = {
 };
 
 /**
- * The rules of one round: the starting score, in and out, and legs (or sets
- * of legs) as best of or first to.
+ * The rules of one round: the starting score, in and out, legs (or sets
+ * of legs) as best of or first to, and two clear legs in the deciding set.
  */
 export const RoundRules = ({ rules, onChange, disabled }) => {
     const set = (changes) => onChange({ ...rules, ...changes });
@@ -115,6 +116,23 @@ export const RoundRules = ({ rules, onChange, disabled }) => {
                     <Dropdown value={rules.legMode} options={MODES.map(mode => ({ label: t(mode), value: mode }))} onChange={(event) => set({ legMode: event.value, numberOfLegs: fitCount('legs', event.value, rules.numberOfLegs) })} disabled={disabled} />
                 </label>
                 <Dropdown value={rules.numberOfLegs} options={countsOf('legs', rules.legMode, rules.numberOfLegs)} optionLabel="name" optionValue="value" onChange={(event) => set({ numberOfLegs: event.value })} disabled={disabled} aria-label={t('Number of legs')} />
+            </div>
+            <div className="d-flex flex-column gap-1 tournament-rules-wide">
+                <span className="text-subtle fs-8">{t('Two clear legs')}</span>
+                <SelectButton
+                    value={rules.twoClearLegs ? 'on' : 'off'}
+                    options={[{ label: t('Off'), value: 'off' }, { label: t('On'), value: 'on' }]}
+                    onChange={(event) => event.value && set({ twoClearLegs: event.value === 'on' })}
+                    className="p-selectbutton-pills"
+                    disabled={disabled}
+                    aria-label={t('Two clear legs')}
+                />
+                {rules.twoClearLegs &&
+                    <span className="text-faint fs-8">
+                        {inSets
+                            ? t('The deciding set is only won two legs ahead; at {{level}}–{{level}} one sudden-death leg decides.', { level: toWinX01(rules.legMode, rules.numberOfLegs) + 2 })
+                            : t('The match is only won two legs ahead; at {{level}}–{{level}} one sudden-death leg decides.', { level: toWinX01(rules.legMode, rules.numberOfLegs) + 2 })}
+                    </span>}
             </div>
         </div>
     );
