@@ -63,3 +63,21 @@ export const usualMove = (definition, finished) => {
     const higher = definition.higherIsBetter !== false;
     return { value: after.usual, move: change ? String(Math.abs(change)) : null, better: higher ? change > 0 : change < 0 };
 };
+
+/**
+ * The usual value of one figure of the result (the average, the checkout rate …): the mean over
+ * the player's latest ten attempts with the same settings that have it. of(result) → a number or
+ * null. → the mean, or null without an attempt that has it (or while they are not loaded)
+ */
+export const usualFigure = (definition, entries, playerId, settings, of) => {
+    if (!entries || !definition || !playerId) return null;
+    const key = boardKeyOf(definition, settings);
+    const values = entries
+        .filter(entry => entry.player?.id === playerId && entry.result && boardKeyOf(definition, entry.settings) === key)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, RECENT)
+        .map(entry => of(entry.result))
+        .filter(value => value != null && Number.isFinite(Number(value)))
+        .map(Number);
+    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+};

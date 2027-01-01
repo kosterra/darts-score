@@ -38,7 +38,7 @@ import { t } from '../../utils/i18n';
 import useGameRules from '../games/common/game.rules';
 import GameResultHeader from '../stats/common/game.result.header';
 import PlayLevelTag from '../elements/play.level.tag';
-import { trainingStanding, usualMove } from '../../utils/training.standing';
+import { trainingStanding, usualFigure, usualMove } from '../../utils/training.standing';
 import { judgeLevel } from '../../rules/levels.play';
 import PlayerService from '../../services/player.service';
 import { checkoutRoutes, formatRoute, scoringTip, setupSuggestions } from '../../utils/checkout.routes';
@@ -641,6 +641,45 @@ const RulesTraining = () => {
         };
         // the figures of the result, in a grid on the card below the header (on tiles in the header
         // they crowded out the name)
+        // a training with a layout of its own for the end (Shortest leg): the legs, three figures big
+        // against the player's usual, the rest on one quiet line
+        const overLayout = over && definition.over && (() => {
+            const result = replay.result;
+            const legs = definition.over.legs?.(result) ?? [];
+            const shortest = legs.length ? Math.min(...legs) : null;
+            const facts = definition.over.facts?.(result) ?? [];
+            return <>
+                {legs.length > 1 &&
+                    <span className="rules-over-legs">
+                        <span className="rules-over-legs-label">{t('Legs')}</span>
+                        {legs.map((darts, index) => <span key={index} className={`rules-over-leg tabular-nums ${darts === shortest ? 'is-best' : ''}`}>{darts}</span>)}
+                    </span>}
+                <span className="rules-over-kpis">
+                    {definition.over.kpis.map(kpi => {
+                        const value = kpi.of(result);
+                        const usual = usualFigure(definition, hitEntries, playerId, replay.settings, kpi.of);
+                        const moved = value != null && usual != null && kpi.format(Math.abs(value - usual)) !== kpi.format(0);
+                        const detail = kpi.detail?.(result);
+                        return (
+                            <span key={kpi.label} className="rules-over-kpi">
+                                <span className="rules-over-kpi-value tabular-nums">{value == null ? '–' : kpi.format(value)}</span>
+                                <span className="rules-over-kpi-label">{kpi.label}</span>
+                                {value != null && usual != null &&
+                                    <span className={`rules-over-kpi-move ${moved ? (value > usual ? 'is-up' : 'is-down') : ''}`}>
+                                        {moved && <><i className={`pi ${value > usual ? 'pi-arrow-up' : 'pi-arrow-down'}`} aria-hidden="true" />{kpi.format(Math.abs(value - usual))}{' '}</>}
+                                        <span className="text-faint">{t('usual {{value}}', { value: kpi.format(usual) })}</span>
+                                    </span>}
+                                {detail && <span className="rules-over-kpi-detail">{detail}</span>}
+                            </span>
+                        );
+                    })}
+                </span>
+                {facts.length > 0 &&
+                    <span className="rules-over-facts">
+                        {facts.map(([label, value]) => <span key={label}>{label}{' '}<strong className="tabular-nums">{value}</strong></span>)}
+                    </span>}
+            </>;
+        })();
         const resultFigures = over && (
             <span className="rules-over-figures">
                 {overFigures.filter(entry => entry !== ownFigure).map(([label, value]) => (
@@ -660,7 +699,7 @@ const RulesTraining = () => {
                     rulesId={kind}
                     title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}
                     // the double to throw at is the big figure already: not again under the title
-                    subtitle={over ? t('Result') : definition.heroTarget || definition.noteTarget ? undefined : target}
+                    subtitle={over ? definition.over?.label(replay.result) ?? t('Result') : definition.heroTarget || definition.noteTarget ? undefined : target}
                     rows={overRow ? [overRow] : [{
                         player: running.player,
                         isTurn: true,
@@ -732,15 +771,16 @@ const RulesTraining = () => {
                             ? <div className={`rules-over ${newBest ? 'is-best' : ''}`} role="status">
                                 <i className={`pi ${newBest ? 'pi-trophy' : 'pi-flag'} rules-over-icon`} aria-hidden="true" />
                                 <span className="rules-over-title">{newBest ? t('New personal best!') : t('Training over')}</span>
-                                {/* the result against the best so far, or the first one with these settings */}
-                                <span className="rules-over-result">
+                                {/* the result against the best so far, or the first one with these settings (with a
+                                    layout of its own only a new best: the header says the best and the usual) */}
+                                {(!overLayout || newBest) && <span className="rules-over-result">
                                     {newBest
                                         ? t('{{result}}: your best so far was {{best}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best) })
                                         : standing?.attempts
                                             ? t('{{result}}: your best is {{best}}, usually {{usual}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best), usual: definition.format(standing.usual) })
                                             : t('{{result}}: your first result with these settings.', { result: definition.format(replay.result.score) })}
-                                </span>
-                                {resultFigures}
+                                </span>}
+                                {overLayout || resultFigures}
                                 <span className="rules-over-hint">{t('Save the result, or undo the last dart if it was entered wrong.')}</span>
                                 <div className="rules-over-actions">
                                     <Button label={t('Save the result')} icon="pi pi-check" size="small" onClick={saveFinished} autoFocus />

@@ -15,6 +15,7 @@ const CHANGELOG = [
             t('A game with a handicap shows each player\'s starting score and in/out under their name on its result, and the games lists and Recent games say Handicap instead of one starting score.'),
             t('In more than one club, a notification shows the logo and name of the club it belongs to, so a rating passed in another club is not taken for this one.'),
             t('In trainings, undo brings the visit entered last back into the dart fields, as in X01, where each dart can be cleared with its ×; a dart of the visit being thrown is undone on its own.'),
+            t('Shortest leg can be played as a single leg, and when it is over it shows the legs with the shortest in gold, the average, the first 9 average and the checkout rate big against your usual ones, and the rest on one line.'),
             t('The ways out of the checkout trainings give the same tips as X01: without a finish or a setup, what to score, and in Shortest leg on the way down from 501 what to score to leave a finish, or the treble to stay on.'),
         ],
     },
