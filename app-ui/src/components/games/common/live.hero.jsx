@@ -19,10 +19,11 @@ import { t } from '../../../utils/i18n';
  * about their play, the tags, and the score with what goes under it. With two
  * players the second is mirrored, so the scores face each other.
  *
- * rows: [{ player, partner, isTurn, line, note, tags, score, scoreClass, scoreKey, below }]; partner: in
+ * rows: [{ player, partner, isTurn, line, note, tags, score, scoreClass, scoreKey, pop, below }]; partner: in
  * doubles the other player of the team, small under the name; note: a quiet line
  * under the name (a training: the best, the usual result and the level with these settings);
  * a new scoreKey plays the score's animation again (e.g. taking the lead).
+ * pop: { key, text } a short word popping up beside the score (a training's "TON!"), played again by a new key.
  * rulesId: the game's rules (see about/rules), opened from the header;
  * houseRules: the club's house rules the game is played with, in words;
  * actions: more next to the rules, e.g. Big screen; stage: where the game stands for everyone
@@ -56,7 +57,7 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
             {stage && <div className="x01-live-stage" aria-live="polite">{stage}</div>}
 
             <div className={`x01-hero-players count-${rows.length}`}>
-                {rows.map(({ player, partner = null, isTurn, line, note, tags, score, scoreClass = '', scoreKey, below }, index) => (
+                {rows.map(({ player, partner = null, isTurn, line, note, tags, score, scoreClass = '', scoreKey, pop = null, below }, index) => (
                     <div key={player.id} className={`x01-hero-player ${isTurn ? 'is-turn' : ''} ${rows.length === 2 && index === 1 ? 'is-mirrored' : ''}`} aria-current={isTurn ? 'true' : undefined}>
                         <span className="result-hero-portrait x01-hero-portrait">
                             {isTurn && <span className="x01-turn-halo" style={{ '--player-colour': PLAYER_COLORS[index] }} aria-hidden="true" />}
@@ -93,7 +94,11 @@ const LiveHero = ({ title, subtitle, stage = null, rows, rulesId, houseRules = [
                             </span>
                         </div>
                         <div className="x01-hero-score">
-                            <span key={scoreKey} className={`result-hero-score ${scoreClass}`}>{score}</span>
+                            {/* the pop by the number itself: the score may stand in the middle of a wide column (a training) */}
+                            <span key={scoreKey} className={`result-hero-score ${scoreClass} ${pop ? 'has-pop' : ''}`}>
+                                {score}
+                                {pop && <span key={pop.key} className="x01-ton-pop" aria-hidden="true">{pop.text}</span>}
+                            </span>
                             {below}
                         </div>
                     </div>

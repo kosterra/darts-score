@@ -47,7 +47,7 @@ import FigureValue from '../elements/figure.value';
 import ResumedNote from './resumed.note';
 import OneEightyCelebration from '../games/common/one.eighty.celebration';
 import { BigFish, BedAndBreakfast, BullFinish, PerfectLeg } from '../games/common/x01.moments';
-import { trainingVisitMoment } from '../../utils/training.moments';
+import { trainingVisitMoment, trainingVisitTon } from '../../utils/training.moments';
 import { deletesAt, expired } from '../../utils/unfinished.trainings';
 
 // a training under way survives a reload of the page (also once over, until its result is saved);
@@ -297,6 +297,14 @@ const RulesTraining = () => {
     // the big moments of a visit as in a game: a 180, a ton-plus finish, the Big Fish, a nine-darter…
     // once the visit is entered; not for darts already there (a training picked up again)
     const [visitMoment, setVisitMoment] = useState(null);
+    // a visit of 100 to 179: a short "TON!" beside the score, as in X01
+    const [ton, setTon] = useState(null);
+    // gone once it has faded (1.8 s), so it is not left inside the score
+    useEffect(() => {
+        if (!ton) return undefined;
+        const timer = setTimeout(() => setTon(null), 1900);
+        return () => clearTimeout(timer);
+    }, [ton]);
     const endVisitMoment = useCallback(() => setVisitMoment(null), []);
     const entered = useRef(null);
     useEffect(() => {
@@ -306,6 +314,8 @@ const RulesTraining = () => {
         if (!grew) return;
         const moment = trainingVisitMoment(definition, running);
         if (moment) setVisitMoment({ key: Date.now(), name: running.player?.nickname ?? '', playerIndex: 0, ...moment });
+        const points = trainingVisitTon(definition, running);
+        if (points) setTon({ key: Date.now(), text: points >= 140 ? t('TON-40!') : t('TON!') });
         // only when darts are entered
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [running?.darts.length]);
@@ -609,19 +619,23 @@ const RulesTraining = () => {
                         note: standingNote,
                         // the big figure, with its unit smaller beside it (Bob's 27: "441 points"); without
                         // one the figures on their tiles are the big part (Scoring)
-                        score: definition.hero
+                        // a bust (Shortest leg) says so in place of the score, as in X01, until the visit is entered
+                        score: busted ? t('BUST') : definition.hero
                             ? definition.heroUnit
                                 ? <>{definition.hero(view.state, ctx)}<span className="rules-hero-unit">{definition.heroUnit(view.state, ctx)}</span></>
                                 // a finish just checked out counts down to 0 (until Enter score the attempt stays in view)
                                 : verdict?.kind === 'is-out' ? 0 : definition.hero(view.state, ctx)
                             : heroFigures || target,
                         // the double to throw at in the accent, played again when it changes (also by an undo)
-                        scoreClass: definition.heroTarget ? 'rules-hero-target' : '',
+                        scoreClass: busted ? 'is-bust' : definition.heroTarget ? 'rules-hero-target' : '',
+                        pop: ton,
                         scoreKey: definition.heroTarget ? `${target}-${undone?.count ?? 0}` : undefined,
                         // the way out to throw, as in X01; without one the target (or what the training stands at);
                         // then the figures on their tiles, when the big figure is something else
                         below: <>
                             {verdict ? <span className={`x01-live-route rules-attempt-verdict ${verdict.kind}`} role="status">{verdict.text}</span>
+                                // a bust: no way out until the visit is entered, as in X01 (the line stays, the header does not jump)
+                                : busted && ways ? <span className="x01-live-route" aria-hidden="true" />
                                 : ways?.routes[0] ? <span className="x01-live-route"><RouteLine routes={ways.routes} /></span>
                                 : ways?.setup ? <span className="x01-live-route is-setup">{formatRoute(ways.setup.darts)}</span>
                                     : definition.noteTarget
@@ -796,7 +810,9 @@ const RulesTraining = () => {
                             </div>
                         </Panel>
                         {/* the ways out in a panel of their own, as in X01 */}
-                        {ways && <Panel header={t('Ways out')} className="x01-ways-panel"><TrainingWaysOut ways={ways} /></Panel>}
+                        {ways && <Panel header={t('Ways out')} className="x01-ways-panel">
+                            {busted ? <p className="text-subtle fs-8 m-0">{t('Bust: the score stays as it was.')}</p> : <TrainingWaysOut ways={ways} />}
+                        </Panel>}
                     </div>}
                 </div>
                 {/* on a phone the panel is below the board or the keypad: the darts of the visit,

@@ -4,12 +4,13 @@ import db from '../models/db.model.js';
 import { canManageClub, isGlobalAdmin } from '../middleware/auth.middleware.js';
 import { removeWithBadges, syncPlayerBadges } from '../utils/badge.service.js';
 import {
-    INTEGRITY_CHECKS, LEVELS, THRESHOLDS, checkBirthChange, checkClock, checkCricket, checkElimination, checkRulesGame, checkRulesTraining, checkTraining, checkX01, compact, levelOf, patternFindings, repairX01, usualAverages, x01Legs,
+    INTEGRITY_CHECKS, LEVELS, THRESHOLDS, checkBirthChange, checkClock, checkCricket, checkElimination, checkRulesGame, checkRulesTraining, checkTraining, checkX01, compact, levelOf, patternFindings, repairX01, usualAverages, visitPlaces, x01Legs,
 } from '../utils/integrity.js';
 import { RULES_TRAININGS } from '../utils/rules.kinds.js';
 import { fairPlayNotices } from '../utils/notices.js';
 import { withView } from '../utils/game.view.js';
 import { deliver } from '../utils/notify.js';
+import { legCountOf } from '../rules/engine.js';
 
 // what can be checked: the games, the newer games (rules), the trainings of
 // Around the Clock and of the rules engine, and X01 against the bot
@@ -398,7 +399,11 @@ export const details = async (req, res) => {
         ];
         result.training = { kind: plain.kind, settings: plain.settings ?? {}, darts };
     } else if (type === 'cricket' || type === 'elimination') {
-        result.visits = (withView(type, plain).allThrows ?? []).map(visit => ({
+        const game = withView(type, plain);
+        const places = visitPlaces(game);
+        const legs = (game.legs ?? []).length > 0;
+        result.visits = (game.allThrows ?? []).map((visit, index) => ({
+            ...(legs ? places[index] ?? {} : {}),
             playerId: visit?.playerId ?? null,
             darts: (visit?.darts ?? []).filter(dart => dart !== '' && dart != null),
             roundScore: visit?.roundScore ?? null,
@@ -414,10 +419,14 @@ export const details = async (req, res) => {
             ['Saved', new Date(plain.createdAt).toISOString()],
         ];
     } else {
+        const clock = withView('clock', plain);
+        const count = legCountOf(plain);
         result.facts = (plain.players ?? []).map(id => {
             const model = plain.playerModels?.[id] ?? {};
-            return [id, `${model.darts ?? 0} darts, ${model.hits ?? 0} hits`];
+            const legs = count > 1 ? `, ${model.legsWon ?? 0} ${model.legsWon === 1 ? 'leg' : 'legs'} won` : '';
+            return [id, `${model.darts ?? 0} darts, ${model.hits ?? 0} hits${legs}`];
         });
+        if (count > 1) result.facts.unshift(['Legs', `Best of ${count}, ${(clock.legs ?? []).length} played`]);
         result.facts.unshift(['Mode', `${plain.mode}${plain.skipAhead ? ', skipping ahead' : ''}`]);
     }
     res.json(result);

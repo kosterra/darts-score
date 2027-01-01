@@ -73,20 +73,22 @@ const X01Legs = ({ legs, flags, nameOf, repairable }) => {
     );
 };
 
-// Cricket and Elimination: the visits with findings, with two before and after
+// Cricket and Elimination: the visits with findings, with two before and after (over legs: each visit's leg and its number in it)
 const Visits = ({ visits, flags, nameOf }) => {
+    const legs = visits.some(visit => visit.leg);
     const marked = visits.map((_, index) => index).filter(index => flags.has(String(index)));
     if (!marked.length) return <p className="text-faint fs-8 m-0">{t('The findings concern the whole game, not a single visit.')}</p>;
     const near = new Set(marked.flatMap(index => [index - 2, index - 1, index, index + 1, index + 2]));
     return (
         <table className="fair-play-visits">
             <thead>
-                <tr><th>{t('Visit')}</th><th>{t('Player')}</th><th>{t('Darts')}</th><th className="text-end">{t('Scored')}</th></tr>
+                <tr>{legs && <th>{t('Leg')}</th>}<th>{t('Visit')}</th><th>{t('Player')}</th><th>{t('Darts')}</th><th className="text-end">{t('Scored')}</th></tr>
             </thead>
             <tbody>
                 {visits.map((visit, index) => near.has(index) && (
                     <tr key={index} className={flags.has(String(index)) ? `is-${flags.get(String(index))}` : ''}>
-                        <td>{index + 1}</td>
+                        {legs && <td>{visit.leg}</td>}
+                        <td>{legs ? visit.visit : index + 1}</td>
                         <td>{nameOf(visit.playerId)}</td>
                         <td><Darts darts={visit.darts} />{visit.bust && <span className="text-faint">{' '}{t('· bust')}</span>}</td>
                         <td className="text-end">{visit.roundScore ?? '–'}</td>

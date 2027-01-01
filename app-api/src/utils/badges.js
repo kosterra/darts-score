@@ -3,7 +3,7 @@ import { cricketMarks } from './kpi.data.js';
 import { isRulesGame } from './rules.kinds.js';
 import { withView } from './game.view.js';
 import { gameOf } from '../rules/games.js';
-import { replayGame } from '../rules/engine.js';
+import { legCountOf, legsToWin, replayGame } from '../rules/engine.js';
 import { legScores, legWinnerOf, partnersOf, sideKeysOf } from '../rules/x01.js';
 import { wallClock } from '../rules/zones.js';
 
@@ -121,7 +121,7 @@ export const BADGE_GROUPS = [
     },
     {
         group: 'whitewash', category: 'winning', title: 'Whitewashes', metric: 'whitewashes',
-        describe: (n) => n === 1 ? 'Win an X01 match without losing a leg' : `Win ${n} X01 matches without losing a leg`,
+        describe: (n) => n === 1 ? 'Win a match without losing a leg' : `Win ${n} matches without losing a leg`,
         tiers: [[1, 'Whitewash'], [5, 'Clean Sweeper'], [10, 'No Mercy']],
     },
     {
@@ -136,7 +136,7 @@ export const BADGE_GROUPS = [
     },
     {
         group: 'comeback', category: 'winning', title: 'Comeback', metric: 'comebacks',
-        describe: () => `Win an X01 match after being ${COMEBACK_DEFICIT} legs behind`,
+        describe: () => `Win a match after being ${COMEBACK_DEFICIT} legs behind`,
         tiers: [[1, 'Comeback']],
     },
     {
@@ -287,7 +287,7 @@ export const BADGE_GROUPS = [
     },
     {
         group: 'clutch', category: 'winning', title: 'Deciding leg', metric: 'clutchWins',
-        describe: () => 'Win an X01 match in the deciding leg',
+        describe: () => 'Win a match in the deciding leg',
         tiers: [[1, 'Nerves of Steel']],
     },
     {
@@ -409,14 +409,14 @@ export const SHAME_BADGES = [
         wash: 'Check out with your first dart at a double in a leg',
     },
     {
-        id: 'whitewashed', title: 'Whitewashed', metric: 'whitewashedLosses', washMetric: 'winsX01',
-        description: 'Lose an X01 match without winning a single leg',
-        wash: 'Win an X01 match',
+        id: 'whitewashed', title: 'Whitewashed', metric: 'whitewashedLosses', washMetric: 'matchWins',
+        description: 'Lose a match without winning a single leg',
+        wash: 'Win a match',
     },
     {
         id: 'bottledIt', title: 'Bottled It', metric: 'bottledIts', washMetric: 'clutchWins',
-        description: `Lose an X01 match after leading by ${COMEBACK_DEFICIT} legs`,
-        wash: 'Win an X01 match in the deciding leg',
+        description: `Lose a match after leading by ${COMEBACK_DEFICIT} legs`,
+        wash: 'Win a match in the deciding leg',
     },
     {
         id: 'woodenSpoon', title: 'Wooden Spoon', metric: 'woodenSpoons', washMetric: 'bigGameWins',
@@ -506,7 +506,7 @@ export const reached = (badge, value = 0) => badge.lower ? value > 0 && value <=
 const newMetrics = () => ({
     games: 0, wins: 0, streak: 0, bestStreak: 0, num180s: 0, highFinishes: 0, bullFinishes: 0, bigFishes: 0,
     whitewashes: 0, shanghaiFinishes: 0, nineDarters: 0, madhouses: 0, bedAndBreakfasts: 0, maxHatTricks: 0, comebacks: 0,
-    weekStreak: 0, bestWeekStreak: 0, lastWeek: null, bestAverage: 0, winsX01: 0, winsCricket: 0, winsElimination: 0, winsClock: 0, gameTypesWon: 0,
+    weekStreak: 0, bestWeekStreak: 0, lastWeek: null, bestAverage: 0, winsX01: 0, matchWins: 0, winsCricket: 0, winsElimination: 0, winsClock: 0, gameTypesWon: 0,
     darts: 0, trainings: 0, atcTrainings: 0, trainingRecords: 0, bestTrainingTimes: {},
     opponents: 0, opponentIds: new Set(), firstAt: null, daysSinceFirst: 0,
     tonPlusVisits: 0, tonFortyVisits: 0, threeInABeds: 0, bagsOfNuts: 0, bestLegDarts: 0, doubleTops: 0, clutchWins: 0,
@@ -756,19 +756,58 @@ const applyWeek = (metrics, date) => {
 export const currentWeekStreak = (metrics, now = new Date()) =>
     metrics.lastWeek !== null && metrics.lastWeek >= weekOf(now) - 1 ? metrics.weekStreak : 0;
 
+// the games besides X01 that can be played over legs (Best of)
+const LEGS_GAMES = new Set(['cricket', 'elimination', 'clock']);
+
+/**
+ * Cricket, Elimination and Around the Clock played over legs, as a match of
+ * X01: a whitewash either way, coming back from (or throwing away) a lead of
+ * two legs, and winning in the deciding leg. A level leg of Around the Clock
+ * (played again) has no winner and counts for nobody.
+ */
+export const applyLegs = (metrics, type, game, playerId, won, lost) => {
+    const count = legCountOf(game);
+    if (count < 2) return;
+    const keyOf = sideKeysOf(game);
+    const side = keyOf[playerId] ?? playerId;
+    const winners = (withView(type, game).legs ?? []).map(leg => leg?.winner).filter(Boolean).map(id => keyOf[id] ?? id);
+    if (!winners.length) return;
+    const opponents = [...new Set((game.players ?? []).map(id => keyOf[id] ?? id))].filter(id => id !== side);
+    const legsWon = new Map();
+    const of = (id) => legsWon.get(id) ?? 0;
+    const bestOpponent = () => Math.max(0, ...opponents.map(of));
+    let wasBehind = false;
+    let wasAhead = false;
+    let decider = false;
+    winners.forEach((winner, index) => {
+        const needed = legsToWin(count) - 1;
+        if (index === winners.length - 1) decider = of(side) === needed && opponents.some(id => of(id) === needed);
+        legsWon.set(winner, of(winner) + 1);
+        if (bestOpponent() - of(side) >= COMEBACK_DEFICIT) wasBehind = true;
+        if (of(side) - bestOpponent() >= COMEBACK_DEFICIT) wasAhead = true;
+    });
+    if (won && wasBehind) metrics.comebacks += 1;
+    if (lost && wasAhead) metrics.bottledIts += 1;
+    if (won && decider && winners.at(-1) === side) metrics.clutchWins += 1;
+    if (won && of(side) >= MIN_LEGS_FOR_WHITEWASH && bestOpponent() === 0) metrics.whitewashes += 1;
+    if (lost && of(side) === 0 && bestOpponent() >= MIN_LEGS_FOR_WHITEWASH) metrics.whitewashedLosses += 1;
+};
+
 /**
  * Whether the player finished alone in last place of a game of three or more:
- * fewest legs in X01, fewest points in Cricket and Elimination, the last rank
- * in Around the Clock. A shared last place is nobody's.
+ * fewest legs in X01, fewest points in Cricket and Elimination (fewest legs
+ * when played over legs), the last rank in Around the Clock. A shared last place is nobody's.
  */
 export const isLast = (type, game, playerId) => {
     const players = game.players ?? [];
     if (players.length < MIN_PLAYERS_FOR_LAST) return false;
     const model = (id) => game.playerModels?.[id] ?? {};
+    const legs = legCountOf(game) > 1;
     const value = {
         x01: (id) => model(id).legsWon?.game ?? 0,
-        cricket: (id) => Number(model(id).score ?? 0),
-        elimination: (id) => Number(model(id).score ?? 0),
+        // with legs the legs won, not the score of the last leg
+        cricket: (id) => legs ? model(id).legsWon ?? 0 : Number(model(id).score ?? 0),
+        elimination: (id) => legs ? model(id).legsWon ?? 0 : Number(model(id).score ?? 0),
         // a higher rank is worse: turn it around so the lowest value is last
         clock: (id) => -(model(id).rank ?? 0),
     }[type] ?? (isRulesGame(type) ? (id) => -(model(id).rank ?? 0) : null);
@@ -809,6 +848,8 @@ const applyGame = (metrics, type, game, playerId) => {
         }
     }
 
+    if (competitive && won && (type === 'x01' || (LEGS_GAMES.has(type) && legCountOf(game) > 1))) metrics.matchWins += 1;
+    if (LEGS_GAMES.has(type)) applyLegs(metrics, type, game, playerId, competitive && won, competitive && !won);
     if (isRulesGame(type)) applyRulesGame(metrics, type, game, playerId, competitive && won, competitive && !won);
     if (type === 'cricket') applyCricket(metrics, game, model, playerId);
     if (type === 'elimination') {

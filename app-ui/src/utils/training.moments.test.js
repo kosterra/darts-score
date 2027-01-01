@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { trainingVisitMoment } from './training.moments';
+import { trainingVisitMoment, trainingVisitTon } from './training.moments';
 import { trainingOf } from '../rules/trainings';
 
 const T = (kind) => trainingOf(kind);
@@ -26,5 +26,24 @@ describe('trainingVisitMoment', () => {
 
     it('has nothing for Hit and Miss', () => {
         expect(trainingVisitMoment(T('bobs27'), { settings: {}, darts: ['H', 'H', 'H'] })).toBeNull();
+    });
+});
+
+describe('trainingVisitTon', () => {
+    it('knows a ton of 100 to 179 once the visit is complete', () => {
+        expect(trainingVisitTon(T('scoring'), { settings: { darts: 30 }, darts: ['T20', 'T20'] })).toBeNull();
+        expect(trainingVisitTon(T('scoring'), { settings: { darts: 30 }, darts: ['T20', 'T20', 'S20'] })).toBe(140);
+        expect(trainingVisitTon(T('shortleg'), { settings: { legs: 3 }, darts: ['T20', 'S20', 'S20'] })).toBe(100);
+        expect(trainingVisitTon(T('scoring'), { settings: { darts: 30 }, darts: ['T20', 'S20', 'S19'] })).toBeNull();
+        // a 180 has its own celebration
+        expect(trainingVisitTon(T('scoring'), { settings: { darts: 30 }, darts: ['T20', 'T20', 'T20'] })).toBeNull();
+    });
+
+    it('has no ton in a bust', () => {
+        // 141 after six darts: T20 T19 S25 (142) busts
+        const six = ['T20', 'T20', 'T20', 'T20', 'T20', 'T20'];
+        expect(trainingVisitTon(T('shortleg'), { settings: { legs: 3 }, darts: [...six, 'T20', 'T19', 'S25'] })).toBeNull();
+        expect(trainingVisitTon(T('shortleg'), { settings: { legs: 3 }, darts: [...six, 'T20', 'T20', 'T1'] })).toBe(123);
+        expect(trainingVisitTon(T('bobs27'), { settings: {}, darts: ['H', 'H', 'H'] })).toBeNull();
     });
 });

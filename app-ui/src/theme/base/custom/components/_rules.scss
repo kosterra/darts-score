@@ -1227,6 +1227,11 @@
         border-top: 1px solid $surfaceHighColor;
         text-align: center;
     }
+    // the score is the whole width there: the "TON!" beside the number in the middle, not at the edge
+    .rules-training-live .x01-hero-players.count-1 .result-hero-score.has-pop {
+        display: block;
+        .x01-ton-pop { top: $space-2; right: auto; left: calc(50% + 2.6rem); }
+    }
 }
 
 .rules-hero-figure {

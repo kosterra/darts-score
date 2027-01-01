@@ -10,9 +10,12 @@ import { t } from '../../utils/i18n';
 
 // a widget lies across (nearly) the whole row: it is moved before or after it by height, not by side
 const FULL_ROW = 0.9;
-// near the top or bottom of the window the page scrolls along while dragging, the closer the faster
-const SCROLL_EDGE = 120;
-const SCROLL_SPEED = 26;
+// near the top or bottom of the window the page scrolls along while dragging, the closer the faster:
+// from a third of the speed where the edge begins to all of it at the window's edge (pixels a frame)
+const SCROLL_EDGE = 140;
+const SCROLL_SPEED = 32;
+const SCROLL_START = 1 / 3;
+const edgeSpeed = (depth) => SCROLL_SPEED * (SCROLL_START + (1 - SCROLL_START) * Math.min(1, Math.max(0, depth / SCROLL_EDGE)));
 // after a change of places the pointer moves this far before the next one: a widget does not
 // flip back and forth when the pointer rests near the middle of the one beside it
 const SETTLE_PX = 24;
@@ -367,9 +370,11 @@ const DashboardEditor = ({ layout, onChange, renderWidget, shameBadges = true, p
             if (at) {
                 // the bottom edge is the top of the panel of what can be added
                 const bottom = dockRef.current?.getBoundingClientRect().top ?? window.innerHeight;
-                const speed = at.y < SCROLL_EDGE ? -SCROLL_SPEED * (1 - at.y / SCROLL_EDGE)
-                    : at.y > bottom - SCROLL_EDGE ? SCROLL_SPEED * Math.min(1, 1 - (bottom - at.y) / SCROLL_EDGE) : 0;
-                if (speed) window.scrollBy(0, speed);
+                const speed = at.y < SCROLL_EDGE ? -edgeSpeed(SCROLL_EDGE - at.y)
+                    : at.y > bottom - SCROLL_EDGE ? edgeSpeed(at.y - (bottom - SCROLL_EDGE)) : 0;
+                // instantly: the page scrolls smoothly (Bootstrap), and a smooth scroll each frame, cut
+                // short by the next, hardly moved the page at all
+                if (speed) window.scrollBy({ top: speed, behavior: 'instant' });
                 if (speed || at.moved) {
                     at.moved = false;
                     placeRef.current(draggedId, at.x, at.y);
