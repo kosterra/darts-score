@@ -179,8 +179,13 @@ const X01BotPage = () => {
     return (
         <div className="container-fluid p-4 border-0">
             {/* the way back: to the page it was opened from, else its parent */}
-            <div className="page-narrow"><UpLink to="/training/more" label={t('All trainings')} /></div>
-            <Panel header={t('X01 against the bot')} className="page-narrow" icons={rulesButton}>
+            {/* as the other trainings: the setup, and beside it on a wide screen the recent trainings */}
+            <div className="row justify-content-center">
+                <div className="col-12 col-xl-10"><UpLink to="/training/more" label={t('All trainings')} /></div>
+            </div>
+            <div className="row g-4 justify-content-center">
+            <div className="col-12 col-xl-6">
+            <Panel header={t('X01 against the bot')} icons={rulesButton}>
                 {rules}
                 <div className="container">
                     {remembered && <GameSetupMemory training onReset={startFresh} />}
@@ -252,9 +257,11 @@ const X01BotPage = () => {
                     <GameSetupStart label={t('Start training')} summary={summary} missing={missing} loading={starting} onStart={start} />
                 </div>
             </Panel>
+            </div>
 
             {player && trainings?.length > 0 &&
-                <Panel header={t('Recent trainings')} className="page-narrow mt-4">
+                <div className="col-12 col-xl-4">
+                <Panel header={t('Recent trainings')}>
                     <ul className="list-unstyled m-0 d-flex flex-column gap-2">
                         {trainings.slice(0, 10).map(training => {
                             const result = resultOf(training, player.id);
@@ -288,7 +295,9 @@ const X01BotPage = () => {
                         })}
                     </ul>
                 </Panel>
+                </div>
             }
+            </div>
             <Toast ref={toast} position="bottom-right" />
         </div>
     );
