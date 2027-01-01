@@ -14,6 +14,7 @@ import { PLAYER_COLORS } from '../charts/chart.theme';
 import { TargetBars } from '../../training/atc.darts.result';
 import { TARGETS, hardestTargets, targetLabel } from '../../../utils/atc.darts';
 import { MatchUpLink, ToTheBracket } from '../common/match.links';
+import { legsOf, legsWonLabel } from '../../../utils/legs';
 import { clockProgress, clockRematch, clockResults, replayClock, skipsAhead } from '../../../utils/clock.game';
 import { t } from '../../../utils/i18n';
 import { CLOCK_LEVEL, judgeLevel } from '../../../rules/levels.play';
@@ -95,9 +96,10 @@ const ClockGameStats = () => {
                     game={game}
                     players={players}
                     title={t('Around the Clock · {{mode}}', { mode: t(game.mode) })}
-                    subtitle={`${skipsAhead(game) ? t('Doubles and trebles move on · ') : ''}${whenPlayed(game)}`}
-                    scoreOf={(player) => resultOf(player.id).finished ? resultOf(player.id).darts : targetLabel(resultOf(player.id).target, game.mode)}
-                    scoreDetailOf={(player) => resultOf(player.id).finished ? t('darts to finish') : t('next to hit')}
+                    subtitle={`${skipsAhead(game) ? t('Doubles and trebles move on · ') : ''}${legsOf(game) > 1 ? `${t('Best of {{count}} legs', { count: legsOf(game) })} · ` : ''}${whenPlayed(game)}`}
+                    // in a game of legs the legs won are the score
+                    scoreOf={(player) => legsOf(game) > 1 ? state.players[player.id]?.legsWon ?? 0 : resultOf(player.id).finished ? resultOf(player.id).darts : targetLabel(resultOf(player.id).target, game.mode)}
+                    scoreDetailOf={(player) => legsOf(game) > 1 ? legsWonLabel(state.players[player.id]?.legsWon ?? 0) : resultOf(player.id).finished ? t('darts to finish') : t('next to hit')}
                     rows={FIGURES}
                     levelOf={(player) => judgeLevel(CLOCK_LEVEL, resultOf(player.id), game.mode)}
                     figures={figures}

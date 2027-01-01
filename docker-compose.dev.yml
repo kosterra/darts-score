@@ -4,15 +4,11 @@ services:
   # MongoDB
   # ---------------------------------------------------------------------------
   mongo:
-    image: mongo:8.0
+    # pinned as in docker-compose.yml (8.0.35+ starts on 6.19+ kernels)
+    image: mongo:8.0.38-noble@sha256:b68f7563557c06f67743c3b8387a4a43773134507bcb93bd991cf05409c7e88b
     restart: unless-stopped
     env_file:
       - ./mongo.env
-    environment:
-      # mongod < 8.0.35 refuses to start on Ubuntu 7.0.0-x kernels (SERVER-131779).
-      # Letting glibc own rseq makes TCMalloc skip per-CPU caches, which passes the check.
-      # Remove once mongo:8.0 resolves to >= 8.0.35.
-      GLIBC_TUNABLES: glibc.pthread.rseq=1
     volumes:
       - darts_score_db:/data/db
     healthcheck:

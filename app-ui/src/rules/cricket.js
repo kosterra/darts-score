@@ -8,9 +8,13 @@
  * and third against the second and fourth; partners share their marks and
  * score, each keeps their own darts and hits; both partners win.
  *
+ * Legs (game.numberOfLegs, Best of): a leg is won as the game used to be;
+ * then every number opens again, the scores go back to 0 and the next player
+ * starts the next leg. The marks and darts of the figures count over all legs.
+ *
  * No texts and no React here: the API keeps a copy of this file.
  */
-import { DARTS_PER_VISIT, replayGame } from './engine.js';
+import { DARTS_PER_VISIT, legCountOf, legsToWin, replayGame } from './engine.js';
 import { partnersOf, sidesOf } from './x01.js';
 
 export const CRICKET_NUMBERS = ['15', '16', '17', '18', '19', '20', '25'];
@@ -34,6 +38,7 @@ export const newCricketPlayer = () => ({
     totalThrow: { game: { darts: 0, rounds: 0 } },
     hit: {},
     sectionHit: { 20: 0, 19: 0, 18: 0, 17: 0, 16: 0, 15: 0, 25: 0 },
+    legsWon: 0,
 });
 
 export const newCricketState = (settings, players) => ({
@@ -41,6 +46,12 @@ export const newCricketState = (settings, players) => ({
     ...(settings.doubles && players.length === 4 ? { doubles: true } : {}),
     // a club's house rule: after so many rounds the game is decided (0: no limit)
     roundLimit: Number(settings.roundLimit) || 0,
+    numberOfLegs: legCountOf(settings),
+    // the leg played, who started it, where its visits begin, and the legs played: [{ winner, visits }]
+    currentLeg: 1,
+    legStarter: players.includes(settings.starter) ? settings.starter : players[0] ?? '',
+    legStart: 0,
+    legs: [],
     startingScore: 0,
     numberOfPlayers: players.length,
     isSoloGame: false,
@@ -166,7 +177,8 @@ const allMarksOf = (model) => CRICKET_NUMBERS.reduce((total, number) => total + 
  */
 const roundLimitWinner = (game) => {
     const limit = Number(game.roundLimit) || 0;
-    const visits = game.allThrows.length;
+    // the visits of the leg being played
+    const visits = game.allThrows.length - (game.legStart ?? 0);
     if (!limit || visits % game.players.length !== 0 || visits / game.players.length < limit) return null;
     const variant = variantOf(game);
     const rank = (id) => {
@@ -213,8 +225,18 @@ export const cricketVisit = (game, darts) => {
     // a club's round limit may decide the game after the round
     const winner = won ? playerId : roundLimitWinner(game);
     if (winner) {
-        Object.assign(game, { gameIsRunning: false, hasWinner: true });
-        [winner, ...partnersOf(game, winner)].forEach(id => { game.playerModels[id].hasWonGame = true; });
+        const team = [winner, ...partnersOf(game, winner)];
+        team.forEach(id => { game.playerModels[id].legsWon = (game.playerModels[id].legsWon ?? 0) + 1; });
+        game.legs = [...(game.legs ?? []), { winner, visits: game.allThrows.length - (game.legStart ?? 0) }];
+        if (game.playerModels[winner].legsWon >= legsToWin(game.numberOfLegs)) {
+            Object.assign(game, { gameIsRunning: false, hasWinner: true });
+            team.forEach(id => { game.playerModels[id].hasWonGame = true; });
+            return game;
+        }
+        // the next leg: every number open again, the scores back to 0, the next player starts
+        for (const id of game.players) Object.assign(game.playerModels[id], { score: 0, sectionHit: { 20: 0, 19: 0, 18: 0, 17: 0, 16: 0, 15: 0, 25: 0 } });
+        const starter = game.players[(game.players.indexOf(game.legStarter) + 1) % game.players.length];
+        Object.assign(game, { legStarter: starter, currentPlayerTurn: starter, legStart: game.allThrows.length, currentLeg: (game.currentLeg ?? 1) + 1 });
         return game;
     }
     game.currentPlayerTurn = game.players[(game.players.indexOf(playerId) + 1) % game.players.length];
@@ -235,7 +257,7 @@ export const CRICKET = {
     score: (player) => player.score ?? 0,
 };
 
-export const cricketSettingsOf = (game) => ({ variant: variantOf(game), roundLimit: Number(game.roundLimit) || 0, ...(game.doubles ? { doubles: true } : {}), ...(game.starter ? { starter: game.starter } : {}) });
+export const cricketSettingsOf = (game) => ({ variant: variantOf(game), roundLimit: Number(game.roundLimit) || 0, numberOfLegs: legCountOf(game), ...(game.doubles ? { doubles: true } : {}), ...(game.starter ? { starter: game.starter } : {}) });
 
 // the whole game from what is stored ({ variant, players, visits, … })
 export const replayCricket = (stored) => {

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FaUserPen, FaPeopleGroup, FaBullseye, FaChartLine, FaMedal, FaBell, FaUserPlus, FaSliders, FaScaleBalanced, FaTableCellsLarge, FaArrowRightArrowLeft, FaKey, FaGlobe } from 'react-icons/fa6';
+import { FaUserPen, FaPeopleGroup, FaBullseye, FaChartLine, FaMedal, FaBell, FaUserPlus, FaSliders, FaScaleBalanced, FaTableCellsLarge, FaArrowRightArrowLeft, FaKey, FaGlobe, FaCalendarDays, FaHandshake } from 'react-icons/fa6';
 import { GiDart } from 'react-icons/gi';
 import { PiClockCountdownBold } from 'react-icons/pi';
 import { t } from '../../utils/i18n';
@@ -60,7 +60,8 @@ export const PLAYER_GUIDE = [
                     <li>{t('With the fewest darts tap Hit or Miss for every dart; several players take turns.')}</li>
                     <li>{t('After saving you stay in the training for the next attempt; the scoreboard shows where the attempt landed. Settings goes back to the setup.')}</li>
                 </ul>
-                <p><strong>{t('More trainings')}</strong>{t(': every attempt is saved when it is over, with the scoreboard of the club (everyone\'s best and the latest), and a new personal best is celebrated. Every kind has badges of its own, and the checkout trainings (Catch 40, 121 Checkout, Random checkouts) show the way out as in X01, with your own doubles first; the rules of each are under')}{' '}<Link to="#rules">{t('How to play')}</Link>.</p>
+                <p><strong>{t('More trainings')}</strong>{t(': an attempt ends with Save the result (or Undo dart, for a dart entered wrong); until then it is kept on this device, and Up next offers it again. It is saved with the scoreboard of the club (everyone\'s best and the latest), and a new personal best is celebrated. Every kind has badges of its own, and the checkout trainings (Catch 40, 121 Checkout, Random checkouts) show the way out as in X01, with your own doubles first; the rules of each are under')}{' '}<Link to="#rules">{t('How to play')}</Link>.</p>
+                <p><strong>{t('The coach')}</strong>{' '}{t('looks at your trainings: in the Coach mode of Singles practice, Treble practice and Scoring you tap where each dart landed, and after the training he shows where your misses went, what stands out, what to do and an exercise. On the dashboard he names the one thing to work on now. Your goals this week, on the dashboard too, sets up to five goals (trainings, games, the days you play, …) and shows how far you are.')}</p>
                 <p className="m-0"><strong>{t('Club → Trainings')}</strong>{' '}{t('lists the trainings of every kind, with the result;')}{' '}<strong>{t('Mine')}</strong>{' '}{t('shows only yours, and your own you can delete there. Under Settings → Player,')}{' '}<em>{t('Show my trainings to the club')}</em>{' '}{t('decides whether the other players see them (in the list and on the scoreboard); the club admins always do.')}</p>
             </>
         ),
@@ -75,8 +76,9 @@ export const PLAYER_GUIDE = [
                     <li><strong>{t('Players')}</strong>{' '}{t('opens each player\'s profile: key figures, level, their set of darts, latest games, their trainings with the bests of each kind, charts, badges and the flights and barrels they collected, with filters for the club, the game type, the period and the last games.')}</li>
                     <li><strong>{t('My club → Players, and Results → Games, Trainings and Badges')}</strong>{' '}{t('start with an overview of the club: how many lately, who plays, trains or collects most (with a search in a big club), the popular games and trainings, the best win rates, the club records of every training, the highest levels, the birthdays coming up, the club\'s own badges with its goals, and the Hall of Shame with who holds each badge. Every player leads to their statistics; the list stays below and filters by type with one field (a whole group, e.g. More games, with a click on its title).')}</li>
                     <li><strong>{t('Player comparison')}</strong>{' '}{t('puts two to four players against each other. Head to head shows their games together in any of the eleven games: the score of wins, legs and sets, who is on a streak, the last results, who beats whom, the differences in a few words, the highlights of their duels and, for X01, the charts in tabs. Side by side compares each player\'s own figures from all their games, also when they never met. The club rating (worked out from every game in the club except friendly ones) gives the chances for the next game. Quick picks, "Compare with you" on a player\'s statistics and "Compare these players" under a game lead there, and Copy link shares the comparison.')}</li>
-                    <li><strong>{t('Tournaments')}</strong>{' '}{t('of the club, under Play → Tournaments, on your dashboard and on My club: enter or decline (also with the links of the invitation mail, without logging in), see the bracket after the draw, and start your match from it; the winner goes on by itself.')}</li>
-                    <li>{t('Your')}{' '}<strong>{t('Dashboard')}</strong>{' '}{t('shows what waits for you (a tournament to enter, your match, games left running, requests to answer), your favourites – the games you play most, the same game against the same players, started again with one tap or changed in their setup – and yourself.')}{' '}<strong>{t('Arrange')}</strong>{' '}{t('makes it your own: drag the widgets by their bar (or move them with the arrow keys), choose their width, remove them, or add any widget of the club below, also Your training (your average and checkout rate against the bot compared with your games, scoring and finishing, your best double and the days you trained in a row); it comes with your account on every device. Every widget shows the club chosen at the top, marked Yours (only your own games, trainings and requests) or Club (the whole club).')}</li>
+                    <li><strong>{t('Tournaments and leagues')}</strong>{' '}{t('of the club and of the clubs it is connected with, under Competitions, on your dashboard and on My club: enter a tournament or decline (also with the links of the invitation mail, without logging in), see the groups and the bracket after the draw, or a league\'s matchdays and table, and start your match from there; the winner goes on by itself. Every match is played in the game the tournament or league was set up with: X01, Cricket, Elimination or Around the Clock.')}</li>
+                    <li><strong>{t('Year in darts')}</strong>{t(', in the menu below My profile: your games, records, rival and badges of a year, to look back at and share as a picture; My club has the club\'s year. In December a banner on the dashboard brings it up, until you close it.')}</li>
+                    <li>{t('Your')}{' '}<strong>{t('Dashboard')}</strong>{' '}{t('shows what waits for you (a tournament to enter, your match, games left running, requests to answer), your favourites – the games you play most, the same game against the same players, started again with one tap or changed in their setup – and yourself.')}{' '}<strong>{t('Arrange')}</strong>{' '}{t('makes it your own: drag the widgets by their bar (or move them with the arrow keys), choose their width or remove them. A panel lists what can be added, yours or the club\'s, with a search: on a wide screen drag a widget from it straight to its place, Add puts it at the top of what you see. Sections group the widgets under a name you type, and fold. Among the widgets is Your training (your average and checkout rate against the bot compared with your games, scoring and finishing, your best double and the days you trained in a row); it comes with your account on every device. Every widget shows the club chosen at the top, marked Yours (only your own games, trainings and requests) or Club (the whole club).')}</li>
                     <li><strong>{t('My club')}</strong>{' '}{t('shows the club at a glance: its tournaments, leaderboards, the latest games, records, the Hall of Shame and the club\'s goals, in widgets the club\'s admins arrange for everyone.')}</li>
                 </ul>
             </>
@@ -89,6 +91,17 @@ export const PLAYER_GUIDE = [
             <p className="m-0">
                 {t('Every player has a level from Rookie to Legend, made of XP for playing, winning, badges and skill, and the 3-dart average has its own level from Beginner to Elite: see')}{' '}<Link to="#levels">{t('Levels')}</Link>{t('. Badges are earned automatically in games and trainings; all of them are listed under')}{' '}<Link to="#badges">{t('Badges')}</Link>{t(', and your own collection is on your profile and under')}{' '}<Link to="/badges">{t('My club → Results → Badges')}</Link>{t('. The levels also open flights and barrels to unlock with flight points: what each level opens, and how the points are earned, is under')}{' '}<Link to="#levels">{t('Levels')}</Link>.{' '}{t('The club earns badges together too: club badges, shields for what all its members play (the 1,000th game, the first 180, eight players on one evening, …), each with who made it happen, and goals its admins set. They add no XP; everyone hears about a new one.')}
             </p>
+        ),
+    },
+    {
+        title: t('The club calendar'),
+        icon: FaCalendarDays,
+        body: (
+            <ul className="m-0">
+                <li><strong>{t('Calendar')}</strong>{' '}{t('shows the club nights of every week and the days of tournaments and leagues (rounds, the end of a registration, matchdays), as a list or as a month; a tap on a day shows what is on.')}</li>
+                <li>{t('On a club night say I\'m coming or Not this time; a cancelled night is marked, and you are told. On the night, Club evening starts the evening with those who said they come: the next game is suggested as in a darts evening, but every game counts for the club, with a table and awards of the evening.')}</li>
+                <li><strong>{t('In your calendar app')}</strong>{t(': a link puts all of it into the calendar of your phone, kept up to date; Make a new link stops the old one.')}</li>
+            </ul>
         ),
     },
     {
@@ -148,7 +161,9 @@ export const ADMIN_GUIDE = [
                     <li><strong>{t('New members:')}</strong>{' '}{t('whether people with an account join at once, ask and wait for an admin, or are only added by the admins (see below).')}</li>
                     <li><strong>{t('Hall of Shame:')}</strong>{' '}{t('on or off, and whether children are left out of it (under 16, or another age). A player without a date of birth is always left out of it.')}</li>
                     <li><strong>{t('Club badges and goals:')}</strong>{' '}{t('the badges the club earned together so far, and up to three goals for the whole club (games, 180s, darts, ton-plus visits, high finishes or trainings, until an end date), saved as you go. The goals show on the badges page and in a dashboard widget; the members hear when a club badge is earned or a goal is reached.')}</li>
-                    <li><strong>{t('Tournaments:')}</strong>{' '}{t('knockout tournaments for 8 to 64 players, with at least 4 members in the club: a format to start from (club formats or those of the PDC), the day and rules of every round and the end of the registration. Opening the registration invites every member; it closes by itself, and you hold the draw, seeded by the club rating or at random. Matches are started from the bracket by their players or an admin; a walkover or a result played elsewhere is decided there too.')}</li>
+                    <li><strong>{t('Tournaments:')}</strong>{' '}{t('knockout tournaments for 8 to 64 players, or groups first and then knockout, with at least 4 members in the club: a format to start from (club formats or those of the PDC), the game of every match (X01, Cricket, Elimination or Around the Clock), the day and rules of every round and the end of the registration. Opening the registration invites every member; it closes by itself, and you hold the draw, seeded by the club rating or at random; with groups you choose there how large they are and how many of each go on. Matches are started from the bracket by their players or an admin; a walkover or a result played elsewhere is decided there too.')}</li>
+                    <li><strong>{t('Leagues:')}</strong>{' '}{t('choose the members who play, the game, whether everyone plays everyone once or twice, the first matchday and a matchday every week or two, and the rules of every match. Started, the app makes the whole schedule; each match is played any time up to its day and counts in the table. You move a whole matchday or a single match, e.g. a postponed one, and the players hear of it.')}</li>
+                    <li><strong>{t('Club nights:')}</strong>{' '}{t('under Calendar, Add a club night sets the weekly nights (day, time and boards); a single night can be cancelled, and the members are told.')}</li>
                     <li>{t('These settings are saved as soon as they change. At the bottom the club can be deleted, once its players are removed.')}</li>
                 </ul>
             </>
@@ -162,6 +177,7 @@ export const ADMIN_GUIDE = [
                 <p>{t('Under')}{' '}<Link to="/my-clubs">{t('Edit club')}</Link>{' '}<strong>{t('→ Game rules')}</strong>{' '}{t('the club sets its own rules. They are saved as you go; a running game keeps the rules it started with.')}</p>
                 <ul>
                     <li><strong>{t('The games:')}</strong>{' '}{t('switch off those the club does not play: they leave the menu and More games. For each game choose what it starts with, narrow the choices the setups offer (e.g. only 301, 501 and 701), and lock a setting for every game: the setups show it as Club rule, and a game against it is refused.')}</li>
+                    <li><strong>{t('Legs:')}</strong>{' '}{t('Cricket, Elimination and Around the Clock are played over one leg or Best of 3, 5, 7, 9 or 11, as X01: set the legs a game starts with, the choices, or lock them; tournaments and leagues in these games choose them for every match.')}</li>
                     <li><strong>{t('House rules:')}</strong>{' '}{t('in X01 who starts the next leg (the loser of the leg, with two players), a round limit after which the fewest points left win the leg, and the outer bull as 50; in Cricket a round limit; a Shanghai that only scores; Killer by any hit on the number and a safe own double; the club\'s own Halve-It targets.')}</li>
                     <li><strong>{t('The club\'s formats:')}</strong>{' '}{t('named setups, e.g. Club night, first among the quick formats; a friendly one marks its games as friendly. The app\'s own formats can stay or go.')}</li>
                     <li><strong>{t('Friendly games:')}</strong>{' '}{t('whether players may mark a game as friendly in the setup, or only the club\'s friendly formats are. They stay out of the leaderboards, records, best win rates and the Hall of Shame.')}</li>
@@ -198,6 +214,20 @@ export const ADMIN_GUIDE = [
                 <ul>
                     <li>{t('Moving takes the history along: games in which every player left the old club for the same new club move with them, and so do the trainings of a player who now plays in one club only.')}</li>
                     <li>{t('Games with a player still in the old club stay there. Removing a player from a club keeps their games in it.')}</li>
+                </ul>
+            </>
+        ),
+    },
+    {
+        title: t('Connected clubs'),
+        icon: FaHandshake,
+        body: (
+            <>
+                <p>{t('Under')}{' '}<Link to="/my-clubs">{t('Edit club')}</Link>{' '}<strong>{t('→ Connected clubs')}</strong>{' '}{t('the admins of two clubs connect them: one asks, the other accepts. A club chooses there whether other clubs find it.')}</p>
+                <ul className="m-0">
+                    <li>{t('Tournaments and leagues together: the host club invites a connected club when setting one up and runs it; the admins of each invited club enter their own players.')}</li>
+                    <li>{t('Casual games: a switch on each connection lets the other club add your players to their games (one way; the other club decides for its own). Their players then show up in the game setup under Players of connected clubs.')}</li>
+                    <li>{t('Every game counts for each player in their own club: its statistics, records, badges and goals take only its own players. The other club sees its players\' names and pictures, not their accounts; a game stays the host\'s to delete.')}</li>
                 </ul>
             </>
         ),

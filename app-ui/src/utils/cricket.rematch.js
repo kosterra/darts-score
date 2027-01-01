@@ -18,6 +18,8 @@ export const cricketRematch = (game, { switchPlayers = false, shuffle = false } 
         isSoloGame: players.length === 1,
         startingScore: game.startingScore,
         variant: variantOf(game),
+        // as many legs as the game had
+        ...(Number(game.numberOfLegs) > 1 ? { numberOfLegs: Number(game.numberOfLegs) } : {}),
         // the dart animation as the game had it, also when it was switched on or off for everyone
         flyingDarts: game.flyingDarts ?? 'players',
         // doubles stay doubles: the teams follow the new order (a1, b1, a2, b2)

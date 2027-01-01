@@ -15,13 +15,13 @@ const numberLabel = (number) => number === 25 ? 'Bull' : String(number);
  * they scored on it, and who closed it first; next to it the race to close
  * all seven numbers.
  */
-const CricketBoardPanel = ({ board, players, closing }) => {
+const CricketBoardPanel = ({ board, players, closing, leg = null }) => {
     const indexOf = new Map(players.map((player, index) => [player.id, index]));
 
     return (
         <div className="row g-4 mb-4">
             <div className="col-12 col-xl-6">
-                <Panel header={t('The board')} className="h-100">
+                <Panel header={leg ? t('The board · leg {{leg}}', { leg }) : t('The board')} className="h-100">
                     <div className="cricket-board-wrap">
                         <table className="cricket-board">
                             <thead>

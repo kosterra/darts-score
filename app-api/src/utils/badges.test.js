@@ -384,6 +384,75 @@ describe('Hall of Shame', () => {
         expect(isLast('x01', { players: ['a', 'b'], playerModels: { a: {}, b: { hasWonGame: true } } }, 'a')).toBe(false);
     });
 
+    describe('Cricket, Elimination and Around the Clock over legs', () => {
+        // a finished game of legs, worked out already: the winners of its legs in order
+        const legsGame = (type, winners, { count = 5, players = [P, O], extra = {} } = {}) => {
+            const won = (id) => winners.filter(w => w === id).length;
+            const champion = players.find(id => won(id) >= Math.floor(count / 2) + 1);
+            const worked = type === 'clock' ? { throws: [] } : { allThrows: [] };
+            return {
+                type, id: `l${clock}`, at: at(),
+                data: {
+                    players, numberOfLegs: count, ...worked, ...extra,
+                    legs: winners.map(winner => ({ winner })),
+                    playerModels: Object.fromEntries(players.map(id => [id, { hasWonGame: id === champion, legsWon: won(id), score: 0 }])),
+                },
+            };
+        };
+
+        it('knows a whitewash and a whitewashed loss, each game its own', () => {
+            expect(ids([legsGame('cricket', [P, P, P])])).toContain('cricketWhitewash-1');
+            expect(ids([legsGame('cricket', [P, P, P])])).not.toContain('whitewash-1');
+            expect(ids([legsGame('cricket', [P, O, P, P])])).not.toContain('cricketWhitewash-1');
+            expect(shameOf([legsGame('elimination', [O, O, O])])).toEqual(['eliminationWhitewashed']);
+            // a single leg is no match
+            expect(ids([legsGame('cricket', [P], { count: 1 })])).not.toContain('cricketWhitewash-1');
+        });
+
+        it('knows a comeback, a bottled lead and the deciding leg', () => {
+            expect(ids([legsGame('elimination', [O, O, P, P, P])])).toEqual(expect.arrayContaining(['eliminationComeback-1', 'eliminationClutch-1']));
+            expect(ids([legsGame('elimination', [O, O, P, P, P])])).not.toContain('comeback-1');
+            expect(shameOf([legsGame('cricket', [P, P, O, O, O])])).toContain('cricketBottledIt');
+            expect(ids([legsGame('cricket', [P, O, P], { count: 3 })])).not.toContain('cricketComeback-1');
+            expect(ids([legsGame('clock', [P, O, P], { count: 3 })])).toContain('clockClutch-1');
+        });
+
+        it('leaves out a level leg of Around the Clock', () => {
+            expect(ids([legsGame('clock', [P, null, P], { count: 3 })])).toContain('clockWhitewash-1');
+        });
+
+        it('counts the legs of the team in doubles', () => {
+            // the first and third against the second and fourth; partners share the win
+            const game = legsGame('cricket', [P, 'b'], { count: 3, players: [P, O, 'b', 'd'], extra: { doubles: true } });
+            game.data.playerModels[P].hasWonGame = true;
+            game.data.playerModels.b.hasWonGame = true;
+            expect(ids([game])).toContain('cricketWhitewash-1');
+        });
+
+        it('washes a whitewashed loss off with a game of the same kind won, not of another', () => {
+            const other = replayBadges([legsGame('cricket', [O, O, O]), legsGame('clock', [P, P, O, P])], P);
+            expect(other.washes.map(w => w.badge)).not.toContain('cricketWhitewashed');
+            const same = replayBadges([legsGame('cricket', [O, O, O]), legsGame('cricket', [P, P, O, P])], P);
+            expect(same.washes.map(w => w.badge)).toContain('cricketWhitewashed');
+        });
+
+        it('counts a losing streak and a last place for each game on its own', () => {
+            const lose = (type) => legsGame(type, [O], { count: 1 });
+            const mixed = [lose('cricket'), lose('cricket'), lose('elimination'), lose('cricket'), lose('cricket'), lose('elimination'), lose('cricket')];
+            expect(shameOf(mixed)).toEqual(['cricketColdSpell']);
+            // alone last: no leg, the third player one
+            const three = (type) => legsGame(type, [O, 'c', O], { count: 3, players: [P, O, 'c'] });
+            expect(shameOf([three('elimination')])).toContain('eliminationWoodenSpoon');
+            expect(shameOf([three('elimination')])).not.toContain('woodenSpoon');
+        });
+
+        it('gives the wooden spoon by the legs won', () => {
+            const game = (models) => ({ players: ['a', 'b', 'c'], numberOfLegs: 3, playerModels: models });
+            expect(isLast('cricket', game({ a: { legsWon: 0, score: 90 }, b: { legsWon: 1, score: 0 }, c: { legsWon: 2, hasWonGame: true } }), 'a')).toBe(true);
+            expect(isLast('elimination', game({ a: { legsWon: 0, score: 90 }, b: { legsWon: 0, score: 10 }, c: { legsWon: 2, hasWonGame: true } }), 'a')).toBe(false);
+        });
+    });
+
     it('counts five losses in a row once, and washes them off with two wins in a row', () => {
         const losses = Array.from({ length: 6 }, () => x01(false));
         const { shame } = replayBadges(losses, P);

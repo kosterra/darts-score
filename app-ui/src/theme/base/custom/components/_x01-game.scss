@@ -1028,6 +1028,8 @@
 
 // a visit of 100 or more: a short pop next to the score
 .x01-hero-score { position: relative; }
+// a training: the pop beside the number, wherever the number stands
+.result-hero-score.has-pop { position: relative; display: inline-block; }
 
 .x01-ton-pop {
   position: absolute;

@@ -421,9 +421,50 @@
         font-weight: $weight-semibold;
     }
 
+    // the result against the best so far, a line above the hint
+    .rules-over-result {
+        color: $textDefaultColor;
+        font-size: $text-md;
+    }
+
     .rules-over-hint {
-        color: $textSubtleColor;
+        color: $textFaintColor;
         font-size: $text-sm;
+    }
+
+    // the figures of the result: tiles in a grid, as many in a row as fit (three on a phone)
+    .rules-over-figures {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+        gap: $space-2;
+        width: 100%;
+        margin: $space-2 0;
+
+        @media (max-width: 575.98px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        // on the raised card a tint of the text, so the tiles still stand out
+        .rules-hero-figure {
+            min-width: 0;
+            padding: $space-2;
+            background: ink(0.06);
+            white-space: normal;
+
+            // "100 % (3 / 3)" on one line where there is room
+            @media (min-width: 576px) {
+                > .tabular-nums { white-space: nowrap; }
+            }
+        }
+    }
+
+    // a new personal best: the gold of a won game, a soft gold glow around the card
+    &.is-best {
+        background: linear-gradient(180deg, soft($accentGold, 0.14), var(--surface-raised) 70%);
+        box-shadow: inset 0 0 0 1px soft($accentGold, 0.35);
+
+        .rules-over-icon { font-size: $text-3xl; animation: rules-target-in 0.5s ease-out; }
+        .rules-over-title { color: $accentGold; font-size: $text-2xl; font-weight: $weight-bold; }
     }
 
     // two buttons of the usual size side by side, centred under the hint
@@ -1186,6 +1227,11 @@
         border-top: 1px solid $surfaceHighColor;
         text-align: center;
     }
+    // the score is the whole width there: the "TON!" beside the number in the middle, not at the edge
+    .rules-training-live .x01-hero-players.count-1 .result-hero-score.has-pop {
+        display: block;
+        .x01-ton-pop { top: $space-2; right: auto; left: calc(50% + 2.6rem); }
+    }
 }
 
 .rules-hero-figure {
@@ -1551,3 +1597,19 @@
 }
 
 .rules-resumed .rules-resumed-deletes { color: $labelOrange; }
+
+// "New personal best" beside the name in the header once a training is over
+.rules-best-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    padding: 0.125rem $space-2;
+    border-radius: $radius-sm;
+    background: soft($accentGold, 0.16);
+    color: $accentGold;
+    font-size: $text-xs;
+    font-weight: $weight-bold;
+}
+
+// the result of a training over ("9 darts") on one line
+.rules-training-live .result-hero-score { white-space: nowrap; }

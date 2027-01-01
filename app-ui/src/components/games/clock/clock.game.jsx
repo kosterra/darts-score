@@ -12,6 +12,8 @@ import useClockMoment from '../../../utils/use.clock.moment';
 import ClockMoment from '../common/clock.moments';
 import GameScreenButton from '../../screen/game.screen.button';
 import LiveHero from '../common/live.hero';
+import WonCount from '../common/won.count';
+import { legsOf } from '../../../utils/legs';
 import SaveStatus from '../common/save.status';
 import { loadWithUnsent, useGameSaves } from '../../../utils/unsent.games';
 import { TARGETS, targetLabel } from '../../../utils/atc.darts';
@@ -96,7 +98,15 @@ const ClockGame = () => {
     if (!game || !state) return <PageLoader />;
 
     const nameOf = (playerId) => players.find(player => player.id === playerId)?.nickname ?? t('Unknown player');
-    const notice = state.lastRound !== null && !state.done
+    const legs = legsOf(game);
+    // a new leg has just begun: who won the last one, or that it was level and is played again
+    const lastLeg = state.legs?.at(-1);
+    const legBegun = legs > 1 && lastLeg && !state.done && state.order.every(playerId => !state.players[playerId].legDarts);
+    const notice = legBegun
+        ? lastLeg.winner
+            ? t('{{name}} won leg {{leg}}. Everyone starts at 1 again.', { name: nameOf(lastLeg.winner), leg: state.legs.length })
+            : t('Leg {{leg}} ended level: it is played again.', { leg: state.legs.length })
+        : state.lastRound !== null && !state.done
         ? state.finished.length > 1
             ? t('{{names}} are done: last round, everybody gets {{lastRound}} turns.', { names: state.finished.map(nameOf).join(` ${t('and')} `), lastRound: state.lastRound })
             : t('{{name}} is done: last round, everybody gets {{lastRound}} turns.', { name: nameOf(state.finished[0]), lastRound: state.lastRound })
@@ -110,7 +120,7 @@ const ClockGame = () => {
                 rulesId="clock"
                 actions={<GameScreenButton kind="clock" game={{ ...game, hasWinner: state.done }} />}
                 title={t('Around the Clock ·') + ' ' + t(game.mode)}
-                subtitle={`${skipsAhead(game) ? t('Doubles and trebles move on · ') : ''}${t('first to finish wins')}`}
+                subtitle={`${skipsAhead(game) ? t('Doubles and trebles move on · ') : ''}${legs > 1 ? `${t('Best of {{count}} legs', { count: legs })} · ${t('Leg {{leg}}', { leg: state.currentLeg ?? 1 })} · ` : ''}${t('first to finish wins')}`}
                 rows={players.map(player => {
                     const own = state.players[player.id];
                     const numbers = Math.min(own.target, TARGETS);
@@ -120,7 +130,12 @@ const ClockGame = () => {
                         line: <>{t('Hit rate')}{' '}<strong>{own.darts ? `${Math.round(own.hits / own.darts * 100)} %` : '–'}</strong> · <strong>{own.darts}</strong>{' '}{t('darts')}</>,
                         tags: own.finished && <span className="x01-dart-for">{t('Done')}</span>,
                         score: own.finished ? '✔' : targetLabel(own.target, game.mode),
-                        below: <span className="x01-live-route">{t('{{value}} of {{TARGETS}}', { value: numbers, TARGETS })}</span>,
+                        below: legs > 1
+                            ? <>
+                                <span className="x01-live-route">{t('{{value}} of {{TARGETS}}', { value: numbers, TARGETS })}</span>
+                                <span className="x01-live-won"><WonCount label={t('Legs')} won={own.legsWon ?? 0} count={legs} /></span>
+                            </>
+                            : <span className="x01-live-route">{t('{{value}} of {{TARGETS}}', { value: numbers, TARGETS })}</span>,
                     };
                 })}
             />

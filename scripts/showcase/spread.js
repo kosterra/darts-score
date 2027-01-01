@@ -12,7 +12,9 @@ for (const name of ['x01', 'crickets', 'eliminations', 'clocks', 'rulesgames', '
         const evening = evenings[Math.floor(index / 2)];
         const start = new Date(evening.getTime() + (index % 2) * 40 * 60 * 1000);
         const end = new Date(start.getTime() + 25 * 60 * 1000);
-        db.getCollection(name).updateOne({ _id: game._id }, { $set: { createdAt: start, updatedAt: end } });
+        // a training is saved when it is over and timed from its start (Fair play checks that time)
+        const times = name === 'rulestrainings' ? { startedAt: start, createdAt: end, updatedAt: end } : { createdAt: start, updatedAt: end };
+        db.getCollection(name).updateOne({ _id: game._id }, { $set: times });
     });
     print(`${name}: ${games.length} games spread`);
 }

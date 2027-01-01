@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 
 import EliminationContext from '../../../utils/elimination.context';
 import LiveHero from '../common/live.hero';
+import WonCount from '../common/won.count';
 import { checkoutRoutes } from '../../../utils/checkout.routes';
 import RouteLine from '../common/route.line';
 import GameScreenButton from '../../screen/game.screen.button';
@@ -23,6 +24,7 @@ const EliminationLiveHeader = () => {
     // a player, in doubles the team (both go back to 0)
     const nickname = (id) => teamOf(game, id).map(entry => players.find(player => player.id === entry)?.nickname ?? '').join(' & ');
     const round = visitsOf(game, game.currentPlayerTurn).length + 1;
+    const legs = Number(game.numberOfLegs) > 1 ? Number(game.numberOfLegs) : 1;
     // whom the player at the oche can send back with one dart: their score glows red
     const inDanger = new Set(knockBacks(game, scores, game.currentPlayerTurn).map(entry => entry.playerId));
 
@@ -72,6 +74,7 @@ const EliminationLiveHeader = () => {
                             : t('{{value}} to go', { value: game.targetScore - score })}
                     </span>
                     <span className="x01-live-won">
+                        {legs > 1 && <WonCount label={t('Legs')} won={game.playerModels[player.id]?.legsWon ?? 0} count={legs} />}
                         <span className="x01-won">
                             <span className="x01-won-label">{t('To pass')}</span>
                             <span className="x01-won-number">{toPass === '-' || !toPass ? t('Leads') : toPass}</span>
@@ -90,7 +93,9 @@ const EliminationLiveHeader = () => {
             rulesId="elimination"
             actions={<GameScreenButton kind="elimination" game={game} quick={quick} />}
             title={`${t('Elimination · {{targetScore}}', { targetScore: game.targetScore })}${game.doubles && game.players.length === 4 ? ` · ${t('Doubles')}` : ''}`}
-            subtitle={t('{{modes}} · land on an opponent\'s score to send them back to 0 · Round {{round}}', { modes: modes, round: round })}
+            subtitle={legs > 1
+                ? t('{{modes}} · land on an opponent\'s score to send them back to 0 · Best of {{count}} legs · Leg {{leg}}, round {{round}}', { modes, count: legs, leg: game.currentLeg ?? 1, round })
+                : t('{{modes}} · land on an opponent\'s score to send them back to 0 · Round {{round}}', { modes: modes, round: round })}
             rows={rows}
         />
     );

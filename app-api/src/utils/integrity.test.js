@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkBirthChange, checkClock, checkCricket, checkElimination, checkTraining, checkX01, compact, levelOf, repairX01, usualAverages } from './integrity.js';
+import { checkBirthChange, checkClock, checkCricket, checkElimination, checkTraining, checkX01, compact, levelOf, repairX01, usualAverages, visitPlaces } from './integrity.js';
 
 const rules = (findings) => findings.map(item => `${item.level}:${item.rule}`);
 const v = (playerId, darts, roundScore, scoreLeft) => ({ playerId, darts, roundScore, scoreLeft });
@@ -181,6 +181,20 @@ describe('other games', () => {
     it('finds a score above the darts in Elimination, but not in a bust', () => {
         const game = { players: ['a', 'b'], allThrows: [{ playerId: 'a', darts: ['S20', '0', '0'], roundScore: 60 }, { playerId: 'b', darts: ['T20', 'T20', 'T20'], roundScore: 0, bust: true }], playerModels: {} };
         expect(rules(checkElimination(game))).toEqual(['impossible:scoreMismatch']);
+    });
+
+    it('names the leg of a visit in a game over legs', () => {
+        const visit = (playerId, darts, roundScore) => ({ playerId, darts, roundScore });
+        const game = {
+            players: ['a', 'b'], playerModels: {},
+            legs: [{ winner: 'a', visits: 2 }],
+            allThrows: [visit('a', ['T20'], 60), visit('b', ['S1'], 1), visit('a', ['S1'], 1), visit('b', ['S20', '0', '0'], 60)],
+        };
+        expect(visitPlaces(game)).toEqual([{ leg: 1, visit: 1 }, { leg: 1, visit: 2 }, { leg: 2, visit: 1 }, { leg: 2, visit: 2 }]);
+        const [found] = checkElimination(game);
+        expect(found).toMatchObject({ rule: 'scoreMismatch', places: [{ visit: 3 }] });
+        expect(found.detail).toMatch(/in leg 2, visit 2$/);
+        expect(visitPlaces({ allThrows: [{}, {}] })).toEqual([{ leg: 1, visit: 1 }, { leg: 1, visit: 2 }]);
     });
 
     it('finds darts that cannot be entered in Around the Clock', () => {

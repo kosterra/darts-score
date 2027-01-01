@@ -13,7 +13,7 @@ const EliminationVisitsPanel = ({ game, players }) => {
     const rounds = Math.max(0, ...columns.map(list => list.length));
 
     return (
-        <Panel header={t('Visits')} className="h-100">
+        <Panel header={(game.legs?.length ?? 0) > 0 && Number(game.numberOfLegs) > 1 ? t('Visits · leg {{leg}}', { leg: game.currentLeg ?? 1 }) : t('Visits')} className="h-100">
             {rounds
                 ? (
                     <div className="x01-legs-wrap x01-visits">

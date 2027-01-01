@@ -228,7 +228,8 @@ export const startMatch = async (league, matchKey, { first = null } = {}) => {
     return game;
 };
 
-// legs (and sets) of a decided X01 game, in the order of the match's players; null in the other games
+// legs (and sets) of a decided X01 game, in the order of the match's players; the legs of the other games
+// when played over legs, else null
 const scoreOf = (view, match, rules, game = 'x01') => matchScoreOf(view, match, rules ?? {}, game);
 
 // a match decided: the table counts it; the last one ends the season with its winner

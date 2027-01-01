@@ -85,12 +85,19 @@ describe('a league of Elimination', () => {
 });
 
 describe('a tournament of Cricket', () => {
-    it('keeps the variant of every round and the game', async () => {
+    it('keeps the variant and the legs of every round and the game', async () => {
         const closesAt = new Date(Date.now() + 2 * 24 * 3600e3).toISOString();
         const created = await as('post', '/api/tournaments', { name: 'Cricket Cup', game: 'cricket', format: 'knockout', maxPlayers: 8, closesAt, rounds: [8, 4, 2].map(size => ({ size, date: null, rules: { variant: 'Cut-throat', numberOfLegs: 5 } })), invite: 'banner' });
         expect(created.status).toBe(201);
         const stored = await db.tournament.findById(created.body.id ?? created.body._id).lean();
         expect(stored.game).toBe('cricket');
-        expect(stored.rounds.map(round => round.rules)).toEqual([{ variant: 'Cut-throat' }, { variant: 'Cut-throat' }, { variant: 'Cut-throat' }]);
+        expect(stored.rounds.map(round => round.rules)).toEqual([8, 4, 2].map(() => ({ variant: 'Cut-throat', numberOfLegs: 5 })));
+    });
+
+    it('refuses a number of legs that is not Best of 1, 3, 5, 7, 9 or 11', async () => {
+        const closesAt = new Date(Date.now() + 2 * 24 * 3600e3).toISOString();
+        const res = await as('post', '/api/tournaments', { name: 'Even Cup', game: 'cricket', format: 'knockout', maxPlayers: 8, closesAt, rounds: [8, 4, 2].map(size => ({ size, date: null, rules: { variant: 'Standard', numberOfLegs: 4 } })), invite: 'banner' });
+        expect(res.status).toBe(422);
+        expect(JSON.stringify(res.body)).toContain('Choose Best of 1, 3, 5, 7, 9 or 11 legs.');
     });
 });

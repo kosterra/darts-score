@@ -33,15 +33,21 @@ export const GAME_SETTINGS = {
         { key: 'variant', values: ['Standard', 'Cut-throat', 'No-score'], default: 'Standard', restrict: true },
         // after so many rounds the game is decided on the score (or the numbers closed); 0: no limit
         { key: 'roundLimit', values: [0, 15, 20, 25], default: 0, house: true, restrict: true },
+        // Best of so many legs, as in X01
+        { key: 'numberOfLegs', values: [1, 3, 5, 7, 9, 11], default: 1, restrict: true },
     ],
     elimination: [
         { key: 'targetScore', values: [101, 170, 201, 301, 401, 501, 701, 1001], default: 301, restrict: true },
         { key: 'gameInMode', values: ['Straight In', 'Double In', 'Master In'], default: 'Straight In', restrict: true },
         { key: 'gameOutMode', values: ['Straight Out', 'Double Out', 'Master Out'], default: 'Double Out', restrict: true },
+        // Best of so many legs, as in X01
+        { key: 'numberOfLegs', values: [1, 3, 5, 7, 9, 11], default: 1, restrict: true },
     ],
     clock: [
         { key: 'mode', values: ['Single', 'Double', 'Triple', 'All'], default: 'All', restrict: true },
         { key: 'skipAhead', values: [false, true], default: false, house: true },
+        // Best of so many legs, as in X01
+        { key: 'numberOfLegs', values: [1, 3, 5, 7, 9, 11], default: 1, restrict: true },
     ],
     shanghai: [
         { key: 'rounds', values: [7, 20], default: 7, restrict: true },

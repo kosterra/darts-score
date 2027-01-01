@@ -27,6 +27,7 @@ import { t } from '../../../utils/i18n';
 import { ELIMINATION_LEVEL, judgeLevel } from '../../../rules/levels.play';
 import { GAME_COLORS } from '../../../utils/palette';
 import { teamsOf } from '../../../rules/x01';
+import { legsOf, legsWonLabel } from '../../../utils/legs';
 
 // the key figures of every player in the header; for knock-outs suffered less is better
 const FIGURES = [
@@ -131,9 +132,10 @@ const EliminationGameStats = ({ quick = false }) => {
                     game={game}
                     players={players}
                     title={t('Elimination · first to {{target}}', { target: target })}
-                    subtitle={`${teamsOf(game) ? `${t('Doubles')} · ` : ''}${game.gameInMode ?? 'Straight In'} / ${game.gameOutMode ?? 'Straight Out'} · ${whenPlayed(game)}`}
-                    scoreOf={(player) => figures[player.id]?.score ?? 0}
-                    scoreDetailOf={(player) => (figures[player.id]?.score ?? 0) >= target ? t('reached {{target}}', { target: target }) : t('{{value}} to go', { value: target - (figures[player.id]?.score ?? 0) })}
+                    subtitle={`${teamsOf(game) ? `${t('Doubles')} · ` : ''}${game.gameInMode ?? 'Straight In'} / ${game.gameOutMode ?? 'Straight Out'}${legsOf(game) > 1 ? ` · ${t('Best of {{count}} legs', { count: legsOf(game) })}` : ''} · ${whenPlayed(game)}`}
+                    // in a game of legs the legs won are the score
+                    scoreOf={(player) => legsOf(game) > 1 ? game.playerModels[player.id]?.legsWon ?? 0 : figures[player.id]?.score ?? 0}
+                    scoreDetailOf={(player) => legsOf(game) > 1 ? legsWonLabel(game.playerModels[player.id]?.legsWon ?? 0) : (figures[player.id]?.score ?? 0) >= target ? t('reached {{target}}', { target: target }) : t('{{value}} to go', { value: target - (figures[player.id]?.score ?? 0) })}
                     rows={FIGURES}
                     levelOf={(player) => judgeLevel(ELIMINATION_LEVEL, figures[player.id])}
                     figures={figures}

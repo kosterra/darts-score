@@ -20,6 +20,8 @@ import { t } from '../../../utils/i18n';
 import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
 import UpLink from '../../elements/up.link';
+import LegsConfig from '../config_components/legs.config';
+import { legsSummary } from '../../../utils/legs';
 
 const MODES = ATCConfigOptions.modeOptions.values;
 
@@ -37,7 +39,7 @@ const ClockConfig = () => {
     const linkedPlayers = useLinkedPlayers();
     // the ring that counts and whether doubles and trebles move on, within the club's rules
     const [settings, setSettings] = useState(() => club.start(remembered?.settings));
-    const { mode, skipAhead } = settings;
+    const { mode, skipAhead, numberOfLegs } = settings;
     const change = (key, value) => setSettings(current => club.withLocks({ ...current, [key]: value }));
     const [players, setPlayers] = useState([]);
     const [friendlyChosen, setFriendlyChosen] = useState(Boolean(remembered?.friendly) && club.friendlyChoice);
@@ -54,7 +56,7 @@ const ClockConfig = () => {
 
     const missing = missingPlayers(players);
     const skips = skipAhead && mode === 'All';
-    const summary = `${mode}${skips ? t(' · doubles and trebles move on') : ''}${friendly ? ` · ${t('Friendly')}` : ''} · ${playersSummary(players)}`;
+    const summary = `${mode}${skips ? t(' · doubles and trebles move on') : ''}${legsSummary(numberOfLegs) ? ` · ${legsSummary(numberOfLegs)}` : ''}${friendly ? ` · ${t('Friendly')}` : ''} · ${playersSummary(players)}`;
 
     const startFresh = () => {
         clearSetup('clock');
@@ -67,10 +69,10 @@ const ClockConfig = () => {
     const handleSubmit = async () => {
         if (missing) return;
         setStarting(true);
-        saveSetup('clock', { settings: { mode, skipAhead }, players, friendly });
+        saveSetup('clock', { settings: { mode, skipAhead, numberOfLegs }, players, friendly });
         try {
             const created = await ClockService.createClockGame({
-                ...newClockGame({ players: players.map(player => player.id), ...club.withLocks({ mode, skipAhead }) }),
+                ...newClockGame({ players: players.map(player => player.id), ...club.withLocks({ mode, skipAhead, numberOfLegs }) }),
                 ...(friendly ? { friendly: true } : {}),
                 ...(clubFormat ? { format: clubFormat.id } : {}),
             });
@@ -121,6 +123,7 @@ const ClockConfig = () => {
                             </span>
                         </label>
                     }
+                    <LegsConfig club={club} value={numberOfLegs} onChange={(value) => change('numberOfLegs', value)} className="setting-box mt-3" />
                     <FriendlyGame club={club} value={friendly} onChange={setFriendlyChosen} />
                     <GameSetupStart summary={summary} missing={missing} loading={starting} onStart={handleSubmit} />
                 </div>}

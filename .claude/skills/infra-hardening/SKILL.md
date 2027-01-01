@@ -39,7 +39,7 @@ docker compose -f docker-compose.yml config -q          # syntax
 Scanners: `trivy config .` (Dockerfile, compose, workflows) or `checkov -d .` — both need
 the repo mounted into their container or a local binary, which the sandbox refused; the
 user runs them. Expected findings to accept: published port (by design), floating
-`mongo:8.0`/`cloudflared:latest` tags (see supply-chain).
+`cloudflared:latest` tag (see supply-chain; `mongo` is pinned by digest).
 
 ## Host
 

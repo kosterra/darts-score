@@ -17,6 +17,8 @@ export const eliminationRematch = (game, { switchPlayers = false, shuffle = fals
         targetScore: game.targetScore,
         gameInMode: game.gameInMode,
         gameOutMode: game.gameOutMode,
+        // as many legs as the game had
+        ...(Number(game.numberOfLegs) > 1 ? { numberOfLegs: Number(game.numberOfLegs) } : {}),
         flyingDarts: game.flyingDarts ?? 'players',
         // doubles stay doubles: the teams follow the new order (a1, b1, a2, b2)
         ...(game.doubles && players.length === 4 ? { doubles: true } : {}),

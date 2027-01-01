@@ -45,6 +45,9 @@ import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/check
 import useGamePreferences from '../../utils/use.game.preferences';
 import FigureValue from '../elements/figure.value';
 import ResumedNote from './resumed.note';
+import OneEightyCelebration from '../games/common/one.eighty.celebration';
+import { BigFish, BedAndBreakfast, BullFinish, PerfectLeg } from '../games/common/x01.moments';
+import { trainingVisitMoment, trainingVisitTon } from '../../utils/training.moments';
 import { deletesAt, expired } from '../../utils/unfinished.trainings';
 
 // a training under way survives a reload of the page (also once over, until its result is saved);
@@ -291,6 +294,31 @@ const RulesTraining = () => {
     const hopeless = dartsLeft != null && dartsLeft > 0 && dartsLeft <= 3 && !checkoutRoutes(replay.state.left, { dartsLeft, outMode: 'Double Out' }).length;
     // the visit goes by itself after its third dart, when the player wants it (as in a game)
     useAutoSend(staged ? pending : []);
+    // the big moments of a visit as in a game: a 180, a ton-plus finish, the Big Fish, a nine-darter…
+    // once the visit is entered; not for darts already there (a training picked up again)
+    const [visitMoment, setVisitMoment] = useState(null);
+    // a visit of 100 to 179: a short "TON!" beside the score, as in X01
+    const [ton, setTon] = useState(null);
+    // gone once it has faded (1.8 s), so it is not left inside the score
+    useEffect(() => {
+        if (!ton) return undefined;
+        const timer = setTimeout(() => setTon(null), 1900);
+        return () => clearTimeout(timer);
+    }, [ton]);
+    const endVisitMoment = useCallback(() => setVisitMoment(null), []);
+    const entered = useRef(null);
+    useEffect(() => {
+        const count = running?.darts.length ?? null;
+        const grew = entered.current != null && count != null && count > entered.current;
+        entered.current = count;
+        if (!grew) return;
+        const moment = trainingVisitMoment(definition, running);
+        if (moment) setVisitMoment({ key: Date.now(), name: running.player?.nickname ?? '', playerIndex: 0, ...moment });
+        const points = trainingVisitTon(definition, running);
+        if (points) setTon({ key: Date.now(), text: points >= 140 ? t('TON-40!') : t('TON!') });
+        // only when darts are entered
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [running?.darts.length]);
     // the board outside the Coach mode: where the darts of the visit were tapped, as in the games
     const { markers: boardMarkers, remember } = useDartMarkers([0, 1, 2].map(index => pending[index] ?? ''), running?.darts.length ?? 0);
     // Enter enters the visit, also after darts were tapped on the board
@@ -403,6 +431,8 @@ const RulesTraining = () => {
     // the darts of the visit so far (an attempt of a checkout training may end before its third)
     const inVisitOf = (state, count) => (definition.inVisit ? definition.inVisit(state, { settings: replay.settings }) : count % 3);
     // the visit is complete: three darts, or the attempt (or the training) ended with fewer
+    // the visit's last dart bust (Shortest leg): it is over, as in X01
+    const busted = staged && pending.length > 0 && Boolean(definition?.bust?.(replay.state));
     const visitFull = staged && (hopeless || (pending.length > 0 && (replay.done || inVisitOf(replay.state, running.darts.length + pending.length) === 0)));
 
     // point: where the dart landed on the board (the Coach mode keeps it, [x, y] to a tenth)
@@ -499,6 +529,8 @@ const RulesTraining = () => {
         const visitTotal = (darts) => (definition.visitTotal && darts.length ? definition.visitTotal(darts) : null);
         const canUndo = running.darts.length > 0 || pending.length > 0;
         const status = definition.status(view.state, ctx);
+        // the average so far, where the training shows one (Shortest leg)
+        const averageNow = status.find(([label]) => label === t('Average'))?.[1] ?? null;
         const changed = undone ? status.filter(([, value], index) => String(undone.status[index]?.[1]) !== String(value)).map(([label]) => label) : [];
         const target = definition.target(view.state, ctx);
         const doubles = definition.doubles ? definition.doubles(view.state, ctx) : null;
@@ -539,19 +571,35 @@ const RulesTraining = () => {
         // the figure that is the result itself is the big one, not a tile again (only that one: Best visit 180 beside an average of 180.0 stays)
         const overFigures = over ? definition.figures(replay.result) : [];
         const ownFigure = overFigures.find(([, value]) => sameAsScore(definition, replay.result.score, value));
+        // where the player stands with these settings: the best, the usual result, the level of the latest attempts
+        const standingNote = standing && (standing.attempts
+            ? <>
+                {standing.best != null && <span className="x01-live-note-part">{t('Best')}{' '}<strong>{definition.format(standing.best)}</strong></span>}
+                {standing.usual != null && <span className="x01-live-note-part">{t('Usual')}{' '}<strong>{definition.format(standing.usual)}</strong></span>}
+                {standing.level && <PlayLevelTag estimate={{ level: standing.level }} compact title={t('The level you played at most often in your latest attempts with these settings: an estimate, not your level.')} />}
+            </>
+            : <span>{t('Your first attempt with these settings')}</span>);
+        // once over: better than the best so far with these settings (saving it makes it the personal best)
+        const newBest = Boolean(over && standing?.best != null && (definition.higherIsBetter === false ? replay.result.score < standing.best : replay.result.score > standing.best));
         const overRow = over && {
             player: running.player,
             isTurn: true,
+            note: standingNote,
+            tags: newBest ? <span className="rules-best-tag"><i className="pi pi-trophy" aria-hidden="true" />{t('New personal best')}</span> : null,
             score: definition.format(replay.result.score),
-            below: <span className="rules-hero-figures">
+        };
+        // the figures of the result, in a grid on the card below the header (on tiles in the header
+        // they crowded out the name)
+        const resultFigures = over && (
+            <span className="rules-over-figures">
                 {overFigures.filter(entry => entry !== ownFigure).map(([label, value]) => (
                     <span key={label} className="rules-hero-figure">
                         <span className="tabular-nums"><FigureValue value={value} /></span>
                         <span className="rules-hero-figure-label">{label}</span>
                     </span>
                 ))}
-            </span>,
-        };
+            </span>
+        );
         return (
             // x01-live: the gutters of a game, so nothing is wider than a phone
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
@@ -568,28 +616,26 @@ const RulesTraining = () => {
                         // the big figures say it all already
                         line: definition.heroFigures ? null : status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>),
                         // where the player stands with these settings: the best, the usual result, the level of the latest attempts
-                        note: standing && (standing.attempts
-                            ? <>
-                                {standing.best != null && <span className="x01-live-note-part">{t('Best')}{' '}<strong>{definition.format(standing.best)}</strong></span>}
-                                {standing.usual != null && <span className="x01-live-note-part">{t('Usual')}{' '}<strong>{definition.format(standing.usual)}</strong></span>}
-                                {standing.level && <PlayLevelTag estimate={{ level: standing.level }} compact title={t('The level you played at most often in your latest attempts with these settings: an estimate, not your level.')} />}
-                            </>
-                            : <span>{t('Your first attempt with these settings')}</span>),
+                        note: standingNote,
                         // the big figure, with its unit smaller beside it (Bob's 27: "441 points"); without
                         // one the figures on their tiles are the big part (Scoring)
-                        score: definition.hero
+                        // a bust (Shortest leg) says so in place of the score, as in X01, until the visit is entered
+                        score: busted ? t('BUST') : definition.hero
                             ? definition.heroUnit
                                 ? <>{definition.hero(view.state, ctx)}<span className="rules-hero-unit">{definition.heroUnit(view.state, ctx)}</span></>
                                 // a finish just checked out counts down to 0 (until Enter score the attempt stays in view)
                                 : verdict?.kind === 'is-out' ? 0 : definition.hero(view.state, ctx)
                             : heroFigures || target,
                         // the double to throw at in the accent, played again when it changes (also by an undo)
-                        scoreClass: definition.heroTarget ? 'rules-hero-target' : '',
+                        scoreClass: busted ? 'is-bust' : definition.heroTarget ? 'rules-hero-target' : '',
+                        pop: ton,
                         scoreKey: definition.heroTarget ? `${target}-${undone?.count ?? 0}` : undefined,
                         // the way out to throw, as in X01; without one the target (or what the training stands at);
                         // then the figures on their tiles, when the big figure is something else
                         below: <>
                             {verdict ? <span className={`x01-live-route rules-attempt-verdict ${verdict.kind}`} role="status">{verdict.text}</span>
+                                // a bust: no way out until the visit is entered, as in X01 (the line stays, the header does not jump)
+                                : busted && ways ? <span className="x01-live-route" aria-hidden="true" />
                                 : ways?.routes[0] ? <span className="x01-live-route"><RouteLine routes={ways.routes} /></span>
                                 : ways?.setup ? <span className="x01-live-route is-setup">{formatRoute(ways.setup.darts)}</span>
                                     : definition.noteTarget
@@ -624,20 +670,30 @@ const RulesTraining = () => {
                     }]}
                 />
                 <div className="row g-4 justify-content-center x01-play">
-                    <div className="col-12 col-lg-7">
+                    <div className={over ? 'col-12 col-xl-9' : 'col-12 col-lg-7'}>
                         {/* every double in turn: done in the colour of what it took, the one now in the accent */}
                         {doubles && <RulesDoubles cells={doubles} label={definition.doublesLabel} live className="mb-3" />}
                         {/* the danger zone above the input; on a phone it floats at the bottom instead (below) */}
                         {dangerStrip('d-none d-md-flex')}
                         {over
                             // the end, where the darts were entered: the result, saved once confirmed, or the last dart back
-                            ? <div className="rules-over" role="status">
-                                <i className="pi pi-flag rules-over-icon" aria-hidden="true" />
-                                <span className="rules-over-title">{t('Training over')}</span>
+                            ? <div className={`rules-over ${newBest ? 'is-best' : ''}`} role="status">
+                                <i className={`pi ${newBest ? 'pi-trophy' : 'pi-flag'} rules-over-icon`} aria-hidden="true" />
+                                <span className="rules-over-title">{newBest ? t('New personal best!') : t('Training over')}</span>
+                                {/* the result against the best so far, or the first one with these settings */}
+                                <span className="rules-over-result">
+                                    {newBest
+                                        ? t('{{result}}: your best so far was {{best}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best) })
+                                        : standing?.attempts
+                                            ? t('{{result}}: your best is {{best}}, usually {{usual}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best), usual: definition.format(standing.usual) })
+                                            : t('{{result}}: your first result with these settings.', { result: definition.format(replay.result.score) })}
+                                </span>
+                                {resultFigures}
                                 <span className="rules-over-hint">{t('Save the result, or undo the last dart if it was entered wrong.')}</span>
                                 <div className="rules-over-actions">
                                     <Button label={t('Save the result')} icon="pi pi-check" size="small" onClick={saveFinished} autoFocus />
                                     <Button label={t('Undo dart')} icon="pi pi-undo" size="small" severity="secondary" onClick={undoDart} />
+                                    <Button label={t('Don\'t save')} size="small" text severity="secondary" onClick={askToStop} />
                                 </div>
                             </div>
                         : definition.input === 'hitmiss'
@@ -661,7 +717,8 @@ const RulesTraining = () => {
                                 ? <DartKeypad canThrow={!visitFull} onDart={throwDart} onClearLast={undoDart} entered={pending.length} />
                                 : <div className="x01-board-plain"><div className="x01-board-col"><DartBoard handleClick={(value, point) => { if (!visitFull) remember(value, point); throwDart(value); }} canThrow={!visitFull} markers={boardMarkers} /></div></div>}
                     </div>
-                    <div className="col-12 col-lg-5 d-flex flex-column gap-4">
+                    {/* once over the card says it all: no visit to enter */}
+                    {!over && <div className="col-12 col-lg-5 d-flex flex-column gap-4">
                         {/* the board or the keypad in the panel's header, as in the games; with them the
                             panel is the visit as in X01 ("Anna's visit") */}
                         <Panel header={staged ? <>{running.player?.nickname}{t('\'s visit')}</> : t('Training')} className={quick ? 'rules-quick-panel' : 'x01-input'} icons={quick || coachBoard ? null : (
@@ -680,7 +737,8 @@ const RulesTraining = () => {
                                 each with its × (on a phone they are in the bar at the bottom) */}
                             {staged && !over &&
                                 <div className={`x01-darts rules-visit-fields ${definition.heroFigures ? '' : 'mt-3'}`} aria-label={t('Darts of this visit')}>
-                                    {[0, 1, 2].map(index => (
+                                    {/* after a bust only the darts thrown, as in X01 */}
+                                    {[0, 1, 2].filter(index => !busted || index < pending.length).map(index => (
                                         <label key={index} className="x01-dart-field">
                                             <span className="x01-dart-label">{t('Dart')}{' '}{index + 1}</span>
                                             <span className="x01-dart-box">
@@ -726,9 +784,13 @@ const RulesTraining = () => {
                                 small red square beside it (on a phone the bar at the bottom has them: not twice) */}
                             {staged && !over &&
                                 <div className="x01-visit-bar rules-visit-desk">
-                                    <div className="x01-visit-total" aria-live="polite">
-                                        {view.state.left != null
-                                            ? <span>{t('Visit')}{' '}<strong>{visitDarts.reduce((sum, dart) => sum + parseDart(dart).points, 0)}</strong>{' '}{t('· leaves')}{' '}<strong>{view.state.left}</strong></span>
+                                    <div className={`x01-visit-total ${busted ? 'is-bust' : ''}`} aria-live="polite">
+                                        {busted
+                                            ? <span><strong>{t('Bust')}</strong>{' '}{t('· the score stays at')}{' '}{view.state.left}</span>
+                                            : view.state.left != null
+                                            ? <span>{t('Visit')}{' '}<strong>{visitDarts.reduce((sum, dart) => sum + parseDart(dart).points, 0)}</strong>{' '}{t('· leaves')}{' '}<strong>{view.state.out && visitDarts.length ? 0 : view.state.left}</strong>
+                                                {/* the average so far where the training has one (Shortest leg) */}
+                                                {averageNow != null && <>{' · '}{t('Average')}{' '}<strong>{averageNow}</strong></>}</span>
                                             : visitTotal(visitDarts) != null
                                                 ? <span>{t('Visit')}{' '}<strong>{visitTotal(visitDarts)}</strong></span>
                                                 : status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>)}
@@ -748,8 +810,10 @@ const RulesTraining = () => {
                             </div>
                         </Panel>
                         {/* the ways out in a panel of their own, as in X01 */}
-                        {ways && <Panel header={t('Ways out')} className="x01-ways-panel"><TrainingWaysOut ways={ways} /></Panel>}
-                    </div>
+                        {ways && <Panel header={t('Ways out')} className="x01-ways-panel">
+                            {busted ? <p className="text-subtle fs-8 m-0">{t('Bust: the score stays as it was.')}</p> : <TrainingWaysOut ways={ways} />}
+                        </Panel>}
+                    </div>}
                 </div>
                 {/* on a phone the panel is below the board or the keypad: the darts of the visit,
                     where the training stands and Undo float above the menu bar, as in X01 */}
@@ -770,8 +834,10 @@ const RulesTraining = () => {
                             {[0, 1, 2].map(index => <span key={index} className={visitDarts[index] ? '' : 'is-empty'}>{visitDarts[index] ?? '–'}</span>)}
                             {visitTotal(visitDarts) != null && <strong className="rules-bar-total tabular-nums">{visitTotal(visitDarts)}</strong>}
                         </div>
-                        <div className="x01-visit-total" aria-live="polite">
-                            {status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>)}
+                        <div className={`x01-visit-total ${busted ? 'is-bust' : ''}`} aria-live="polite">
+                            {busted
+                                ? <span><strong>{t('Bust')}</strong>{' '}{t('· the score stays at')}{' '}{view.state.left}</span>
+                                : status.map(([label, value], index) => <span key={label}>{index > 0 && ' · '}{label}{' '}<strong>{value}</strong></span>)}
                         </div>
                         <div className="x01-visit-actions">
                             <Button label={t('Enter score')} icon="pi pi-check" className="justify-content-center x01-enter" onClick={enterVisit} />
@@ -779,6 +845,12 @@ const RulesTraining = () => {
                         </div>
                     </div>
                 }
+                {/* a 180 and a high finish: the gold burst of a game; the other big moments their own scene */}
+                <OneEightyCelebration celebration={visitMoment?.kind === 'oneEighty' ? visitMoment : visitMoment?.kind === 'checkout' ? { ...visitMoment, number: String(visitMoment.checkout), words: t('Checkout!'), sign: String(visitMoment.checkout) } : null} onDone={endVisitMoment} />
+                <BigFish moment={visitMoment?.kind === 'bigFish' ? visitMoment : null} onDone={endVisitMoment} />
+                <PerfectLeg moment={visitMoment?.kind === 'nineDarter' ? visitMoment : null} onDone={endVisitMoment} />
+                <BullFinish moment={visitMoment?.kind === 'bull' ? visitMoment : null} onDone={endVisitMoment} />
+                <BedAndBreakfast moment={visitMoment?.kind === 'bedAndBreakfast' ? visitMoment : null} onDone={endVisitMoment} />
                 <Toast ref={toast} position="bottom-right" />
                 <ConfirmDialog />
             </div>

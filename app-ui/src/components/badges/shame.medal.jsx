@@ -24,7 +24,8 @@ const SHAME_ICONS = {
  * "washed" greys it out: the player washed it off (or never had it).
  */
 const ShameMedal = ({ badge, size = 'md', washed = false, title }) => {
-    const Icon = SHAME_ICONS[badge.id] ?? FaSkull;
+    // a game's own (Cricket Whitewashed) has the icon of the one it is made after
+    const Icon = SHAME_ICONS[badge.base ?? badge.id] ?? FaSkull;
     return (
         <span
             className={`badge-medal badge-medal-${size} ${washed ? 'badge-locked' : 'badge-shame'}`}

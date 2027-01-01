@@ -78,3 +78,21 @@ describe('hitsBySection', () => {
         ]);
     });
 });
+
+describe('replayCricket over legs', () => {
+    it('opens the board again for every leg and counts what was closed first over all', () => {
+        const game = {
+            players: ['a', 'b'], numberOfLegs: 3,
+            legs: [{ winner: 'a', visits: 1 }],
+            allThrows: [
+                { playerId: 'a', darts: ['T20', '', ''] },
+                { playerId: 'b', darts: ['T20', '', ''] },
+            ],
+        };
+        const replay = replayCricket(game);
+        expect(replay.legs).toBe(2);
+        expect(replay.visits.map(v => [v.leg, v.legTurn, v.closed])).toEqual([[1, 1, [20]], [2, 1, [20]]]);
+        expect(replay.board[20].marks).toEqual({ a: 0, b: 3 });
+        expect(replay.closedFirst).toEqual({ a: 1, b: 1 });
+    });
+});

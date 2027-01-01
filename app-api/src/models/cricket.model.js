@@ -12,6 +12,8 @@ export default (mongoose) => {
       // Standard, Cut-throat (points go to the opponents, lowest wins) or No-score (closing only)
       variant:           { type: String, enum: ['Standard', 'Cut-throat', 'No-score'], default: 'Standard' },
       numberOfPlayers:   { type: Number, enum: [1, 2, 3, 4] },
+      // Best of so many legs (1: one game, as games always were)
+      numberOfLegs:      { type: Number, enum: [1, 3, 5, 7, 9, 11], default: 1 },
       currentPlayerTurn: String,
       // who throws first, when not the first player (only games from earlier versions of the app)
       starter:           String,

@@ -64,10 +64,11 @@ otherwise the attestation describes the previous version.
 
 ## Images that still float
 
-`mongo:8.0` and `cloudflare/cloudflared:latest` in `docker-compose.yml` are not pinned:
-operators get whatever those tags resolve to at `pull`. Acceptable for an official DB image
-on a minor line; if the user wants reproducibility, pin by digest the way the Dockerfile
-does (`docker buildx imagetools inspect <image:tag>` prints it) and bump deliberately.
+`mongo` is pinned by tag and digest in both compose files (`mongo:8.0.38-noble@sha256:…`,
+since 2026-12-31: an old cached `mongo:8.0` below 8.0.35 refuses to start on Linux 6.19+
+kernels). Bump it by hand, in both files at once, for a fix or a High/Critical in MongoDB:
+`docker buildx imagetools inspect mongo:<version>` prints the digest. Dependabot does not
+watch it. `cloudflare/cloudflared:latest` still floats: operators get whatever it resolves to.
 
 ## Install scripts
 

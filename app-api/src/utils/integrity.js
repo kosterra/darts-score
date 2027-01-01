@@ -231,11 +231,38 @@ export const checkX01 = (stored, { usualAverage = () => null } = {}) => {
     return found;
 };
 
+/**
+ * Where each visit of a Cricket or Elimination game was thrown: its leg and
+ * its number in the leg, both from 1 (all in leg 1 without legs). The legs
+ * played know how many visits they had; the rest belong to the leg after.
+ */
+export const visitPlaces = (game) => {
+    const visits = game.allThrows ?? [];
+    const places = [];
+    let leg = 1;
+    let start = 0;
+    for (const played of game.legs ?? []) {
+        const count = Number(played?.visits) || 0;
+        for (let index = start; index < Math.min(start + count, visits.length); index += 1) places.push({ leg, visit: index - start + 1 });
+        start += count;
+        leg += 1;
+    }
+    for (let index = start; index < visits.length; index += 1) places.push({ leg, visit: index - start + 1 });
+    return places;
+};
+
+// "in visit 5", or with legs "in leg 2, visit 3"
+const whereOf = (game, places, index) => {
+    const place = places[index];
+    return (game.legs ?? []).length && place ? `in leg ${place.leg}, visit ${place.visit}` : `in visit ${index + 1}`;
+};
+
 export const checkCricket = (stored) => {
     const game = withView('cricket', stored);
     const found = [];
     const visits = game.allThrows ?? [];
-    visits.forEach((visit, index) => found.push(...visitProblems(visit, visit?.playerId, `in visit ${index + 1}`, { visit: index })));
+    const places = visitPlaces(game);
+    visits.forEach((visit, index) => found.push(...visitProblems(visit, visit?.playerId, whereOf(game, places, index), { visit: index })));
     for (const id of game.players ?? []) {
         const model = game.playerModels?.[id] ?? {};
         const rounds = Number(model.totalThrow?.game?.rounds ?? 0);
@@ -255,13 +282,14 @@ export const checkElimination = (stored) => {
     const game = withView('elimination', stored);
     const found = [];
     const visits = game.allThrows ?? [];
+    const places = visitPlaces(game);
     visits.forEach((visit, index) => {
-        found.push(...visitProblems(visit, visit?.playerId, `in visit ${index + 1}`, { visit: index }));
+        found.push(...visitProblems(visit, visit?.playerId, whereOf(game, places, index), { visit: index }));
         if (visit?.bust) return;
         const thrown = thrownDarts(visit?.darts);
         const sum = thrown.filter(isDart).reduce((total, dart) => total + dartValue(dart), 0);
         if (Number.isFinite(visit?.roundScore) && visit.roundScore > sum) {
-            found.push(finding('impossible', 'scoreMismatch', 'The score does not match the darts', `${visit.roundScore} entered for ${thrown.join(' ')} (${sum}) in visit ${index + 1}`, visit.playerId, { visit: index }));
+            found.push(finding('impossible', 'scoreMismatch', 'The score does not match the darts', `${visit.roundScore} entered for ${thrown.join(' ')} (${sum}) ${whereOf(game, places, index)}`, visit.playerId, { visit: index }));
         }
     });
     for (const id of game.players ?? []) {

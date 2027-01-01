@@ -7,9 +7,13 @@
  * on the other team's score sends both back to 0), each keeps their own
  * darts and figures; both partners win.
  *
+ * Legs (game.numberOfLegs, Best of): reaching the target wins a leg; then
+ * every score goes back to 0 and the next player starts the next leg. The
+ * darts and figures count over all legs.
+ *
  * No texts and no React here: the API keeps a copy of this file.
  */
-import { DARTS_PER_VISIT, replayGame } from './engine.js';
+import { DARTS_PER_VISIT, legCountOf, legsToWin, replayGame } from './engine.js';
 import { partnersOf } from './x01.js';
 
 export const ELIMINATION_SETTINGS = ['targetScore', 'gameInMode', 'gameOutMode'];
@@ -45,6 +49,7 @@ export const newEliminationPlayer = () => ({
     bestThreeDarts: 0,
     scoreRanges: {},
     hit: {},
+    legsWon: 0,
 });
 
 export const newEliminationState = (settings, players) => ({
@@ -54,6 +59,11 @@ export const newEliminationState = (settings, players) => ({
     isSoloGame: players.length === 1,
     gameIsRunning: true,
     hasWinner: false,
+    numberOfLegs: legCountOf(settings),
+    // the leg played and the legs played: [{ winner, visits }]
+    currentLeg: 1,
+    legStart: 0,
+    legs: [],
     players: [...players],
     startingPlayer: players.includes(settings.starter) ? settings.starter : players[0] ?? '',
     currentPlayerTurn: players.includes(settings.starter) ? settings.starter : players[0] ?? '',
@@ -155,8 +165,18 @@ export const eliminationVisit = (game, darts) => {
     game.allThrows = [...game.allThrows, { darts: currentThrow, playerId, roundScore: outcome.roundScore, scoreLeft: Math.max(game.targetScore - outcome.score, 0) }];
     game.currentThrow = ['', '', ''];
     if (outcome.winner) {
-        Object.assign(game, { gameIsRunning: false, hasWinner: true });
-        [playerId, ...partnersOf(game, playerId)].forEach(id => { game.playerModels[id].hasWonGame = true; });
+        const team = [playerId, ...partnersOf(game, playerId)];
+        team.forEach(id => { game.playerModels[id].legsWon = (game.playerModels[id].legsWon ?? 0) + 1; });
+        game.legs = [...(game.legs ?? []), { winner: playerId, visits: game.allThrows.length - (game.legStart ?? 0) }];
+        if (game.playerModels[playerId].legsWon >= legsToWin(game.numberOfLegs)) {
+            Object.assign(game, { gameIsRunning: false, hasWinner: true });
+            team.forEach(id => { game.playerModels[id].hasWonGame = true; });
+            return game;
+        }
+        // the next leg: every score back to 0, the next player starts
+        for (const id of game.players) game.playerModels[id] = { ...game.playerModels[id], score: 0 };
+        const starter = game.players[(game.players.indexOf(game.startingPlayer) + 1) % game.players.length];
+        Object.assign(game, { startingPlayer: starter, currentPlayerTurn: starter, legStart: game.allThrows.length, currentLeg: (game.currentLeg ?? 1) + 1 });
         return game;
     }
     next();
@@ -179,6 +199,7 @@ export const ELIMINATION = {
 
 export const eliminationSettingsOf = (game) => ({
     ...Object.fromEntries(ELIMINATION_SETTINGS.map(key => [key, game[key]])),
+    numberOfLegs: legCountOf(game),
     ...(game.doubles ? { doubles: true } : {}),
     ...(game.starter ? { starter: game.starter } : {}),
 });

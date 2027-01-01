@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:b53871dc-df3c-4d33-8238-136cbd010391",
+  "serialNumber": "urn:uuid:0009a3d1-99ac-4111-8a41-b40c508386f1",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-31T08:02:41.103Z",
+    "timestamp": "2027-01-01T15:44:36.567Z",
     "tools": [
       {
         "vendor": "Legmate security review",
@@ -16,7 +16,7 @@
       "type": "application",
       "bom-ref": "darts-score-api@0.0.0",
       "name": "darts-score-api",
-      "version": "2026.12.7",
+      "version": "2026.12.8",
       "purl": "pkg:npm/darts-score-api@0.0.0"
     },
     "properties": [

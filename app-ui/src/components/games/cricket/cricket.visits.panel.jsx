@@ -9,14 +9,16 @@ import { t } from '../../../utils/i18n';
  * the newest on top: the darts, the marks and the points so far.
  */
 const CricketVisitsPanel = ({ game, players }) => {
-    const { visits } = replayCricket(game);
+    // in a game of legs the leg being played (once over: the last one)
+    const { visits: all, legs } = replayCricket(game);
+    const visits = all.filter(visit => visit.leg === legs);
     const columns = players.map(player => visits.filter(visit => visit.playerId === player.id));
     const rounds = Math.max(0, ...columns.map(list => list.length));
     // the points of the visits add up to the score only in Standard
     const scoring = (game.variant ?? 'Standard') === 'Standard';
 
     return (
-        <Panel header={t('Visits')} className="h-100">
+        <Panel header={legs > 1 ? t('Visits · leg {{leg}}', { leg: legs }) : t('Visits')} className="h-100">
             {rounds
                 ? (
                     <div className="x01-legs-wrap x01-visits">

@@ -38,7 +38,8 @@ export const trainingStanding = (definition, entries, playerId, settings) => {
     // counts (darts, points); the hit rate of the curve only where it is the score itself
     const mean = recent.reduce((sum, entry) => sum + entry.score, 0) / recent.length;
     const share = String(definition.format(1)).trim().endsWith('%');
-    const usual = share || definition.curve === 'average' ? Math.round(mean * 10) / 10 : Math.round(mean);
+    // (Shortest leg draws the average as its curve too, but its score is darts: whole)
+    const usual = share || (definition.curve === 'average' && !definition.averages) ? Math.round(mean * 10) / 10 : Math.round(mean);
     // the level reached most often, the newer first on a tie
     const counts = new Map();
     recent.forEach(entry => {

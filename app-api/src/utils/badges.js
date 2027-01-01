@@ -3,7 +3,7 @@ import { cricketMarks } from './kpi.data.js';
 import { isRulesGame } from './rules.kinds.js';
 import { withView } from './game.view.js';
 import { gameOf } from '../rules/games.js';
-import { replayGame } from '../rules/engine.js';
+import { legCountOf, legsToWin, replayGame } from '../rules/engine.js';
 import { legScores, legWinnerOf, partnersOf, sideKeysOf } from '../rules/x01.js';
 import { wallClock } from '../rules/zones.js';
 
@@ -73,7 +73,79 @@ export const BADGE_CATEGORIES = [
     { category: 'training', title: 'Training' },
 ];
 
-export const BADGE_GROUPS = [
+/**
+ * The badges of winning a match over legs and the shame of losing one are
+ * each game's own: X01 has them (their ids are the X01 ones), and so have
+ * Cricket, Elimination and Around the Clock, named after the game ("Cricket
+ * Whitewash"). A game counts only for its own. "base" is the badge they are
+ * made after (for its icon); their metrics carry the game ("whitewashesCricket").
+ */
+export const OWN_GAMES = {
+    cricket: { name: 'Cricket', suffix: 'Cricket' },
+    elimination: { name: 'Elimination', suffix: 'Elimination' },
+    clock: { name: 'Around the Clock', suffix: 'Clock' },
+};
+// the games with badges of their own, X01 with the original ones
+const GAMES_WITH_OWN = ['x01', ...Object.keys(OWN_GAMES)];
+export const gameMetric = (base, type) => (type === 'x01' ? base : `${base}${OWN_GAMES[type].suffix}`);
+// the metrics each game keeps for itself
+const OWN_METRICS = ['whitewashes', 'comebacks', 'clutchWins', 'whitewashedLosses', 'bottledIts', 'woodenSpoons', 'bigGameWins', 'coldSpells', 'warmUps'];
+
+// the texts of each game's own badges, spelt out so each can be translated as a whole
+const OWN_TEXTS = {
+    cricket: {
+        whitewash: (n) => n === 1 ? 'Win a Cricket match without losing a leg' : `Win ${n} Cricket matches without losing a leg`,
+        comeback: () => `Win a Cricket match after being ${COMEBACK_DEFICIT} legs behind`,
+        clutch: () => 'Win a Cricket match in the deciding leg',
+        whitewashed: 'Lose a Cricket match without winning a single leg',
+        whitewashedWash: 'Win a Cricket game',
+        bottledIt: `Lose a Cricket match after leading by ${COMEBACK_DEFICIT} legs`,
+        bottledItWash: 'Win a Cricket match in the deciding leg',
+        woodenSpoon: `Finish last in a Cricket game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        woodenSpoonWash: `Win a Cricket game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        coldSpell: `Lose ${LOSING_STREAK} Cricket games in a row`,
+        coldSpellWash: `Win ${WINS_TO_WARM_UP} Cricket games in a row`,
+    },
+    elimination: {
+        whitewash: (n) => n === 1 ? 'Win an Elimination match without losing a leg' : `Win ${n} Elimination matches without losing a leg`,
+        comeback: () => `Win an Elimination match after being ${COMEBACK_DEFICIT} legs behind`,
+        clutch: () => 'Win an Elimination match in the deciding leg',
+        whitewashed: 'Lose an Elimination match without winning a single leg',
+        whitewashedWash: 'Win an Elimination game',
+        bottledIt: `Lose an Elimination match after leading by ${COMEBACK_DEFICIT} legs`,
+        bottledItWash: 'Win an Elimination match in the deciding leg',
+        woodenSpoon: `Finish last in an Elimination game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        woodenSpoonWash: `Win an Elimination game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        coldSpell: `Lose ${LOSING_STREAK} Elimination games in a row`,
+        coldSpellWash: `Win ${WINS_TO_WARM_UP} Elimination games in a row`,
+    },
+    clock: {
+        whitewash: (n) => n === 1 ? 'Win an Around the Clock match without losing a leg' : `Win ${n} Around the Clock matches without losing a leg`,
+        comeback: () => `Win an Around the Clock match after being ${COMEBACK_DEFICIT} legs behind`,
+        clutch: () => 'Win an Around the Clock match in the deciding leg',
+        whitewashed: 'Lose an Around the Clock match without winning a single leg',
+        whitewashedWash: 'Win an Around the Clock game',
+        bottledIt: `Lose an Around the Clock match after leading by ${COMEBACK_DEFICIT} legs`,
+        bottledItWash: 'Win an Around the Clock match in the deciding leg',
+        woodenSpoon: `Finish last in an Around the Clock game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        woodenSpoonWash: `Win an Around the Clock game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        coldSpell: `Lose ${LOSING_STREAK} Around the Clock games in a row`,
+        coldSpellWash: `Win ${WINS_TO_WARM_UP} Around the Clock games in a row`,
+    },
+};
+
+// the groups of the X01 badges each other game gets its own of, right after them
+const ownGroupsAfter = (group) => Object.entries(OWN_GAMES).map(([type, { name }]) => {
+    const texts = OWN_TEXTS[type];
+    const own = {
+        whitewash: { title: `${name} whitewashes`, describe: texts.whitewash, tiers: [[1, `${name} Whitewash`], [5, `${name} Clean Sweeper`], [10, `${name} No Mercy`]] },
+        comeback: { title: `${name} comeback`, describe: texts.comeback, tiers: [[1, `${name} Comeback`]] },
+        clutch: { title: `${name} deciding leg`, describe: texts.clutch, tiers: [[1, `${name} Nerves of Steel`]] },
+    }[group.group];
+    return { ...group, ...own, group: `${type}${group.group[0].toUpperCase()}${group.group.slice(1)}`, base: group.group, game: type, metric: gameMetric(group.metric, type) };
+});
+
+const X01_AND_OTHER_GROUPS = [
     {
         group: 'games', category: 'milestones', title: 'Games played', metric: 'games',
         describe: (n) => n === 1 ? 'Finish your first game' : `Finish ${n} games`,
@@ -376,13 +448,17 @@ export const BADGE_GROUPS = [
     },
 ];
 
+export const BADGE_GROUPS = X01_AND_OTHER_GROUPS.flatMap(group => (['whitewash', 'comeback', 'clutch'].includes(group.group)
+    ? [{ ...group, base: group.group, game: 'x01' }, ...ownGroupsAfter(group)]
+    : [group]));
+
 /**
  * The Hall of Shame: what nobody wants to throw. Each one is counted every
  * time it happens, and in every club one player holds it, the one who did it
  * last, until someone else takes it over or they wash it off with the good
  * deed ("wash", a metric that has to grow after the shame). They add no XP.
  */
-export const SHAME_BADGES = [
+const X01_AND_OTHER_SHAME = [
     {
         id: 'bedAndBreakfast', title: 'Bed and Breakfast', metric: 'bedAndBreakfasts', washMetric: 'tonPlusVisits',
         description: 'Score 26 with single 20, single 5 and single 1: aiming at the treble 20 and landing in its neighbours',
@@ -420,13 +496,13 @@ export const SHAME_BADGES = [
     },
     {
         id: 'woodenSpoon', title: 'Wooden Spoon', metric: 'woodenSpoons', washMetric: 'bigGameWins',
-        description: `Finish last in a game of ${MIN_PLAYERS_FOR_LAST} or more players`,
-        wash: `Win a game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        description: `Finish last in an X01 game of ${MIN_PLAYERS_FOR_LAST} or more players`,
+        wash: `Win an X01 game of ${MIN_PLAYERS_FOR_LAST} or more players`,
     },
     {
         id: 'coldSpell', title: 'Cold Spell', metric: 'coldSpells', washMetric: 'warmUps',
-        description: `Lose ${LOSING_STREAK} games in a row`,
-        wash: `Win ${WINS_TO_WARM_UP} games in a row`,
+        description: `Lose ${LOSING_STREAK} X01 games in a row`,
+        wash: `Win ${WINS_TO_WARM_UP} X01 games in a row`,
     },
     {
         id: 'friendlyFire', title: 'Friendly Fire', metric: 'friendlyFires', washMetric: 'bigKillGames',
@@ -465,6 +541,22 @@ export const SHAME_BADGES = [
     },
 ];
 
+// each other game's own of the X01 shame badges, right after them
+const SHAME_PER_GAME = { whitewashed: 'Whitewashed', bottledIt: 'Bottled It', woodenSpoon: 'Wooden Spoon', coldSpell: 'Cold Spell' };
+export const SHAME_BADGES = X01_AND_OTHER_SHAME.flatMap(badge => (SHAME_PER_GAME[badge.id]
+    ? [{ ...badge, base: badge.id, game: 'x01' }, ...Object.entries(OWN_GAMES).map(([type, { name }]) => ({
+        id: `${type}${badge.id[0].toUpperCase()}${badge.id.slice(1)}`,
+        title: `${name} ${SHAME_PER_GAME[badge.id]}`,
+        base: badge.id,
+        game: type,
+        metric: gameMetric(badge.metric, type),
+        // the wash of a whitewash: any game of it won
+        washMetric: badge.id === 'whitewashed' ? GAME_WIN_METRICS[type] : gameMetric(badge.washMetric, type),
+        description: OWN_TEXTS[type][badge.id],
+        wash: OWN_TEXTS[type][`${badge.id}Wash`],
+    }))]
+    : [badge]));
+
 export const getShameBadge = (id) => SHAME_BADGES.find(badge => badge.id === id);
 
 /**
@@ -473,10 +565,13 @@ export const getShameBadge = (id) => SHAME_BADGES.find(badge => badge.id === id)
 // the target as the app shows it next to a badge's name
 const defaultLabel = (lower) => (n) => lower ? `≤ ${n} darts` : formatCount(n);
 
-export const BADGES = BADGE_GROUPS.flatMap(({ group, category, title, metric, lower = false, describe, label = defaultLabel(lower), tiers }) =>
+export const BADGES = BADGE_GROUPS.flatMap(({ group, category, title, metric, lower = false, describe, label = defaultLabel(lower), tiers, base = group, game = null }) =>
     tiers.map(([target, name], index) => ({
         id: `${group}-${target}`,
         group,
+        // the badge it is made after (Cricket Whitewash: whitewash), and its game
+        baseGroup: base,
+        ...(game ? { game } : {}),
         groupTitle: title,
         category,
         metric,
@@ -521,9 +616,13 @@ const newMetrics = () => ({
     trainingModes: 0, trainingModesDone: new Set(), bestSinglesDarts: 0,
     // the Hall of Shame and the good deeds that wash it off
     nothingDoings: 0, bustMasters: 0, stuckOnDoubles: 0, whitewashedLosses: 0, bottledIts: 0, woodenSpoons: 0, coldSpells: 0,
-    lossStreak: 0, bigCheckouts: 0, firstDartCheckouts: 0, bigGameWins: 0, warmUps: 0,
+    bigCheckouts: 0, firstDartCheckouts: 0, bigGameWins: 0, warmUps: 0,
     // tournaments: finals reached and won
     tournamentFinals: 0, tournamentWins: 0,
+    // the wins and losses in a row in each game with badges of its own (for Cold Spell and its wash)
+    gameStreaks: {},
+    // the metrics of the badges Cricket, Elimination and Around the Clock have of their own
+    ...Object.fromEntries(Object.keys(OWN_GAMES).flatMap(type => OWN_METRICS.map(base => [gameMetric(base, type), 0]))),
 });
 
 const number = (key) => Number(String(key).replace(/\D/g, '')) || 0;
@@ -756,19 +855,60 @@ const applyWeek = (metrics, date) => {
 export const currentWeekStreak = (metrics, now = new Date()) =>
     metrics.lastWeek !== null && metrics.lastWeek >= weekOf(now) - 1 ? metrics.weekStreak : 0;
 
+// the games besides X01 that can be played over legs (Best of)
+const LEGS_GAMES = new Set(['cricket', 'elimination', 'clock']);
+
+/**
+ * Cricket, Elimination and Around the Clock played over legs, as a match of
+ * X01, each for its own badges: a whitewash either way, coming back from (or
+ * throwing away) a lead of two legs, and winning in the deciding leg. A level leg of Around the Clock
+ * (played again) has no winner and counts for nobody.
+ */
+export const applyLegs = (metrics, type, game, playerId, won, lost) => {
+    const count = legCountOf(game);
+    if (count < 2) return;
+    const keyOf = sideKeysOf(game);
+    const side = keyOf[playerId] ?? playerId;
+    const winners = (withView(type, game).legs ?? []).map(leg => leg?.winner).filter(Boolean).map(id => keyOf[id] ?? id);
+    if (!winners.length) return;
+    const opponents = [...new Set((game.players ?? []).map(id => keyOf[id] ?? id))].filter(id => id !== side);
+    const legsWon = new Map();
+    const of = (id) => legsWon.get(id) ?? 0;
+    const bestOpponent = () => Math.max(0, ...opponents.map(of));
+    let wasBehind = false;
+    let wasAhead = false;
+    let decider = false;
+    winners.forEach((winner, index) => {
+        const needed = legsToWin(count) - 1;
+        if (index === winners.length - 1) decider = of(side) === needed && opponents.some(id => of(id) === needed);
+        legsWon.set(winner, of(winner) + 1);
+        if (bestOpponent() - of(side) >= COMEBACK_DEFICIT) wasBehind = true;
+        if (of(side) - bestOpponent() >= COMEBACK_DEFICIT) wasAhead = true;
+    });
+    // each game its own badges (Cricket Whitewash …)
+    const add = (base) => { metrics[gameMetric(base, type)] += 1; };
+    if (won && wasBehind) add('comebacks');
+    if (lost && wasAhead) add('bottledIts');
+    if (won && decider && winners.at(-1) === side) add('clutchWins');
+    if (won && of(side) >= MIN_LEGS_FOR_WHITEWASH && bestOpponent() === 0) add('whitewashes');
+    if (lost && of(side) === 0 && bestOpponent() >= MIN_LEGS_FOR_WHITEWASH) add('whitewashedLosses');
+};
+
 /**
  * Whether the player finished alone in last place of a game of three or more:
- * fewest legs in X01, fewest points in Cricket and Elimination, the last rank
- * in Around the Clock. A shared last place is nobody's.
+ * fewest legs in X01, fewest points in Cricket and Elimination (fewest legs
+ * when played over legs), the last rank in Around the Clock. A shared last place is nobody's.
  */
 export const isLast = (type, game, playerId) => {
     const players = game.players ?? [];
     if (players.length < MIN_PLAYERS_FOR_LAST) return false;
     const model = (id) => game.playerModels?.[id] ?? {};
+    const legs = legCountOf(game) > 1;
     const value = {
         x01: (id) => model(id).legsWon?.game ?? 0,
-        cricket: (id) => Number(model(id).score ?? 0),
-        elimination: (id) => Number(model(id).score ?? 0),
+        // with legs the legs won, not the score of the last leg
+        cricket: (id) => legs ? model(id).legsWon ?? 0 : Number(model(id).score ?? 0),
+        elimination: (id) => legs ? model(id).legsWon ?? 0 : Number(model(id).score ?? 0),
         // a higher rank is worse: turn it around so the lowest value is last
         clock: (id) => -(model(id).rank ?? 0),
     }[type] ?? (isRulesGame(type) ? (id) => -(model(id).rank ?? 0) : null);
@@ -790,12 +930,18 @@ const applyGame = (metrics, type, game, playerId) => {
     if (competitive) {
         for (const id of opponents) metrics.opponentIds.add(String(id));
         metrics.opponents = metrics.opponentIds.size;
+        // the win streak counts every game; a losing streak, a last place and their washes are each game's own
+        const own = GAMES_WITH_OWN.includes(type);
+        const inARow = own ? (metrics.gameStreaks[type] ??= { wins: 0, losses: 0 }) : null;
         if (won) {
             metrics.wins += 1;
             metrics.streak += 1;
-            metrics.lossStreak = 0;
-            if (metrics.streak === WINS_TO_WARM_UP) metrics.warmUps += 1;
-            if (opponents.length >= MIN_PLAYERS_FOR_LAST - 1) metrics.bigGameWins += 1;
+            if (own) {
+                inARow.wins += 1;
+                inARow.losses = 0;
+                if (inARow.wins === WINS_TO_WARM_UP) metrics[gameMetric('warmUps', type)] += 1;
+                if (opponents.length >= MIN_PLAYERS_FOR_LAST - 1) metrics[gameMetric('bigGameWins', type)] += 1;
+            }
             metrics.bestStreak = Math.max(metrics.bestStreak, metrics.streak);
             if (isRulesGame(type)) metrics.winsRules += 1;
             if (GAME_WIN_METRICS[type]) metrics[GAME_WIN_METRICS[type]] += 1;
@@ -803,12 +949,16 @@ const applyGame = (metrics, type, game, playerId) => {
             metrics.gameTypesWon = metrics.gameTypesWonSet.size;
         } else {
             metrics.streak = 0;
-            metrics.lossStreak += 1;
-            if (metrics.lossStreak === LOSING_STREAK) metrics.coldSpells += 1;
-            if (isLast(type, game, playerId)) metrics.woodenSpoons += 1;
+            if (own) {
+                inARow.wins = 0;
+                inARow.losses += 1;
+                if (inARow.losses === LOSING_STREAK) metrics[gameMetric('coldSpells', type)] += 1;
+                if (isLast(type, game, playerId)) metrics[gameMetric('woodenSpoons', type)] += 1;
+            }
         }
     }
 
+    if (LEGS_GAMES.has(type)) applyLegs(metrics, type, game, playerId, competitive && won, competitive && !won);
     if (isRulesGame(type)) applyRulesGame(metrics, type, game, playerId, competitive && won, competitive && !won);
     if (type === 'cricket') applyCricket(metrics, game, model, playerId);
     if (type === 'elimination') {
