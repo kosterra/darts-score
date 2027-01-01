@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2026.12.8',
         changes: [
             t('Arranging the dashboard is easier: with a mouse you grab a widget anywhere on it, not only by its bar, it no longer jumps back and forth while you hold it beside another, and the page scrolls along quickly near the edges.'),
             t('Fix: in Shortest leg a bust now shows BUST in place of the score and hides the darts not thrown, as in X01, instead of leaving the empty fields open; a checkout counts down to 0, and the next leg starts from 501 only after Enter score.'),
