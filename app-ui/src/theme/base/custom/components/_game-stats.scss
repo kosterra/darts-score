@@ -62,6 +62,25 @@
     }
 }
 
+.result-hero-body {
+    // room between the actions on top and the players (the trophy reaches above the picture)
+    margin-top: $space-4;
+}
+
+// the rules a player played by, when they were not everyone's (a handicap)
+.result-hero-rules {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: $radius-md;
+    background: ink(0.08);
+    color: $textSubtleColor;
+    font-size: $text-xs;
+    font-weight: $weight-semibold;
+    white-space: nowrap;
+}
+
 .result-hero-players {
     display: flex;
     flex-wrap: wrap;

@@ -15,7 +15,7 @@
 import { DARTS_PER_VISIT, replayGame } from './engine.js';
 
 // what the stored game keeps besides its visits and the cached results
-export const X01_SETTINGS = ['startingScore', 'setMode', 'legMode', 'legInMode', 'legOutMode', 'numberOfSets', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull'];
+export const X01_SETTINGS = ['startingScore', 'setMode', 'legMode', 'legInMode', 'legOutMode', 'numberOfSets', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull', 'twoClearLegs'];
 
 const PLAYER_RULES = ['startingScore', 'legInMode', 'legOutMode'];
 
@@ -241,6 +241,48 @@ const countCheckouts = (model, darts, outMode, set, leg, bull) => {
     }
 };
 
+// the legs (or sets) it takes to win
+export const toWinX01 = (mode, count) => (mode === 'Best of' ? Math.round(Number(count) / 2) : Number(count));
+
+/**
+ * Two clear legs (a setting, for two players or teams): the deciding set, in
+ * which both are one set from the match (without sets: the match), is only
+ * won two legs ahead; level two legs past the target (5–5 when first to 3),
+ * one sudden-death leg decides. → whether the set is being played that way
+ */
+export const twoClearNow = (game) => {
+    const sides = sidesOf(game);
+    if (!game?.twoClearLegs || sides.length !== 2) return false;
+    const setsToWin = toWinX01(game.setMode, game.numberOfSets);
+    return sides.every(([id]) => (game.playerModels?.[id]?.setsWon ?? 0) === setsToWin - 1);
+};
+
+/**
+ * Whether the set is won with "legs" legs of it against "others" (the most
+ * legs of another side): the target, or with two clear legs two ahead, or the
+ * sudden-death leg.
+ */
+export const setWonWith = (game, legs, others) => {
+    const target = toWinX01(game.legMode, game.numberOfLegs);
+    if (!twoClearNow(game)) return legs >= target;
+    return legs >= target && (legs - others >= 2 || legs >= target + 3);
+};
+
+// the most legs of the set of the sides other than the player's
+const othersLegs = (game, playerId) => {
+    const own = sideKeysOf(game)[playerId] ?? playerId;
+    return Math.max(0, ...sidesOf(game).filter(([id]) => id !== own).map(([id]) => game.playerModels?.[id]?.currentSetLegsWon ?? 0));
+};
+
+// whether the next leg the player wins wins the set, and whether it wins the match
+export const nextLegWinsSet = (game, playerId) => setWonWith(game, (game.playerModels?.[playerId]?.currentSetLegsWon ?? 0) + 1, othersLegs(game, playerId));
+export const nextLegWinsMatch = (game, playerId) => nextLegWinsSet(game, playerId)
+    && (game.playerModels?.[playerId]?.setsWon ?? 0) + 1 >= toWinX01(game.setMode, game.numberOfSets);
+
+// the sudden-death leg of two clear legs: level two legs past the target
+export const suddenDeathLeg = (game) => twoClearNow(game)
+    && sidesOf(game).every(([id]) => (game.playerModels?.[id]?.currentSetLegsWon ?? 0) === toWinX01(game.legMode, game.numberOfLegs) + 2);
+
 const nextOf = (players, id) => players[(players.indexOf(id) + 1) % players.length];
 
 /**
@@ -250,17 +292,16 @@ const nextOf = (players, id) => players[(players.indexOf(id) + 1) % players.leng
  */
 const winLeg = (game, winnerId, set, leg, legThrows) => {
     const model = game.playerModels[winnerId];
+    // before the leg is counted: whether it wins the set (two clear legs look at the sets as they were)
+    const wonSet = nextLegWinsSet(game, winnerId);
     game.legsPlayed += 1;
     model.legsWon = { ...model.legsWon, game: (model.legsWon?.game ?? 0) + 1, [set]: (model.legsWon?.[set] ?? 0) + 1 };
-    const legsToWin = game.legMode === 'Best of' ? Math.round(game.numberOfLegs / 2) : game.numberOfLegs;
-    const wonSet = model.currentSetLegsWon + 1 === legsToWin;
     let wonGame = false;
     model.currentSetLegsWon += 1;
     if (!game.allSetsThrows[set]) game.allSetsThrows[set] = {};
     game.allSetsThrows[set][leg] = legThrows;
     if (wonSet) {
-        const setsToWin = game.setMode === 'Best of' ? Math.round(game.numberOfSets / 2) : game.numberOfSets;
-        wonGame = model.setsWon + 1 === setsToWin;
+        wonGame = model.setsWon + 1 === toWinX01(game.setMode, game.numberOfSets);
         if (!wonGame) {
             game.currentSet += 1;
             game.currentSetLeg = 1;

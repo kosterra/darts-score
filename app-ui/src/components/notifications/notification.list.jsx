@@ -13,6 +13,7 @@ import { useAuth } from '../../utils/auth.context';
 import { t } from '../../utils/i18n';
 import { Lines } from '../elements/skeletons';
 import DeletePopup from '../elements/delete.popup';
+import ClubLogo from '../elements/club.logo';
 import { formatDate } from '../../utils/dates';
 
 dayjs.extend(relativeTime);
@@ -82,6 +83,8 @@ const NotificationList = ({ limit }) => {
     };
 
     const shown = limit ? data.notifications.slice(0, limit) : data.notifications;
+    // in more than one club, each notice of a club says which: a rating or a game may be another club's
+    const clubOf = (notice) => (clubs.length > 1 && notice.club ? clubs.find(club => club.id === notice.club) ?? null : null);
 
     return (
         <div className="notification-list">
@@ -122,6 +125,11 @@ const NotificationList = ({ limit }) => {
                                             </span>
                                         </div>
                                         {notice.body && <span className="text-subtle fs-7">{notice.body}</span>}
+                                        {clubOf(notice) &&
+                                            <span className="notification-club">
+                                                <ClubLogo club={clubOf(notice)} size="xs" />
+                                                {clubOf(notice).name}
+                                            </span>}
                                     </div>
                                     <div className="notification-actions">
                                         {notice.link && <Button type="button" label={t('Open')} size="small" severity="secondary" onClick={() => open(notice)} />}

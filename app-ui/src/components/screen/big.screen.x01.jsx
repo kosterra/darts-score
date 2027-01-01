@@ -52,7 +52,7 @@ const BigScreenX01 = ({ game, players, club, title = null }) => {
                     <span>{club?.name ?? title ?? 'Legmate'}</span>
                 </span>
                 <span className="big-screen-format">
-                    {handicap ? t('Handicap') : game.startingScore}{teams && <> · {t('Doubles')}</>} · {game.setMode} {plural(game.numberOfSets, 'set')} · {game.legMode} {plural(game.numberOfLegs, 'leg')}
+                    {handicap ? t('Handicap') : game.startingScore}{teams && <> · {t('Doubles')}</>} · {game.setMode} {plural(game.numberOfSets, 'set')} · {game.legMode} {plural(game.numberOfLegs, 'leg')}{game.twoClearLegs && <> · {t('Two clear legs')}</>}
                     {game.currentSetLeg != null &&
                         <span className="big-screen-leg">
                             {game.numberOfSets > 1 && <>{t('Set')} {game.currentSet} · </>}{t('Leg')} {game.currentSetLeg}

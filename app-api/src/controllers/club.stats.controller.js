@@ -18,6 +18,7 @@ import { podiumPlace, rankConditions, recentTrainings } from '../utils/recent.tr
 import { trainingOf } from '../rules/trainings.js';
 import { hiddenTrainingPlayers } from '../utils/training.privacy.js';
 import { inClubGames, ownView } from '../utils/club.games.js';
+import { hasHandicap } from '../utils/x01.rules.js';
 import { playersMetInSharedTournaments } from '../utils/tournaments.js';
 
 const LEADERBOARD_SIZE = 5;
@@ -37,7 +38,7 @@ const GAME_TYPES = [
 
 const describeFormat = (type, game) => {
     switch (type) {
-        case 'x01': return `${game.startingScore} · ${game.setMode} ${game.numberOfSets} sets · ${game.legMode} ${game.numberOfLegs} legs`;
+        case 'x01': return `${hasHandicap(game) ? 'Handicap' : game.startingScore} · ${game.setMode} ${game.numberOfSets} sets · ${game.legMode} ${game.numberOfLegs} legs`;
         case 'elimination': return `Target ${game.targetScore}`;
         case 'clock': return `Around the Clock · ${game.mode ?? 'All'}`;
         case 'rules': return RULES_GAMES[game.kind] ?? '';

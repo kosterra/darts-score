@@ -36,6 +36,12 @@
   min-width: 0;
 }
 
+// the sudden-death leg of two clear legs: one leg decides
+.x01-live-decider {
+  color: $accentGold;
+  font-weight: $weight-semibold;
+}
+
 // where a round-based game stands for everyone (Golf's hole), above the players
 .x01-live-stage {
   align-self: center;
