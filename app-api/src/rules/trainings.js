@@ -1100,6 +1100,15 @@ export const shortLegAverages = (darts = []) => {
 };
 
 /**
+ * The leg Shortest leg shows: while the darts of the visit that checked it
+ * out are not entered yet (ctx.visitDarts), that leg counted down to 0 with its
+ * darts and visits; from Enter score on the next one from 501, as in X01.
+ */
+export const shortLegShown = (state, ctx = {}) => (state.out && ctx.visitDarts > 0
+    ? { left: 0, darts: state.legs.at(-1), visits: state.outVisits ?? 0, number: state.legs.length }
+    : { left: state.left, darts: state.legDarts, visits: state.legVisits ?? 0, number: state.legs.length + 1 });
+
+/**
  * Shortest leg: legs of 501 with a double out, alone, as in X01 (a bust
  * ends the visit and its points do not count). The fewest darts of a leg
  * count; the darts of every leg show beside them.
@@ -1123,7 +1132,7 @@ export const SHORTEST_LEG = {
     // besides the legs, the figures of X01: the first nine darts of every leg, the darts at a double
     // and those that checked out, the visits by their points (best, 100+, 140+, 180), the busts and
     // the highest checkout
-    init: () => ({ left: LEG_START, visitStart: LEG_START, inVisit: 0, legDarts: 0, legVisits: 0, scored: 0, darts: 0, legs: [], first9: [], atDouble: 0, doubles: 0, bestVisit: 0, tons: [0, 0, 0], busts: 0, bestCheckout: 0 }),
+    init: () => ({ left: LEG_START, visitStart: LEG_START, inVisit: 0, legDarts: 0, legVisits: 0, scored: 0, out: false, outVisits: 0, darts: 0, legs: [], first9: [], atDouble: 0, doubles: 0, bestVisit: 0, tons: [0, 0, 0], busts: 0, bestCheckout: 0 }),
     dart: (state, dart) => {
         // a visit over: its points among the best and the tons
         const visitOver = (points) => {
@@ -1137,8 +1146,9 @@ export const SHORTEST_LEG = {
         // a new visit of the leg starts with its first dart
         if (state.inVisit === 0) state.legVisits = (state.legVisits ?? 0) + 1;
         state.inVisit += 1;
-        // whether this dart bust, so the visit says so as in X01
+        // whether this dart bust, so the visit says so as in X01; whether it checked the leg out
         state.bust = false;
+        state.out = false;
         if (onDouble(state.left)) state.atDouble = (state.atDouble ?? 0) + 1;
         const after = afterDart(state.left, dart);
         if (after.out) {
@@ -1148,6 +1158,9 @@ export const SHORTEST_LEG = {
             // a leg of nine darts or fewer: all 501 in its first nine
             if (state.legDarts <= 9) state.first9?.push(LEG_START);
             state.legs.push(state.legDarts);
+            // the leg just checked out stays in view until its visit is entered (see shortLegShown)
+            state.out = true;
+            state.outVisits = state.legVisits;
             state.left = LEG_START;
             state.visitStart = LEG_START;
             state.legDarts = 0;
@@ -1174,19 +1187,28 @@ export const SHORTEST_LEG = {
     },
     done: (state, { settings }) => state.legs.length >= settings.legs,
     // out of a finish's reach: what is left to score
-    target: (state) => (state.left > 170 ? t('{{left}} left', { left: state.left }) : t('Check out {{left}}', { left: state.left })),
-    hero: (state) => state.left,
+    target: (state, ctx) => {
+        const { left } = shortLegShown(state, ctx);
+        return left === 0 ? t('Checked out!') : left > 170 ? t('{{left}} left', { left }) : t('Check out {{left}}', { left });
+    },
+    hero: (state, ctx) => shortLegShown(state, ctx).left,
     // the ways out once a finish is in reach
     checkout: (state) => (state.left <= 170 ? { left: state.left, dartsLeft: 3 - state.inVisit } : null),
     inVisit: (state) => state.inVisit,
     // the last dart bust: the visit is over, its points do not count
     bust: (state) => Boolean(state.bust),
     // the visits of the leg, the one being thrown included
-    heroFigures: (state, { settings }) => [[t('Leg'), `${Math.min(state.legs.length + 1, settings.legs)} / ${settings.legs}`], [t('Darts'), state.legDarts], [t('Visits'), state.legVisits ?? 0], [t('Best leg'), state.legs.length ? Math.min(...state.legs) : '–']],
+    heroFigures: (state, ctx) => {
+        const leg = shortLegShown(state, ctx);
+        return [[t('Leg'), `${Math.min(leg.number, ctx.settings.legs)} / ${ctx.settings.legs}`], [t('Darts'), leg.darts], [t('Visits'), leg.visits], [t('Best leg'), state.legs.length ? Math.min(...state.legs) : '–']];
+    },
     // the figure the training is judged by, the one that stands out in the header
     heroMain: 3,
     // the average over the darts so far, the visit being thrown included (its curve is under the figures)
-    status: (state, { settings }) => [[t('Leg'), `${Math.min(state.legs.length + 1, settings.legs)} / ${settings.legs}`], [t('Darts'), state.legDarts], [t('Visits'), state.legVisits ?? 0], [t('Average'), state.darts ? (((state.scored ?? 0) + state.visitStart - state.left) / state.darts * 3).toFixed(1) : '–'], [t('Best leg'), state.legs.length ? Math.min(...state.legs) : '–']],
+    status: (state, ctx) => {
+        const leg = shortLegShown(state, ctx);
+        return [[t('Leg'), `${Math.min(leg.number, ctx.settings.legs)} / ${ctx.settings.legs}`], [t('Darts'), leg.darts], [t('Visits'), leg.visits], [t('Average'), state.darts ? (((state.scored ?? 0) + state.visitStart - state.left) / state.darts * 3).toFixed(1) : '–'], [t('Best leg'), state.legs.length ? Math.min(...state.legs) : '–']];
+    },
     result: (state) => ({
         score: Math.min(...state.legs),
         legs: state.legs,

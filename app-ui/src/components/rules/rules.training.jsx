@@ -788,7 +788,7 @@ const RulesTraining = () => {
                                         {busted
                                             ? <span><strong>{t('Bust')}</strong>{' '}{t('· the score stays at')}{' '}{view.state.left}</span>
                                             : view.state.left != null
-                                            ? <span>{t('Visit')}{' '}<strong>{visitDarts.reduce((sum, dart) => sum + parseDart(dart).points, 0)}</strong>{' '}{t('· leaves')}{' '}<strong>{view.state.left}</strong>
+                                            ? <span>{t('Visit')}{' '}<strong>{visitDarts.reduce((sum, dart) => sum + parseDart(dart).points, 0)}</strong>{' '}{t('· leaves')}{' '}<strong>{view.state.out && visitDarts.length ? 0 : view.state.left}</strong>
                                                 {/* the average so far where the training has one (Shortest leg) */}
                                                 {averageNow != null && <>{' · '}{t('Average')}{' '}<strong>{averageNow}</strong></>}</span>
                                             : visitTotal(visitDarts) != null

@@ -461,6 +461,22 @@ describe('trainings', () => {
         expect(SHORTEST_LEG.figures({ score: 9, legs: [9, 9, 9], darts: 27, average: 167 }).at(-1)).toEqual(['Legs', '9 · 9 · 9']);
     });
 
+    it('Shortest leg shows a leg checked out at 0 until its visit is entered, then the next from 501', () => {
+        const nine = ['T20', 'T20', 'T20', 'T20', 'T20', 'T20', 'T20', 'T19', 'D12'];
+        const { state } = train(SHORTEST_LEG, nine, { legs: 3 });
+        const settings = { legs: 3 };
+        // the darts of the visit still in its fields: the leg just won
+        expect(SHORTEST_LEG.hero(state, { settings, visitDarts: 3 })).toBe(0);
+        expect(SHORTEST_LEG.target(state, { settings, visitDarts: 3 })).toBe('Checked out!');
+        expect(SHORTEST_LEG.heroFigures(state, { settings, visitDarts: 3 }).slice(0, 3)).toEqual([['Leg', '1 / 3'], ['Darts', 9], ['Visits', 3]]);
+        // entered: the next leg
+        expect(SHORTEST_LEG.hero(state, { settings, visitDarts: 0 })).toBe(501);
+        expect(SHORTEST_LEG.heroFigures(state, { settings, visitDarts: 0 }).slice(0, 3)).toEqual([['Leg', '2 / 3'], ['Darts', 0], ['Visits', 0]]);
+        // the first dart of the next leg: no more
+        const next = train(SHORTEST_LEG, [...nine, 'T20'], { legs: 3 }).state;
+        expect(SHORTEST_LEG.hero(next, { settings, visitDarts: 1 })).toBe(441);
+    });
+
     it('Shortest leg keeps the figures of X01, and shows every leg with its visits', () => {
         const six = ['T20', 'T20', 'T20', 'T20', 'T20', 'T20'];
         const out = ['T20', 'T19', 'D12'];

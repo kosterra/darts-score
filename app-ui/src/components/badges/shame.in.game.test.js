@@ -17,15 +17,16 @@ describe('shame badges of a game', () => {
         expect(ids('x01', { players: 2, doubleOut: false })).not.toContain('stuckOnTheDouble');
     });
 
-    it('three or more: the wooden spoon', () => {
-        expect(ids('cricket', { players: 3 })).toEqual(['coldSpell', 'woodenSpoon']);
-        expect(ids('cricket', { players: 2 })).toEqual(['coldSpell']);
+    it('Cricket, Elimination and Around the Clock: their own of the match, the streak and, with three or more, the spoon', () => {
+        expect(ids('cricket', { players: 3 })).toEqual(['cricketBottledIt', 'cricketColdSpell', 'cricketWhitewashed', 'cricketWoodenSpoon']);
+        expect(ids('elimination', { players: 2 })).toEqual(['eliminationBottledIt', 'eliminationColdSpell', 'eliminationWhitewashed']);
+        expect(ids('clock', { players: 1 })).toEqual([]);
     });
 
     it('the rules games: their own', () => {
-        expect(ids('killer', { players: 3 })).toEqual(['coldSpell', 'firstBlood', 'friendlyFire', 'woodenSpoon']);
+        expect(ids('killer', { players: 3 })).toEqual(['firstBlood', 'friendlyFire']);
         expect(ids('shanghai', { players: 1 })).toEqual(['shanghaied']);
-        expect(ids('golf', { players: 2 })).toEqual(['coldSpell', 'inTheRough']);
+        expect(ids('golf', { players: 2 })).toEqual(['inTheRough']);
     });
 
     it('trainings: Bob\'s 27 its bust, the others none', () => {

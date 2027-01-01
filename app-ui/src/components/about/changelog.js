@@ -12,12 +12,12 @@ const CHANGELOG = [
         version: 'Next release',
         changes: [
             t('Arranging the dashboard is easier: with a mouse you grab a widget anywhere on it, not only by its bar, it no longer jumps back and forth while you hold it beside another, and the page scrolls along quickly near the edges.'),
-            t('Fix: in Shortest leg a bust now shows BUST in place of the score and hides the darts not thrown, as in X01, instead of leaving the empty fields open.'),
+            t('Fix: in Shortest leg a bust now shows BUST in place of the score and hides the darts not thrown, as in X01, instead of leaving the empty fields open; a checkout counts down to 0, and the next leg starts from 501 only after Enter score.'),
             t('Shortest leg shows the visits of the leg as a big figure, and the average after every visit as a curve against your usual average, with the average beside the visit.'),
             t('Trainings celebrate like games: a 180, a finish of 100 or more, the Big Fish, a finish on the bull, Bed and breakfast, and in Shortest leg the nine-darter; a visit of 100 or more pops up TON! beside the score.'),
             t('When a training is over, a new personal best shows straight away with your best so far, before you save it, and the panel for entering darts steps aside.'),
             t('Cricket, Elimination and Around the Clock can be played over legs, Best of 3, 5, 7, 9 or 11, as X01: every leg starts afresh, the next player throws first, and the header shows the legs won. A level leg of Around the Clock is played again. Club admins set the legs in the club\'s game rules (a default, the choices, or locked), and tournaments and leagues in these games choose them for every match.'),
-            t('Badges understand legs: a Whitewash, a Comeback and a win in the deciding leg count in Cricket, Elimination and Around the Clock over legs as well, and so do Whitewashed and Bottled It in the Hall of Shame, washed off by any match won; the Wooden Spoon goes by the legs won. Fair play names the leg of a visit.'),
+            t('Cricket, Elimination and Around the Clock have badges of their own for a match over legs, as X01: Cricket Whitewash, Comeback and Nerves of Steel (a win in the deciding leg), and so on. The Hall of Shame has their own Whitewashed, Bottled It, Wooden Spoon and Cold Spell too. Each game counts only for its own, so losing at Cricket no longer adds to an X01 losing streak; Fair play names the leg of a visit.'),
         ],
     },
     {

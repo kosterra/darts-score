@@ -400,23 +400,25 @@ describe('Hall of Shame', () => {
             };
         };
 
-        it('knows a whitewash and a whitewashed loss', () => {
-            expect(ids([legsGame('cricket', [P, P, P])])).toContain('whitewash-1');
-            expect(ids([legsGame('cricket', [P, O, P, P])])).not.toContain('whitewash-1');
-            expect(shameOf([legsGame('elimination', [O, O, O])])).toContain('whitewashed');
+        it('knows a whitewash and a whitewashed loss, each game its own', () => {
+            expect(ids([legsGame('cricket', [P, P, P])])).toContain('cricketWhitewash-1');
+            expect(ids([legsGame('cricket', [P, P, P])])).not.toContain('whitewash-1');
+            expect(ids([legsGame('cricket', [P, O, P, P])])).not.toContain('cricketWhitewash-1');
+            expect(shameOf([legsGame('elimination', [O, O, O])])).toEqual(['eliminationWhitewashed']);
             // a single leg is no match
-            expect(ids([legsGame('cricket', [P], { count: 1 })])).not.toContain('whitewash-1');
+            expect(ids([legsGame('cricket', [P], { count: 1 })])).not.toContain('cricketWhitewash-1');
         });
 
         it('knows a comeback, a bottled lead and the deciding leg', () => {
-            expect(ids([legsGame('elimination', [O, O, P, P, P])])).toEqual(expect.arrayContaining(['comeback-1', 'clutch-1']));
-            expect(shameOf([legsGame('cricket', [P, P, O, O, O])])).toContain('bottledIt');
-            expect(ids([legsGame('cricket', [P, O, P], { count: 3 })])).not.toContain('comeback-1');
-            expect(ids([legsGame('clock', [P, O, P], { count: 3 })])).toContain('clutch-1');
+            expect(ids([legsGame('elimination', [O, O, P, P, P])])).toEqual(expect.arrayContaining(['eliminationComeback-1', 'eliminationClutch-1']));
+            expect(ids([legsGame('elimination', [O, O, P, P, P])])).not.toContain('comeback-1');
+            expect(shameOf([legsGame('cricket', [P, P, O, O, O])])).toContain('cricketBottledIt');
+            expect(ids([legsGame('cricket', [P, O, P], { count: 3 })])).not.toContain('cricketComeback-1');
+            expect(ids([legsGame('clock', [P, O, P], { count: 3 })])).toContain('clockClutch-1');
         });
 
         it('leaves out a level leg of Around the Clock', () => {
-            expect(ids([legsGame('clock', [P, null, P], { count: 3 })])).toContain('whitewash-1');
+            expect(ids([legsGame('clock', [P, null, P], { count: 3 })])).toContain('clockWhitewash-1');
         });
 
         it('counts the legs of the team in doubles', () => {
@@ -424,12 +426,24 @@ describe('Hall of Shame', () => {
             const game = legsGame('cricket', [P, 'b'], { count: 3, players: [P, O, 'b', 'd'], extra: { doubles: true } });
             game.data.playerModels[P].hasWonGame = true;
             game.data.playerModels.b.hasWonGame = true;
-            expect(ids([game])).toContain('whitewash-1');
+            expect(ids([game])).toContain('cricketWhitewash-1');
         });
 
-        it('washes a whitewashed loss off with any match won', () => {
-            const { washes } = replayBadges([legsGame('cricket', [O, O, O]), legsGame('clock', [P, P, O, P])], P);
-            expect(washes.map(w => w.badge)).toContain('whitewashed');
+        it('washes a whitewashed loss off with a game of the same kind won, not of another', () => {
+            const other = replayBadges([legsGame('cricket', [O, O, O]), legsGame('clock', [P, P, O, P])], P);
+            expect(other.washes.map(w => w.badge)).not.toContain('cricketWhitewashed');
+            const same = replayBadges([legsGame('cricket', [O, O, O]), legsGame('cricket', [P, P, O, P])], P);
+            expect(same.washes.map(w => w.badge)).toContain('cricketWhitewashed');
+        });
+
+        it('counts a losing streak and a last place for each game on its own', () => {
+            const lose = (type) => legsGame(type, [O], { count: 1 });
+            const mixed = [lose('cricket'), lose('cricket'), lose('elimination'), lose('cricket'), lose('cricket'), lose('elimination'), lose('cricket')];
+            expect(shameOf(mixed)).toEqual(['cricketColdSpell']);
+            // alone last: no leg, the third player one
+            const three = (type) => legsGame(type, [O, 'c', O], { count: 3, players: [P, O, 'c'] });
+            expect(shameOf([three('elimination')])).toContain('eliminationWoodenSpoon');
+            expect(shameOf([three('elimination')])).not.toContain('woodenSpoon');
         });
 
         it('gives the wooden spoon by the legs won', () => {

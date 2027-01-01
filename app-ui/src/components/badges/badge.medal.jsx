@@ -78,7 +78,8 @@ const badgeMetal = (badge) => badge.tiers === 1 ? 'gold' : METALS[Math.min(badge
  * earned yet are greyed out with a lock.
  */
 const BadgeMedal = ({ badge, locked = false, size = 'md', animate = false, delay = 0 }) => {
-    const Icon = GROUP_ICONS[badge.group] ?? FaStar;
+    // a game's own badge (Cricket Whitewash) has the icon of the one it is made after
+    const Icon = GROUP_ICONS[badge.baseGroup ?? badge.group] ?? FaStar;
 
     return (
         <span
