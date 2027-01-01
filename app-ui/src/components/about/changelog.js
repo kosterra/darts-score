@@ -9,7 +9,7 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
-        version: 'Next release',
+        version: '2027.1.0',
         changes: [
             t('X01 can be played with two clear legs: the deciding set, or the match without sets, is only won two legs ahead, and level two legs past the target (5–5 when first to 3) one sudden-death leg decides. For two players or teams; the game shows when two clear legs are needed and the sudden-death leg, and Nerves of Steel counts the sudden-death leg. Tournaments and leagues can set it for every round, and the World Matchplay and World Championship formats have it, as the PDC plays them.'),
             t('A game with a handicap shows each player\'s starting score and in/out under their name on its result, and the games lists and Recent games say Handicap instead of one starting score.'),
