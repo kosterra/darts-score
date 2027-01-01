@@ -16,6 +16,11 @@
         // an even number (the groups of All trainings): two by two, not three and one
         &.is-pairs > * { flex-basis: calc(50% - #{$space-4}); }
     }
+
+    // a wide page: wider cards, so a description or a line of settings needs fewer lines
+    @media (min-width: 1200px) {
+        > * { flex-basis: 22rem; }
+    }
 }
 
 .rules-card {

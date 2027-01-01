@@ -290,7 +290,8 @@ const MoreGamesPage = ({ trainings = false }) => {
         : null;
     return (
         <div className="container-fluid p-4 border-0">
-            <Panel header={trainings ? t('All trainings') : t('All games')} className="page-reading">
+            {/* the full width, as the other lists: the cards keep their lines of figures and settings on one line */}
+            <Panel header={trainings ? t('All trainings') : t('All games')}>
                 <p className="text-subtle fs-7 mt-0 mb-4">
                     {trainings
                         ? t('Practise one thing at a time: the doubles, the checkouts or your scoring. Every attempt is kept, with your best on the scoreboard of the club.')
