@@ -78,7 +78,7 @@ Filters above lists are pills (`FilterPills`), one row, the label inside the dro
 
 ## Lists, cards and figures
 
-- A list row is `$text-md`; the primary fact bold-ish, the secondary in `text-faint fs-8` under it. Player avatars in every list (`avatar-sm`), the podium colours for the first three.
+- A list row is `$text-md`; the primary fact bold-ish, the secondary in `text-faint fs-8` under it. Player avatars in every list (`avatar-sm`), the podium colours for the first three. The place in any ranking is `PodiumPlace` (`elements/podium.place.jsx`): medals in gold, silver and bronze for 1–3, the number in a grey circle after (`size="xs"` in a line of text); never a cup for first place — a cup means a winner or a personal best.
 - Cards of a kind (tournaments, leagues, games) share one tile style: a surface box, title, secondary line, tags in the corner, hover as above. A "way to the final" is tiles with arrows between them; a winner is named once, with a filled cup.
 - KPIs: `.kpi-headline` grid of rings/big numbers (`$text-display`, heavy), label `$text-sm` subtle, detail `$text-xs` faint; three of them stay in one row on a phone at a smaller size.
 - Charts use `GAME_COLORS`/`ACCENT` from the palette (`readable()` darkens the pastels on the light theme); the form chart is per quarter so it stays readable on a phone.
