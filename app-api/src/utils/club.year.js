@@ -4,6 +4,8 @@ import { viewOf } from './game.view.js';
 import { reviewYears, yearSpan } from './year.review.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
 import { countedPlayers, inClubGames } from './club.games.js';
+import { x01Kpis } from './kpi.data.js';
+import { boardKeyOf, trainingOf } from '../rules/trainings.js';
 
 /**
  * "The club's year": what a club played in one calendar year, and its
@@ -43,6 +45,8 @@ export const yearAwards = (rows) => {
     add('oneEighties', best(row => row.oneEighties), row => row.oneEighties);
     add('checkout', best(row => row.highestCheckout), row => row.highestCheckout);
     add('clubNights', best(row => row.clubNights, rows), row => row.clubNights);
+    // the best gain in average on the year before, with enough X01 games in both years
+    add('improved', best(row => (row.improvement > 0 ? row.improvement : 0), played.filter(row => row.improvement != null)), row => round(row.improvement, 1));
     // the lowest win rate of those who played at least half as many games as the busiest
     const enough = Math.max(1, Math.ceil(Math.max(0, ...played.map(row => row.games)) / 2));
     const spoon = played.filter(row => row.games >= enough).sort((a, b) => a.wins / a.games - b.wins / b.games || a.wins - b.wins || b.games - a.games)[0];
@@ -50,42 +54,133 @@ export const yearAwards = (rows) => {
     return awards;
 };
 
+// the finished games of the club in a span, as the figures need them
+const gamesIn = (club, from, to) => Promise.all(GAME_TYPES.map(type => type.model().find(inClubGames({ gameIsRunning: false, hasWinner: true, createdAt: { $gte: from, $lt: to } }, club._id)).lean()
+    .then(list => list.map(game => ({ kind: type.kind === 'rules' ? game.kind : type.kind, x01: type.kind === 'x01', friendly: Boolean(game.friendly), createdAt: game.createdAt, guestClubs: game.guestClubs, view: viewOf(type.kind === 'rules' ? game.kind : type.kind, game) })))))
+    .then(found => found.flat());
+
+// the X01 average of each member over a year's games (their own club's, not friendly): Map(id → { games, average })
+const averagesOf = (games, known, members) => {
+    const totals = new Map();
+    for (const game of games) {
+        if (!game.x01 || game.friendly) continue;
+        for (const id of countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known)) {
+            if (!members.has(id)) continue;
+            const model = game.view.playerModels?.[id] ?? {};
+            const thrown = model.totalThrow?.game?.darts ?? 0;
+            const entry = totals.get(id) ?? { games: 0, darts: 0, points: 0 };
+            entry.games += 1;
+            entry.darts += thrown;
+            entry.points += (model.averages?.game?.overall ?? 0) * thrown / 3;
+            totals.set(id, entry);
+        }
+    }
+    return new Map([...totals].map(([id, entry]) => [id, { games: entry.games, average: entry.darts ? entry.points / entry.darts * 3 : null }]));
+};
+
+/**
+ * The trainings of the club in a year: { total, players, mostTrained: { kind,
+ * count }, records } — records: how often a club record of a rules training
+ * was broken in the year (on the same board).
+ */
+const clubTrainings = async (club, from, to) => {
+    const inYear = { club: club._id, createdAt: { $gte: from, $lt: to } };
+    const [atc, bot, rules] = await Promise.all([
+        db.atc.find(inYear, 'player.id').lean(),
+        db.x01Training.find({ ...inYear, hasWinner: true }, 'players').lean(),
+        db.rulesTraining.find(inYear, 'kind player.id').lean(),
+    ]);
+    const counts = new Map([['atc', atc.length], ['x01', bot.length]]);
+    for (const entry of rules) counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
+    const [kind, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
+    const players = new Set([...atc.map(entry => String(entry.player?.id)), ...bot.flatMap(entry => (entry.players ?? []).filter(id => id !== 'bot').map(String)), ...rules.map(entry => String(entry.player?.id))]);
+
+    let records = 0;
+    await Promise.all([...new Set(rules.map(entry => entry.kind))].map(async (trained) => {
+        const definition = trainingOf(trained);
+        if (!definition) return;
+        const better = (a, b) => (definition.higherIsBetter !== false ? a > b : a < b);
+        const all = await db.rulesTraining.find({ club: club._id, kind: trained, createdAt: { $lt: to } }, 'score settings createdAt').sort({ createdAt: 1 }).lean();
+        const bests = new Map();
+        for (const entry of all) {
+            if (!Number.isFinite(entry.score)) continue;
+            const key = boardKeyOf(definition, entry.settings);
+            const best = bests.get(key);
+            if (best != null && better(entry.score, best) && entry.createdAt >= from) records += 1;
+            if (best == null || better(entry.score, best)) bests.set(key, entry.score);
+        }
+    }));
+    return { total: atc.length + bot.length + rules.length, players: players.size, mostTrained: count ? { kind, count } : null, records };
+};
+
 /**
  * The year of a club: { year, years, games: { total, byType }, players, days,
- * darts, oneEighties, clubNights, awards: [{ id, player: { id, nickname }, value }] }.
+ * darts, oneEighties, clubNights, awards: [{ id, player: { id, nickname }, value }],
+ * moments: { nineDarters, bigFish, tonPlusFinishes, bullFinishes, highestCheckout },
+ * busiestMonth, busiestDay, rivalry: { players: [{ id, nickname, wins }], games },
+ * trainings, previous: { year, games, players, days, oneEighties, trainings } | null }.
  */
 export const clubYear = async (club, year, now = new Date()) => {
     const zone = zoneOf(club);
     const { from, to } = yearSpan(year, zone);
-    const [players, found, firsts] = await Promise.all([
+    const before = yearSpan(year - 1, zone);
+    const [players, games, previousGames, firsts, trainings, previousTrainings] = await Promise.all([
         db.player.find(knownInClub(club._id), 'nickname guest').lean(),
-        Promise.all(GAME_TYPES.map(type => type.model().find(inClubGames({ gameIsRunning: false, hasWinner: true, createdAt: { $gte: from, $lt: to } }, club._id)).lean()
-            .then(list => list.map(game => ({ kind: type.kind === 'rules' ? game.kind : type.kind, x01: type.kind === 'x01', friendly: Boolean(game.friendly), createdAt: game.createdAt, guestClubs: game.guestClubs, view: viewOf(type.kind === 'rules' ? game.kind : type.kind, game) }))))),
+        gamesIn(club, from, to),
+        gamesIn(club, before.from, before.to),
         Promise.all(GAME_TYPES.map(type => type.model().findOne({ club: club._id, hasWinner: true }, 'createdAt').sort({ createdAt: 1 }).lean())),
+        clubTrainings(club, from, to),
+        clubTrainings(club, before.from, before.to),
     ]);
-    const games = found.flat();
     const known = new Set(players.map(player => String(player._id)));
     const members = new Map(players.filter(player => !player.guest).map(player => [String(player._id), player]));
-    const rows = new Map([...members.keys()].map(id => [id, { id, games: 0, wins: 0, x01Games: 0, points: 0, darts: 0, oneEighties: 0, highestCheckout: 0, clubNights: 0 }]));
+    const rows = new Map([...members.keys()].map(id => [id, { id, games: 0, wins: 0, x01Games: 0, points: 0, darts: 0, oneEighties: 0, highestCheckout: 0, clubNights: 0, improvement: null }]));
 
     // the figures of the club: every finished game
     const byType = {};
     const active = new Set();
     const days = new Set();
+    const months = Array(12).fill(0);
+    const perDay = new Map();
+    const pairs = new Map();
+    const moments = { nineDarters: 0, bigFish: 0, tonPlusFinishes: 0, bullFinishes: 0, highestCheckout: 0 };
     let darts = 0;
     let oneEighties = 0;
     for (const game of games) {
         byType[game.kind] = (byType[game.kind] ?? 0) + 1;
-        days.add(dayKeyIn(game.createdAt, zone));
+        const day = dayKeyIn(game.createdAt, zone);
+        days.add(day);
+        perDay.set(day, (perDay.get(day) ?? 0) + 1);
+        months[Number(day.slice(5, 7)) - 1] += 1;
         // a match of a shared tournament: only the club's own players count
         const ids = countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known);
         ids.forEach(id => active.add(id));
+        // the rivalry: two members against each other (not partners in doubles)
+        const sides = ids.filter(id => members.has(id));
+        if (sides.length === 2 && !game.view.doubles) {
+            const key = [...sides].sort().join('|');
+            const pair = pairs.get(key) ?? { ids: [...sides].sort(), games: 0, wins: {} };
+            pair.games += 1;
+            for (const id of sides) if (game.view.playerModels?.[id]?.hasWonGame) pair.wins[id] = (pair.wins[id] ?? 0) + 1;
+            pairs.set(key, pair);
+        }
         for (const id of ids) {
             const model = game.view.playerModels?.[id] ?? {};
             const thrown = game.x01 ? model.totalThrow?.game?.darts ?? 0 : 0;
             const max = game.x01 ? model.scoreRanges?.game?.['180'] ?? 0 : 0;
             darts += thrown;
             oneEighties += max;
+            if (game.x01) {
+                for (const [score, times] of Object.entries(model.checkoutScores?.game ?? {})) {
+                    const value = Number(score);
+                    if (!Number.isFinite(value)) continue;
+                    moments.highestCheckout = Math.max(moments.highestCheckout, value);
+                    if (value === 170) moments.bigFish += Number(times) || 0;
+                    if (value >= 100) moments.tonPlusFinishes += Number(times) || 0;
+                }
+                moments.bullFinishes += Number(model.checkout?.sections?.['25']?.hit) || 0;
+                moments.nineDarters += x01Kpis([game.view], id).nineDarters;
+            }
             // the awards: the club's own games among its members
             const row = rows.get(id);
             if (!row || game.friendly) continue;
@@ -102,6 +197,14 @@ export const clubYear = async (club, year, now = new Date()) => {
         }
     }
 
+    // the most improved: the gain in average on the year before, with enough X01 games in both
+    const thisYear = averagesOf(games, known, members);
+    const then = averagesOf(previousGames, known, members);
+    for (const [id, entry] of thisYear) {
+        const earlier = then.get(id);
+        if (entry.games >= AVERAGE_MIN_GAMES && earlier?.games >= AVERAGE_MIN_GAMES && entry.average != null && earlier.average != null) rows.get(id).improvement = entry.average - earlier.average;
+    }
+
     // the club nights each member said they came to, up to today
     const today = dayKeyIn(now, zone);
     const attended = await db.attendance.find({ club: club._id, answer: 'yes', day: { $gte: `${year}-01-01`, $lte: `${year}-12-31` < today ? `${year}-12-31` : today } }, 'player day').lean();
@@ -112,6 +215,11 @@ export const clubYear = async (club, year, now = new Date()) => {
         if (row) row.clubNights += 1;
     }
 
+    const busiest = months.indexOf(Math.max(...months));
+    const [busiestDay, busiestDayGames] = [...perDay.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? [];
+    const rivalry = [...pairs.values()].sort((a, b) => b.games - a.games)[0];
+    const nameOf = (id) => members.get(id)?.nickname ?? '?';
+    const previousPlayers = new Set(previousGames.flatMap(game => countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known)));
     const first = firsts.filter(Boolean).map(game => game.createdAt).sort((a, b) => a - b)[0] ?? null;
     return {
         year,
@@ -123,6 +231,20 @@ export const clubYear = async (club, year, now = new Date()) => {
         darts,
         oneEighties,
         clubNights: nights.size,
-        awards: yearAwards([...rows.values()]).map(award => ({ ...award, player: { id: award.player, nickname: members.get(award.player)?.nickname ?? '?' } })),
+        awards: yearAwards([...rows.values()]).map(award => ({ ...award, player: { id: award.player, nickname: nameOf(award.player) } })),
+        moments: { ...moments, highestCheckout: moments.highestCheckout || null },
+        busiestMonth: games.length ? { month: busiest + 1, games: months[busiest] } : null,
+        busiestDay: busiestDay ? { day: busiestDay, games: busiestDayGames } : null,
+        rivalry: rivalry && rivalry.games > 1 ? { games: rivalry.games, players: rivalry.ids.map(id => ({ id, nickname: nameOf(id), wins: rivalry.wins[id] ?? 0 })) } : null,
+        trainings,
+        previous: previousGames.length || previousTrainings.total ? {
+            year: year - 1,
+            games: previousGames.length,
+            players: previousPlayers.size,
+            days: new Set(previousGames.map(game => dayKeyIn(game.createdAt, zone))).size,
+            oneEighties: previousGames.reduce((sum, game) => sum + (game.x01 ? countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known)
+                .reduce((inner, id) => inner + (game.view.playerModels?.[id]?.scoreRanges?.game?.['180'] ?? 0), 0) : 0), 0),
+            trainings: previousTrainings.total,
+        } : null,
     };
 };

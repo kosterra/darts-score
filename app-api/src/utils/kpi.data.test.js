@@ -20,6 +20,7 @@ describe('x01Kpis', () => {
         expect(x01Kpis([game], 'a')).toEqual({
             firstNineAverage: round((180 + 180 + 141 + 100 + 300 + 0) / 6),
             bestLeg: 9,
+            nineDarters: 1,
             tonPlus: 5,
             highestVisit: 300,
             legsWon: 1,
@@ -46,7 +47,7 @@ describe('x01Kpis', () => {
     });
 
     it('is empty without games', () => {
-        expect(x01Kpis([], 'a')).toEqual({ firstNineAverage: null, bestLeg: null, tonPlus: 0, highestVisit: null, legsWon: 0 });
+        expect(x01Kpis([], 'a')).toEqual({ firstNineAverage: null, bestLeg: null, nineDarters: 0, tonPlus: 0, highestVisit: null, legsWon: 0 });
     });
 
     // a wins in 18 darts: 60, 60, 60, 100, 100, 121
@@ -63,7 +64,7 @@ describe('x01Kpis', () => {
     };
 
     it('takes the first three visits of a leg for the first 9, not the whole leg', () => {
-        expect(x01Kpis([longer], 'a')).toEqual({ firstNineAverage: 60, bestLeg: 18, tonPlus: 3, highestVisit: 121, legsWon: 1 });
+        expect(x01Kpis([longer], 'a')).toEqual({ firstNineAverage: 60, bestLeg: 18, nineDarters: 0, tonPlus: 3, highestVisit: 121, legsWon: 1 });
     });
 
     it('keeps the fewest darts of the won 501 legs as the best leg, whichever came first', () => {

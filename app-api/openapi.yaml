@@ -5588,7 +5588,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: '{ year, years (those with a look back), player, games: { total, together, wins, winRate, byType }, x01: { games, average, bestGame, darts, oneEighties, tonPlus, highestCheckout, bestLeg } | null, days, busiestMonth, firstGameAt, opponent, trainings, badges: { count, latest } }'
+          description: '{ year, years (those with a look back), player, games: { total, together, wins, winRate, byType }, x01: { games, average, bestGame, darts, oneEighties, tonPlus, highestCheckout, bestLeg, checkoutRate } | null, days, busiestMonth, firstGameAt, opponent, beaten, nemesis (each { id, nickname, games, wins, losses }), streaks: { wins, bestDay, daysInARow }, moments: { nineDarters, bigFish, tonPlusFinishes, bullFinishes }, doubles (the favourite), levels: { start, end } | null, trainings, training: { total, mostTrained, personalBests, clubRecords }, badges: { count, latest }, previous (the year before) | null }'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -5609,7 +5609,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: '{ year, years (those with a look back), club: { id, name }, games: { total, byType }, players, days, darts, oneEighties, clubNights, awards: [{ id (champion, mostGames, average, oneEighties, checkout, clubNights, woodenSpoon), player: { id, nickname }, value }] }'
+          description: '{ year, years (those with a look back), club: { id, name }, games: { total, byType }, players, days, darts, oneEighties, clubNights, awards: [{ id (champion, mostGames, average, oneEighties, checkout, clubNights, improved, woodenSpoon), player: { id, nickname }, value }], moments: { nineDarters, bigFish, tonPlusFinishes, bullFinishes, highestCheckout }, busiestMonth, busiestDay, rivalry: { games, players: [{ id, nickname, wins }] } | null, trainings: { total, players, mostTrained, records }, previous (the year before) | null }'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

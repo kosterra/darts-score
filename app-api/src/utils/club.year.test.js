@@ -29,6 +29,12 @@ describe('the awards of the club\'s year', () => {
         expect(awards.find(award => award.id === 'average')).toMatchObject({ player: 'ben', value: 50 });
     });
 
+    it('the most improved: the best gain in average on the year before', () => {
+        const awards = yearAwards([row('anna', { games: 10, improvement: 4.24 }), row('ben', { games: 10, improvement: 7.5 }), row('cleo', { games: 10, improvement: -3 })]);
+        expect(awards.find(award => award.id === 'improved')).toMatchObject({ player: 'ben', value: 7.5 });
+        expect(yearAwards([row('anna', { games: 10, improvement: -1 })]).map(award => award.id)).not.toContain('improved');
+    });
+
     it('none without games, and no wooden spoon among two', () => {
         expect(yearAwards([row('anna'), row('ben')])).toEqual([]);
         const awards = yearAwards([row('anna', { games: 10, wins: 7 }), row('ben', { games: 10, wins: 3 })]);
@@ -52,6 +58,19 @@ describe('the club\'s year', () => {
             clock: { find: () => lean([]), findOne: () => lean([]) },
             rulesGame: { find: () => lean(games), findOne: () => lean(games) },
             attendance: { find: () => lean([]) },
+            // three trainings: Around the Clock, one against the bot, and Bob's 27 beating the club's best of the year before
+            atc: { find: (where) => lean(where.createdAt.$gte ? [{ player: { id: 'a' } }] : []) },
+            x01Training: { find: (where) => lean(where.createdAt.$gte ? [{ players: ['b', 'bot'] }] : []) },
+            rulesTraining: {
+                find: (where) => {
+                    const all = [
+                        { kind: 'bobs27', player: { id: 'c' }, score: 100, settings: {}, createdAt: new Date('2025-05-01T19:00:00Z') },
+                        { kind: 'bobs27', player: { id: 'a' }, score: 200, settings: {}, createdAt: at },
+                    ];
+                    const inSpan = all.filter(entry => (!where.createdAt.$gte || entry.createdAt >= where.createdAt.$gte) && entry.createdAt < where.createdAt.$lt);
+                    return { lean: async () => inSpan, sort: () => ({ lean: async () => inSpan }) };
+                },
+            },
         });
         const year = await clubYear({ _id: 'club', name: 'Club' }, 2026, new Date('2026-11-01T12:00:00Z'));
         // c won both doubles with a and one game against b; b won only alone
@@ -59,5 +78,10 @@ describe('the club\'s year', () => {
         const spoon = year.awards.find(award => award.id === 'woodenSpoon');
         expect(['b', 'd']).toContain(spoon.player.id);
         expect(spoon.value).toBe(0);
+        // the trainings of the year: three by two players (a twice), one club record broken
+        expect(year.trainings).toEqual({ total: 3, players: 2, mostTrained: { kind: 'atc', count: 1 }, records: 1 });
+        // b against c once: no rivalry yet; the busiest day
+        expect(year.rivalry).toBeNull();
+        expect(year.busiestDay).toEqual({ day: '2026-05-01', games: 4 });
     });
 });

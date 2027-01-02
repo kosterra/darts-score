@@ -57,6 +57,8 @@ export const x01Kpis = (x01Games, playerId) => {
     return {
         firstNineAverage: average(firstNine),
         bestLeg: min(best501Legs.filter(darts => darts > 0)),
+        // the 501 legs checked out in nine darts or fewer
+        nineDarters: best501Legs.filter(darts => darts > 0 && darts <= 9).length,
         tonPlus: visits.filter(score => score >= 100).length,
         highestVisit: max(visits),
         legsWon,

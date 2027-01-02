@@ -747,6 +747,29 @@
 .club-night-add { min-width: 12rem; }
 
 // "Your year in darts": the badges of the year, a medal beside its name
+// a figure of the year against the year before: up green, down red
+.year-change {
+    color: $textFaintColor;
+    font-size: $text-xs;
+    font-weight: $weight-semibold;
+
+    .pi { margin-right: 0.25rem; font-size: 0.6rem; }
+    &.is-up { color: $accentGreen; }
+    &.is-down { color: $accentRed; }
+}
+
+// the level at the start and the end of the year, under the X01 chips
+.year-levels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2 $space-3;
+    margin-top: $space-4;
+    padding-top: $space-3;
+    border-top: 1px solid $surfaceHighColor;
+}
+
 .year-badges {
     display: flex;
     flex-wrap: wrap;

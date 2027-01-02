@@ -12,8 +12,8 @@ import { playerInClub, useMyPlayers } from '../../utils/use.my.players';
 import { locale, t, tn } from '../../utils/i18n';
 import { formatDate } from '../../utils/dates';
 import { shareCard } from '../../utils/share.card';
-import { KpiChip, KpiHero } from '../stats/players/kpi';
-import { FaBullseye, FaCalendarDays, FaCrosshairs, FaFire, FaHashtag, FaStopwatch, FaUserGroup } from 'react-icons/fa6';
+import { KpiChip, KpiChips, KpiHero } from '../stats/players/kpi';
+import { FaBolt, FaBullseye, FaCalendarDay, FaCalendarDays, FaCalendarWeek, FaCrosshairs, FaDumbbell, FaFire, FaFish, FaGem, FaGhost, FaHandFist, FaHashtag, FaPercent, FaStar, FaStopwatch, FaTrophy, FaUserGroup } from 'react-icons/fa6';
 import { MdSportsCricket } from 'react-icons/md';
 import { BiTargetLock } from 'react-icons/bi';
 import { PiClockClockwiseBold } from 'react-icons/pi';
@@ -25,6 +25,9 @@ import { ACCENT, GAME_COLORS } from '../../utils/palette';
 import usePageTitle from '../../utils/use.page.title';
 import UpLink from '../elements/up.link';
 import { defaultYear } from '../../utils/year.in.darts';
+import PlayLevelTag from '../elements/play.level.tag';
+import YearChange from './year.change';
+import { trainingTitle } from '../admin/kind.titles';
 
 const monthName = (month) => new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1, 15)));
 const number = (value, digits = 0) => (value == null ? '–' : new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value));
@@ -64,6 +67,18 @@ const YearPage = () => {
     const nothing = review.games.total === 0;
     const x01 = review.x01;
     const opponentLine = review.opponent && t('{{games}} games · {{wins}} won', { games: review.opponent.games, wins: review.opponent.wins });
+    const previous = review.previous;
+    const training = review.training;
+    // the finishes to remember and the longest runs (those at 0 left out by KpiChips)
+    const moments = [
+        { icon: FaGem, label: t('Nine-darters'), value: review.moments?.nineDarters, color: ACCENT.gold },
+        { icon: FaFish, label: t('Big Fish (170)'), value: review.moments?.bigFish, color: ACCENT.gold },
+        { icon: FaCrosshairs, label: t('100+ finishes'), value: review.moments?.tonPlusFinishes, color: ACCENT.green },
+        { icon: FaBullseye, label: t('Bull finishes'), value: review.moments?.bullFinishes, color: ACCENT.green },
+        { icon: FaBolt, label: t('Wins in a row'), value: review.streaks?.wins > 1 ? review.streaks.wins : null, detail: t('your longest streak'), color: ACCENT.green },
+        { icon: FaCalendarDay, label: t('Games in one day'), value: review.streaks?.bestDay?.games > 1 ? review.streaks.bestDay.games : null, detail: review.streaks?.bestDay && formatDate(`${review.streaks.bestDay.day}T12:00:00Z`), color: ACCENT.green },
+        { icon: FaCalendarWeek, label: t('Days in a row at the board'), value: review.streaks?.daysInARow?.days, detail: review.streaks?.daysInARow && t('from {{date}}', { date: formatDate(`${review.streaks.daysInARow.from}T12:00:00Z`) }), color: ACCENT.green },
+    ].filter(chip => chip.value);
 
     const share = async () => {
         setSharing(true);
@@ -135,8 +150,11 @@ const YearPage = () => {
                         <div className={x01 ? 'col-12 col-xl-6' : 'col-12'}>
                         <Panel header={t('Games')} className="h-100">
                             <div className="kpi-headline mb-4">
-                                <KpiHero label={t('Games played')} value={number(review.games.total)} color={ACCENT.green} />
-                                <KpiHero label={t('Wins')} value={number(review.games.wins)} detail={review.games.together ? t('{{percent}} % of the games with others', { percent: review.games.winRate }) : null} color={ACCENT.green} />
+                                <KpiHero label={t('Games played')} value={number(review.games.total)} detail={<YearChange now={review.games.total} before={previous?.games} year={previous?.year} />} color={ACCENT.green} />
+                                <KpiHero label={t('Wins')} value={number(review.games.wins)} detail={<>
+                                    {review.games.together ? <span className="d-block">{t('{{percent}} % of the games with others', { percent: review.games.winRate })}</span> : null}
+                                    <YearChange now={review.games.wins} before={previous?.wins} year={previous?.year} />
+                                </>} color={ACCENT.green} />
                             </div>
                             <div className="kpi-chips">
                                 {Object.entries(review.games.byType).sort((a, b) => b[1] - a[1]).map(([kind, count]) => (
@@ -150,33 +168,72 @@ const YearPage = () => {
                             <div className="col-12 col-xl-6">
                             <Panel header={t('X01')} className="h-100">
                                 <div className="kpi-headline mb-4">
-                                    <KpiHero label={t('3-dart average')} value={number(x01.average, 1)} detail={tn(x01.games, '{{count}} game', '{{count}} games')} color={GAME_COLORS.x01} />
+                                    <KpiHero label={t('3-dart average')} value={number(x01.average, 1)} detail={<>
+                                        <span className="d-block">{tn(x01.games, '{{count}} game', '{{count}} games')}</span>
+                                        <YearChange now={x01.average} before={previous?.average} year={previous?.year} digits={1} />
+                                    </>} color={GAME_COLORS.x01} />
                                     <KpiHero label={t('Best game')} value={x01.bestGame ? number(x01.bestGame.average, 1) : null} detail={x01.bestGame ? formatDate(x01.bestGame.at) : null} color={GAME_COLORS.x01} />
                                 </div>
                                 <div className="kpi-chips">
-                                    <KpiChip icon={FaFire} label={t('180s')} value={number(x01.oneEighties)} color={GAME_COLORS.x01} />
+                                    <KpiChip icon={FaFire} label={t('180s')} value={number(x01.oneEighties)} detail={<YearChange now={x01.oneEighties} before={previous?.oneEighties} year={previous?.year} />} color={GAME_COLORS.x01} />
                                     <KpiChip icon={FaHashtag} label="100+" value={number(x01.tonPlus)} color={GAME_COLORS.x01} />
                                     <KpiChip icon={FaCrosshairs} label={t('Highest checkout')} value={x01.highestCheckout ? number(x01.highestCheckout) : null} color={GAME_COLORS.x01} />
                                     <KpiChip icon={FaStopwatch} label={t('Best 501 leg')} value={x01.bestLeg ? t('{{bestLeg}} darts', { bestLeg: x01.bestLeg }) : null} color={GAME_COLORS.x01} />
                                     <KpiChip icon={FaBullseye} label={t('Darts thrown')} value={number(x01.darts)} color={GAME_COLORS.x01} />
+                                    {x01.checkoutRate != null && <KpiChip icon={FaPercent} label={t('Checkout rate')} value={`${number(x01.checkoutRate, 1)} %`} color={GAME_COLORS.x01} />}
                                 </div>
+                                {/* the level of the first games of the year and of the last ones */}
+                                {review.levels &&
+                                    <div className="year-levels">
+                                        <span className="text-subtle fs-7">{t('Your level over the year')}</span>
+                                        <span className="d-inline-flex align-items-center gap-2 flex-wrap">
+                                            <PlayLevelTag estimate={{ level: review.levels.start }} compact title={t('The level of your first X01 games of the year')} />
+                                            <i className="pi pi-arrow-right text-faint" aria-hidden="true" />
+                                            <PlayLevelTag estimate={{ level: review.levels.end }} compact title={t('The level of your last X01 games of the year')} />
+                                        </span>
+                                    </div>}
                             </Panel>
                             </div>}
                         </div>
 
                         <div className="row g-4">
-                        {(review.busiestMonth || review.opponent) &&
-                            <div className={review.badges.count > 0 ? 'col-12 col-xl-6' : 'col-12'}>
+                        <div className="col-12 col-xl-6">
                         <Panel header={t('Highlights')} className="h-100">
-                            <div className="kpi-chips">
-                                {review.busiestMonth && <KpiChip icon={FaCalendarDays} label={t('The busiest month')} value={<span className="text-capitalize">{monthName(review.busiestMonth.month)}</span>} detail={tn(review.busiestMonth.games, '{{count}} game', '{{count}} games')} color={ACCENT.green} />}
-                                {review.opponent && <KpiChip icon={FaUserGroup} label={t('Your rival of the year')} value={<Link to={`/players/${review.opponent.id}`}>{review.opponent.nickname}</Link>} detail={opponentLine} color={ACCENT.green} />}
-                            </div>
+                            <KpiChips first={8} chips={[
+                                { icon: FaCalendarDays, label: t('The busiest month'), value: review.busiestMonth && <span className="text-capitalize">{monthName(review.busiestMonth.month)}</span>, detail: review.busiestMonth && tn(review.busiestMonth.games, '{{count}} game', '{{count}} games'), color: ACCENT.green },
+                                { icon: FaUserGroup, label: t('Your rival of the year'), value: review.opponent && <Link to={`/players/${review.opponent.id}`}>{review.opponent.nickname}</Link>, detail: opponentLine, color: ACCENT.green },
+                                { icon: FaHandFist, label: t('Beaten most'), value: review.beaten && <Link to={`/players/${review.beaten.id}`}>{review.beaten.nickname}</Link>, detail: review.beaten && t('won {{wins}} of {{games}}', { wins: review.beaten.wins, games: review.beaten.games }), color: ACCENT.green },
+                                { icon: FaGhost, label: t('Your nemesis'), value: review.nemesis && <Link to={`/players/${review.nemesis.id}`}>{review.nemesis.nickname}</Link>, detail: review.nemesis && t('lost {{losses}} of {{games}}', { losses: review.nemesis.losses, games: review.nemesis.games }), color: ACCENT.green },
+                                { icon: FaCrosshairs, label: t('Your favourite double'), value: review.doubles?.double, detail: review.doubles && t('{{rate}} % of {{darts}} darts', { rate: number(review.doubles.rate, 1), darts: number(review.doubles.total) }), color: ACCENT.green },
+                            ]} />
                         </Panel>
-                            </div>}
+                        </div>
+
+                        <div className="col-12 col-xl-6">
+                        <Panel header={t('Moments and streaks')} className="h-100">
+                            {moments.length
+                                ? <KpiChips first={8} chips={moments} />
+                                : <p className="text-subtle fs-7 m-0">{t('No nine-darter, 170 or streak yet this year.')}</p>}
+                        </Panel>
+                        </div>
+                        </div>
+
+                        <div className="row g-4">
+                        <div className={review.badges.count > 0 ? 'col-12 col-xl-6' : 'col-12'}>
+                        <Panel header={t('Trainings')} className="h-100">
+                            {review.trainings
+                                ? <KpiChips first={8} chips={[
+                                    { icon: FaDumbbell, label: tn(review.trainings, 'training', 'trainings'), value: number(review.trainings), detail: <YearChange now={review.trainings} before={previous?.trainings} year={previous?.year} />, color: ACCENT.green },
+                                    { icon: FaStar, label: t('Trained most'), value: training?.mostTrained && trainingTitle(training.mostTrained.kind), detail: training?.mostTrained && tn(training.mostTrained.count, '{{count}} time', '{{count}} times'), color: ACCENT.green },
+                                    { icon: FaStar, label: t('Personal bests'), value: training?.personalBests || null, detail: t('set this year'), color: ACCENT.green },
+                                    { icon: FaTrophy, label: t('Club records held'), value: training?.clubRecords?.length || null, detail: training?.clubRecords?.map(trainingTitle).join(', '), color: ACCENT.gold },
+                                ]} />
+                                : <p className="text-subtle fs-7 m-0">{t('No training in {{year}}.', { year: review.year })}</p>}
+                        </Panel>
+                        </div>
 
                         {review.badges.count > 0 &&
-                            <div className={review.busiestMonth || review.opponent ? 'col-12 col-xl-6' : 'col-12'}>
+                            <div className="col-12 col-xl-6">
                             <Panel header={t('Badges')} className="h-100">
                                 <span className="text-subtle fs-7 d-block mb-3">{tn(review.badges.count, '{{count}} badge earned', '{{count}} badges earned')}{review.badges.count > review.badges.latest.length ? ` · ${t('the latest')}` : ''}</span>
                                 <ul className="year-badges list-unstyled m-0">

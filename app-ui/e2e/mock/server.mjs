@@ -666,8 +666,13 @@ http.createServer((req, res) => {
                 games: { total: 1284, byType: { x01: 902, cricket: 211, elimination: 96, clock: 75 } }, players: 23, days: 104, darts: 241330, oneEighties: 131, clubNights: 46,
                 awards: [
                     { id: 'champion', player: who('p2'), value: 118 }, { id: 'mostGames', player: who('p1'), value: 214 }, { id: 'average', player: who('p3'), value: 61.42 },
-                    { id: 'oneEighties', player: who('p2'), value: 23 }, { id: 'checkout', player: who('p4'), value: 161 }, { id: 'clubNights', player: who('p1'), value: 41 }, { id: 'woodenSpoon', player: who('p5'), value: 9 },
+                    { id: 'oneEighties', player: who('p2'), value: 23 }, { id: 'checkout', player: who('p4'), value: 161 }, { id: 'clubNights', player: who('p1'), value: 41 }, { id: 'improved', player: who('p3'), value: 4.6 }, { id: 'woodenSpoon', player: who('p5'), value: 9 },
                 ],
+                moments: { nineDarters: 0, bigFish: 2, tonPlusFinishes: 38, bullFinishes: 14, highestCheckout: 170 },
+                busiestMonth: { month: 11, games: 162 }, busiestDay: { day: `${year}-11-14`, games: 41 },
+                rivalry: { games: 37, players: [{ ...who('p1'), wins: 20 }, { ...who('p2'), wins: 17 }] },
+                trainings: { total: 412, players: 14, mostTrained: { kind: 'atc', count: 133 }, records: 5 },
+                previous: { year: year - 1, games: 1102, players: 21, days: 97, oneEighties: 140, trainings: 300 },
             });
         }
         const yearPath = path.match(/^\/api\/stats\/player\/(p\d+)\/year$/);
@@ -678,10 +683,18 @@ http.createServer((req, res) => {
             return send(res, 200, {
                 year, years: [new Date().getFullYear(), new Date().getFullYear() - 1], player: { id: yearPath[1], nickname },
                 games: { total: 214, together: 198, wins: 117, winRate: 59, byType: { x01: 160, cricket: 31, elimination: 12, clock: 11 } },
-                x01: { games: 160, average: 54.37, bestGame: { average: 78.4, game: 'g801', at: `${year}-03-14T20:12:00Z` }, darts: 20412, oneEighties: 23, tonPlus: 612, highestCheckout: 141, bestLeg: 15 },
+                x01: { games: 160, average: 54.37, checkoutRate: 31.4, bestGame: { average: 78.4, game: 'g801', at: `${year}-03-14T20:12:00Z` }, darts: 20412, oneEighties: 23, tonPlus: 612, highestCheckout: 141, bestLeg: 15 },
                 days: 61, busiestMonth: { month: 3, games: 34 }, firstGameAt: `${year}-01-09T19:40:00Z`,
                 opponent: { id: 'p2', nickname: players.find(p => p.id === 'p2')?.nickname ?? 'Ben', games: 48, wins: 27 },
                 trainings: 37,
+                training: { total: 37, mostTrained: { kind: 'atc', count: 15 }, personalBests: 6, clubRecords: ['atc'] },
+                beaten: { id: 'p3', nickname: players.find(p => p.id === 'p3')?.nickname ?? 'Cleo', games: 30, wins: 21, losses: 9 },
+                nemesis: { id: 'p4', nickname: players.find(p => p.id === 'p4')?.nickname ?? 'Dan', games: 19, wins: 6, losses: 13 },
+                streaks: { wins: 7, bestDay: { day: `${year}-11-14`, games: 14 }, daysInARow: { days: 5, from: `${year}-04-02` } },
+                moments: { nineDarters: 0, bigFish: 1, tonPlusFinishes: 9, bullFinishes: 4 },
+                doubles: { double: 'D16', hit: 61, total: 190, rate: 32.1 },
+                levels: { start: 'amateur', end: 'semiPro' },
+                previous: { year: year - 1, games: 180, wins: 92, winRate: 51, average: 51.2, oneEighties: 17, days: 55, trainings: 41 },
                 badges: { count: 9, latest: [{ id: 'max180-10', group: 'max180', title: 'Maximum Collector', description: 'Throw 10 180s', tier: 2, tiers: 4, earnedAt: `${year}-11-02T21:00:00Z` }, { id: 'max180-1', group: 'max180', title: 'One Hundred and Eighty!', description: 'Throw your first 180', tier: 1, tiers: 4, earnedAt: `${year}-02-11T21:00:00Z` }] },
             });
         }
