@@ -14,7 +14,7 @@ test('your year in darts, and its picture', async ({ page }) => {
 
     await expect(page.locator('.kpi-headline').first()).toContainText('214');
     await expect(page.getByText('Your rival of the year')).toBeVisible();
-    await expect(page.locator('.year-badges li')).toHaveCount(2);
+    await expect(page.locator('.year-badges li')).toHaveCount(9);
     await page.screenshot({ path: `test-results/year-${test.info().project.name}.png`, fullPage: true });
 
     const download = page.waitForEvent('download');

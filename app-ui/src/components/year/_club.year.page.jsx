@@ -5,7 +5,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { Message } from 'primereact/message';
 import { Panel } from 'primereact/panel';
 import { Toast } from 'primereact/toast';
-import { FaArrowTrendUp, FaBullseye, FaCalendarCheck, FaCalendarDay, FaCalendarDays, FaChartLine, FaCrosshairs, FaFire, FaFish, FaGem, FaHashtag, FaSpoon, FaTrophy } from 'react-icons/fa6';
+import { FaBolt, FaCalendarWeek, FaArrowTrendUp, FaBullseye, FaCalendarCheck, FaCalendarDay, FaCalendarDays, FaChartLine, FaCrosshairs, FaFire, FaFish, FaGem, FaHashtag, FaSpoon, FaTrophy } from 'react-icons/fa6';
 import { MdSportsCricket } from 'react-icons/md';
 import { BiTargetLock } from 'react-icons/bi';
 import { PiClockClockwiseBold } from 'react-icons/pi';
@@ -19,8 +19,13 @@ import GameTypeIcon from '../elements/game.type.icon';
 import { rulesIcon } from '../rules/rules.icons';
 import { gameTitle, trainingIcon, trainingTitle } from '../admin/kind.titles';
 import YearChange from './year.change';
+import ClubLogo from '../elements/club.logo';
+import StreakFlames from '../elements/streak.flames';
+import { formatDate } from '../../utils/dates';
+import TrainingRecordsWidget from '../dashboard/widgets/training.records.widget';
 import { Avatar } from 'primereact/avatar';
-import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
+import { resolveClubLogo, resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
+import { yearChangeText } from '../../utils/year.change.text';
 import { Lines } from '../elements/skeletons';
 import { ACCENT, GAME_COLORS } from '../../utils/palette';
 import usePageTitle from '../../utils/use.page.title';
@@ -82,19 +87,46 @@ const ClubYearPage = () => {
     const raw = { [t('Games')]: review.games.total, [t('Players')]: review.players, [t('Days at the board')]: review.days, [t('180s')]: review.oneEighties };
     const trainings = review.trainings;
     const moments = review.moments ?? {};
+    const streaks = review.streaks ?? {};
+    // the finishes to remember and the longest runs, as on a player's year (those at 0 left out)
+    const momentChips = [
+        { icon: FaFire, label: t('180s'), value: review.oneEighties, color: ACCENT.gold },
+        { icon: FaGem, label: t('Nine-darters'), value: moments.nineDarters, color: ACCENT.gold },
+        { icon: FaFish, label: t('Big Fish (170)'), value: moments.bigFish, color: ACCENT.gold },
+        { icon: FaCrosshairs, label: t('Highest checkout'), value: moments.highestCheckout, color: ACCENT.green },
+        { icon: FaCrosshairs, label: t('100+ finishes'), value: moments.tonPlusFinishes, color: ACCENT.green },
+        { icon: FaBullseye, label: t('Bull finishes'), value: moments.bullFinishes, color: ACCENT.green },
+        { icon: FaBolt, label: t('Wins in a row'), value: streaks.wins?.wins, detail: streaks.wins && <Link to={`/players/${streaks.wins.id}`} className="text-default">{streaks.wins.nickname}</Link>, color: ACCENT.green },
+        { icon: FaCalendarDay, label: t('Games in one day'), value: review.busiestDay?.games > 1 ? review.busiestDay.games : null, detail: review.busiestDay && dayName(review.busiestDay.day), color: ACCENT.green },
+        { icon: FaFire, label: t('Best weekly streak'), value: streaks.weeksInARow && tn(streaks.weeksInARow.weeks, '{{count}} week', '{{count}} weeks'), detail: streaks.weeksInARow && <><StreakFlames weeks={streaks.weeksInARow.weeks} /><span className="d-block">{t('from {{date}}', { date: formatDate(`${streaks.weeksInARow.from}T12:00:00Z`) })}</span></>, color: ACCENT.green },
+        { icon: FaCalendarWeek, label: t('Days in a row at the board'), value: streaks.daysInARow?.days, detail: streaks.daysInARow && t('from {{date}}', { date: formatDate(`${streaks.daysInARow.from}T12:00:00Z`) }), color: ACCENT.green },
+    ].filter(chip => chip.value);
 
     const share = async () => {
         setSharing(true);
         try {
-            // the four awards of the board as tiles: who holds it, the award and its figure under it
-            const figures = review.awards.filter(award => ['champion', 'average', 'oneEighties', 'checkout'].includes(award.id))
-                .map(award => ({ value: award.player.nickname, label: `${AWARDS[award.id].title} · ${AWARDS[award.id].value(award.value)}` }));
+            // the club's figures as tiles, three award winners with their pictures at the bottom
+            const figures = [
+                ...(review.clubNights ? [{ value: number(review.clubNights), label: t('club nights') }] : []),
+                ...(review.oneEighties ? [{ value: number(review.oneEighties), label: t('180s') }] : []),
+                ...(moments.highestCheckout ? [{ value: number(moments.highestCheckout), label: t('Highest checkout') }] : []),
+                ...(moments.tonPlusFinishes ? [{ value: number(moments.tonPlusFinishes), label: t('100+ finishes') }] : []),
+                ...(trainings?.total ? [{ value: number(trainings.total), label: tn(trainings.total, 'training', 'trainings') }] : []),
+                ...(trainings?.records ? [{ value: number(trainings.records), label: t('Club records broken') }] : []),
+                ...(review.rivalry ? [{ value: review.rivalry.players.map(player => player.wins).join('–'), label: review.rivalry.players.map(player => player.nickname).join(' – ') }] : []),
+            ].slice(0, 6);
+            const winners = ['champion', 'average', 'improved', 'oneEighties', 'checkout', 'mostGames']
+                .map(id => review.awards.find(award => award.id === id)).filter(Boolean).slice(0, 3)
+                .map(award => ({ label: award.id === 'champion' ? t('Champion') : AWARDS[award.id].title, name: award.player.nickname, detail: AWARDS[award.id].value(award.value), image: resolvePlayerImg(award.player.profileImg), initials: resolvePlayerInitials(award.player.firstname || award.player.nickname, award.player.lastname ?? '') }));
+            const change = yearChangeText(review.games.total, previous?.games, previous?.year);
             const result = await shareCard({
                 eyebrow: t('The club\'s year {{year}}', { year: review.year }),
                 title: review.club.name,
                 subtitle: [tn(review.players, '{{count}} player', '{{count}} players'), tn(review.days, '{{count}} day at the board', '{{count}} days at the board')].join(' · '),
-                hero: { value: number(review.games.total), label: tn(review.games.total, 'game played', 'games played') },
+                avatar: { square: true, image: resolveClubLogo(review.club.logo), initials: review.club.name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('') },
+                hero: { value: number(review.games.total), label: tn(review.games.total, 'game played', 'games played'), detail: change?.text, up: change?.up },
                 figures,
+                people: winners,
             }, { filename: `legmate-${review.year}-${review.club.name}.png`, text: t('The club\'s year {{year}}', { year: review.year }), gold: true });
             if (result === 'saved') toast.current?.show({ severity: 'success', summary: t('The club\'s year {{year}}', { year: review.year }), detail: t('The picture is saved.'), life: 3000 });
         } finally {
@@ -109,9 +141,12 @@ const ClubYearPage = () => {
                 <UpLink to="/club" label={t('My club')} />
                 <header className="dashboard-header hero-header rounded-2 p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div className="d-flex flex-column gap-3 min-w-0">
-                        <div className="d-flex flex-column gap-1">
-                            <h1 className="fs-2 fw-semibold text-default m-0">{t('The club\'s year {{year}}', { year: review.year })}</h1>
-                            <span className="text-subtle">{review.club.name}</span>
+                        <div className="d-flex align-items-center gap-3 gap-sm-4 min-w-0">
+                            <ClubLogo club={review.club} size="lg" className="year-club-logo" />
+                            <div className="d-flex flex-column gap-1 min-w-0">
+                                <h1 className="fs-2 fw-semibold text-default m-0">{t('The club\'s year {{year}}', { year: review.year })}</h1>
+                                <span className="text-subtle">{review.club.name}</span>
+                            </div>
                         </div>
                         {!nothing &&
                             <dl className="hero-facts d-flex flex-wrap column-gap-5 row-gap-2 m-0">
@@ -140,13 +175,29 @@ const ClubYearPage = () => {
                                 <Panel header={t('Awards of the year')} className="h-100">
                                     {review.awards.length
                                         ? (
-                                            <div className="kpi-chips kpi-chips-wide kpi-chips-fours">
+                                            <ul className="year-awards list-unstyled m-0">
                                                 {review.awards.map(award => {
                                                     const words = AWARDS[award.id];
                                                     if (!words) return null;
-                                                    return <KpiChip key={award.id} icon={words.icon} value={words.value(award.value)} label={words.title} detail={<Link to={`/players/${award.player.id}`}>{award.player.nickname}</Link>} color={words.gold ? ACCENT.gold : ACCENT.green} />;
+                                                    const Icon = words.icon;
+                                                    // the winner's picture with the award's icon on it, the figure, the award, the winner
+                                                    return (
+                                                        <li key={award.id}>
+                                                            <Link to={`/players/${award.player.id}`} className="year-award" style={{ '--award-color': words.gold ? 'rgb(var(--bs-gold-rgb))' : ACCENT.green }}>
+                                                                <span className="year-award-picture">
+                                                                    <Avatar label={award.player.profileImg ? undefined : resolvePlayerInitials(award.player.firstname || award.player.nickname, award.player.lastname ?? '')} image={resolvePlayerImg(award.player.profileImg)} shape="circle" className="avatar-md bg-surface-high" />
+                                                                    <span className="year-award-icon"><Icon aria-hidden="true" /></span>
+                                                                </span>
+                                                                <span className="d-flex flex-column min-w-0">
+                                                                    <span className="year-award-value">{words.value(award.value)}</span>
+                                                                    <span className="text-subtle fs-8">{words.title}</span>
+                                                                    <span className="text-default fs-7 fw-semibold text-truncate">{award.player.nickname}</span>
+                                                                </span>
+                                                            </Link>
+                                                        </li>
+                                                    );
                                                 })}
-                                            </div>
+                                            </ul>
                                         )
                                         : <p className="text-subtle fs-7 m-0">{t('The awards go to the club\'s members for the club\'s own games; none of them played one yet.')}</p>}
                                 </Panel>
@@ -156,7 +207,6 @@ const ClubYearPage = () => {
                                     <div className="d-flex flex-column gap-3">
                                         <KpiChips first={8} chips={[
                                             { icon: FaCalendarDays, label: t('The busiest month'), value: review.busiestMonth && <span className="text-capitalize">{monthName(review.busiestMonth.month)}</span>, detail: review.busiestMonth && tn(review.busiestMonth.games, '{{count}} game', '{{count}} games'), color: ACCENT.green },
-                                            { icon: FaCalendarDay, label: t('The busiest day'), value: review.busiestDay && dayName(review.busiestDay.day), detail: review.busiestDay && tn(review.busiestDay.games, '{{count}} game', '{{count}} games'), color: ACCENT.green },
                                         ]} />
                                         {/* the two members who played each other most: each with the picture and their wins, face to face */}
                                         {review.rivalry &&
@@ -177,16 +227,10 @@ const ClubYearPage = () => {
                                 </Panel>
                             </div>
                             <div className="col-12 col-xl-6">
-                                <Panel header={t('Moments')} className="h-100">
-                                    {[moments.nineDarters, moments.bigFish, moments.tonPlusFinishes, moments.bullFinishes, moments.highestCheckout].some(Boolean)
-                                        ? <KpiChips first={8} chips={[
-                                            { icon: FaGem, label: t('Nine-darters'), value: moments.nineDarters, color: ACCENT.gold },
-                                            { icon: FaFish, label: t('Big Fish (170)'), value: moments.bigFish, color: ACCENT.gold },
-                                            { icon: FaCrosshairs, label: t('Highest checkout'), value: moments.highestCheckout, color: ACCENT.green },
-                                            { icon: FaCrosshairs, label: t('100+ finishes'), value: moments.tonPlusFinishes, color: ACCENT.green },
-                                            { icon: FaBullseye, label: t('Bull finishes'), value: moments.bullFinishes, color: ACCENT.green },
-                                        ]} />
-                                        : <p className="text-subtle fs-7 m-0">{t('No nine-darter or big finish yet this year.')}</p>}
+                                <Panel header={t('Moments and streaks')} className="h-100">
+                                    {momentChips.length
+                                        ? <KpiChips first={12} chips={momentChips} />
+                                        : <p className="text-subtle fs-7 m-0">{t('No nine-darter, 170 or streak yet this year.')}</p>}
                                 </Panel>
                             </div>
                             <div className="col-12 col-xl-6">
@@ -197,7 +241,7 @@ const ClubYearPage = () => {
                                                 <div className="kpi-headline">
                                                     <KpiHero label={tn(trainings.total, 'training', 'trainings')} value={number(trainings.total)} detail={<YearChange now={trainings.total} before={previous?.trainings} year={previous?.year} />} color={ACCENT.green} />
                                                     <KpiHero label={t('Players training')} value={number(trainings.players)} color={ACCENT.green} />
-                                                    <KpiHero label={t('Club records broken')} value={number(trainings.records ?? 0)} color={ACCENT.gold} />
+                                                    <KpiHero label={t('Club records broken')} value={number(trainings.records ?? 0)} color="rgb(var(--bs-gold-rgb))" />
                                                 </div>
                                                 {trainings.mostTrained &&
                                                     <div className="year-trainings-row">
@@ -221,6 +265,9 @@ const ClubYearPage = () => {
                                         ))}
                                     </div>
                                 </Panel>
+                            </div>
+                            <div className="col-12">
+                                <TrainingRecordsWidget widget={{ title: t('Training records of the year') }} year={review.year} />
                             </div>
                         </div>
                     )}

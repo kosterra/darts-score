@@ -3,6 +3,7 @@ import db from '../models/db.model.js';
 import { RULES_TRAININGS } from '../utils/rules.kinds.js';
 import { boardCondition } from '../utils/rules.stats.js';
 import { hiddenTrainingPlayers } from '../utils/training.privacy.js';
+import { yearSpanIn, zoneOf } from '../rules/zones.js';
 
 const BOT_ID = 'bot';
 const ATC_MODES = ['All', 'Single', 'Double', 'Triple'];
@@ -34,6 +35,14 @@ export const boardsOf = (query) => {
     return Object.fromEntries(Object.keys(RULES_TRAININGS).map(kind => [kind, asked[kind] ?? {}]));
 };
 
+// ?year=2026: only the attempts of that year, on the club's clock (the club's year); else all of them
+export const yearCondition = (club, year) => {
+    const number = Number(year);
+    if (!Number.isInteger(number) || number < 2000 || number > 2100) return {};
+    const { from, to } = yearSpanIn(number, zoneOf(club));
+    return { createdAt: { $gte: from, $lt: to } };
+};
+
 const holderOf = (entry) => ({ id: String(entry.player?.id ?? ''), nickname: entry.player?.nickname ?? '' });
 
 // the places of a podium (?podium=1): the best three players, each with their best attempt
@@ -49,13 +58,13 @@ const PODIUM = 3;
  * firstname, lastname, profileImg }. ?podium=1 (the dashboard's Training
  * records): each also with its podium, the best three players with their
  * best attempt, the record first ({ podium: [{ score | value | average,
- * player, createdAt }] }).
+ * player, createdAt }] }). ?year=2026: the best of that year only (the club's year).
  */
 export const getTrainingRecords = async (req, res) => {
     try {
         const club = req.club._id;
         const hidden = await hiddenTrainingPlayers(req);
-        const visible = hidden.length ? { 'player.id': { $nin: hidden } } : {};
+        const visible = { ...(hidden.length ? { 'player.id': { $nin: hidden } } : {}), ...yearCondition(req.club, req.query.year) };
 
         const podium = req.query.podium === '1';
         // the best attempt of each player, the best first (the earlier of two the same), for the podium
@@ -101,7 +110,7 @@ export const getTrainingRecords = async (req, res) => {
 
         // the bot: the best average of a finished game against it (the best of each player for the podium)
         const bestBots = new Map();
-        const games = await db.x01Training.find({ club, hasWinner: true }, 'players playerModels createdAt').lean();
+        const games = await db.x01Training.find({ club, hasWinner: true, ...yearCondition(req.club, req.query.year) }, 'players playerModels createdAt').lean();
         for (const game of games) {
             const playerId = (game.players ?? []).find(id => id !== BOT_ID);
             if (!playerId || hidden.includes(String(playerId))) continue;

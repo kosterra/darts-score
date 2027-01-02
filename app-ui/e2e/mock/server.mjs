@@ -669,6 +669,7 @@ http.createServer((req, res) => {
                     { id: 'oneEighties', player: who('p2'), value: 23 }, { id: 'checkout', player: who('p4'), value: 161 }, { id: 'clubNights', player: who('p1'), value: 41 }, { id: 'improved', player: who('p3'), value: 4.6 }, { id: 'woodenSpoon', player: who('p5'), value: 9 },
                 ],
                 moments: { nineDarters: 0, bigFish: 2, tonPlusFinishes: 38, bullFinishes: 14, highestCheckout: 170 },
+                streaks: { wins: { ...who('p2'), wins: 9 }, daysInARow: { days: 4, from: `${year}-11-12` }, weeksInARow: { weeks: 21, from: `${year}-05-04` } },
                 busiestMonth: { month: 11, games: 162 }, busiestDay: { day: `${year}-11-14`, games: 41 },
                 rivalry: { games: 37, players: [{ ...who('p1'), wins: 20 }, { ...who('p2'), wins: 17 }] },
                 trainings: { total: 412, players: 14, mostTrained: { kind: 'atc', count: 133 }, records: 5 },

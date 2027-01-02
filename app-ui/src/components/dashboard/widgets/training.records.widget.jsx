@@ -20,26 +20,27 @@ import PodiumPlace from '../../elements/podium.place';
  * with their best, in gold, silver and bronze; the record first, with the
  * date it was set. On the settings a training starts with (Around the Clock
  * against the clock over all numbers), trainings without a record left out.
- * The card's head opens its training.
+ * The card's head opens its training. year: the best of that year only
+ * (the club's year), where the dashboard has the best of all time.
  */
-const TrainingRecordsWidget = ({ widget }) => {
+const TrainingRecordsWidget = ({ widget, year = null }) => {
     const me = useMe();
     const [records, setRecords] = useState(null);
     useEffect(() => {
         let alive = true;
-        StatsService.loadTrainingRecords({ atc: 'All/Time', podium: true })
+        StatsService.loadTrainingRecords({ atc: 'All/Time', podium: true, year })
             .then(loaded => alive && setRecords(loaded))
             .catch(error => {
                 console.error('Failed to load the training records', error);
                 if (alive) setRecords({});
             });
         return () => { alive = false; };
-    }, []);
+    }, [year]);
     const rows = records ? trainingRecordRows(records, me?.id) : [];
 
     return (
         <Panel header={widget.title} className="h-100">
-            {records && !rows.length && <p className="text-faint fs-8 m-0">{t('No training records yet: the first saved training sets one.')}</p>}
+            {records && !rows.length && <p className="text-faint fs-8 m-0">{year ? t('No training in {{year}}.', { year }) : t('No training records yet: the first saved training sets one.')}</p>}
             {rows.length > 0 &&
                 <div className="training-records">
                     {rows.map(row => (

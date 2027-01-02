@@ -5155,6 +5155,21 @@ paths:
           schema:
             type: string
             maxLength: 20
+        - name: podium
+          in: query
+          required: false
+          description: '1 - each record also with its podium, the best three players with their best attempt'
+          schema:
+            type: string
+            enum: ['1']
+        - name: year
+          in: query
+          required: false
+          description: Only the attempts of this year, on the club's clock (the club's year); left out, all of them
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
       operationId: getStatsTrainingRecords
   /api/stats/game-leaders:
     get:

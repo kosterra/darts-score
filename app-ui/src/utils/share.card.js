@@ -4,18 +4,27 @@
  * share menu of the phone, or saved as a PNG where there is none. The same
  * colours in every theme, so a shared card always looks like Legmate.
  *
- * card: { eyebrow, title, subtitle, hero: { value, label }, figures: [{ value, label }], footer }
+ * card: { eyebrow, title, subtitle, hero: { value, label, detail, up }, figures: [{ value, label }], footer,
+ *         avatar: { image, initials, square }, tag, people: [{ label, name, detail, image, initials }] }
+ * avatar: a round picture beside the title; tag: a short line in a pill under
+ * the subtitle (the level over the year); hero.detail: a line under the hero's
+ * label, green (up: true) or red (up: false); people: up to three players in
+ * a row of tiles at the bottom (a rival, a nemesis), which makes the card a
+ * little tighter to hold them.
  */
 
 import { LOGO } from './logo';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
-const COLORS = { background: '#191c1b', glow: '#2b4a3c', text: '#f4f1ea', subtle: '#b9b4a8', faint: '#7f7a70', green: '#7ecca5', gold: '#ffc94d', tile: 'rgba(255, 255, 255, 0.06)' };
+const COLORS = { background: '#191c1b', glow: '#2b4a3c', text: '#f4f1ea', subtle: '#b9b4a8', faint: '#7f7a70', green: '#7ecca5', red: '#ef8b80', gold: '#ffc94d', tile: 'rgba(255, 255, 255, 0.06)', circle: '#343a37' };
 const FONT = '"Exo 2", "Segoe UI", sans-serif';
 
 const loadImage = (src) => new Promise((resolve) => {
+    if (!src) return resolve(null);
     const image = new Image();
+    // a picture from elsewhere only if it may be drawn (else it would spoil the canvas)
+    if (/^https?:/.test(src)) image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
     image.src = src;
@@ -46,6 +55,45 @@ const roundedRect = (context, x, y, width, height, radius) => {
     context.arcTo(x, y + height, x, y, radius);
     context.arcTo(x, y, x + width, y, radius);
     context.closePath();
+};
+
+// a player's round picture, filling the circle, or the initials on a grey one; a dark shadow under it;
+// square: a club's logo, in a square with round corners, whole (not cut to fill it)
+const drawAvatar = async (context, { image, initials, square = false } = {}, cx, cy, radius) => {
+    const outline = () => {
+        context.beginPath();
+        if (square) roundedRect(context, cx - radius, cy - radius, radius * 2, radius * 2, radius * 0.22);
+        else context.arc(cx, cy, radius, 0, Math.PI * 2);
+    };
+    const picture = await loadImage(image);
+    context.save();
+    context.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    context.shadowBlur = radius * 0.35;
+    context.shadowOffsetY = radius * 0.1;
+    outline();
+    context.fillStyle = square && picture ? '#ffffff' : COLORS.circle;
+    context.fill();
+    context.restore();
+    context.save();
+    outline();
+    context.clip();
+    if (picture && square) {
+        // the whole logo, as large as it fits with a little room
+        const scale = Math.min((radius * 1.7) / picture.width, (radius * 1.7) / picture.height);
+        context.drawImage(picture, cx - picture.width * scale / 2, cy - picture.height * scale / 2, picture.width * scale, picture.height * scale);
+    } else if (picture) {
+        const side = Math.min(picture.width, picture.height);
+        context.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
+    } else {
+        context.fillStyle = COLORS.text;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.font = `600 ${Math.round(radius * 0.8)}px ${FONT}`;
+        context.fillText(String(initials ?? '').slice(0, 2).toUpperCase(), cx, cy + radius * 0.04);
+    }
+    context.restore();
+    context.textAlign = 'left';
+    context.textBaseline = 'alphabetic';
 };
 
 /**
@@ -80,33 +128,55 @@ export const drawShareCard = async (card, { gold = false } = {}) => {
     context.textBaseline = 'middle';
     context.fillText('Legmate', logo ? 176 : 80, 111);
 
-    // what it is about
+    // what it is about; with people at the bottom everything a little higher and tighter
     const accent = gold ? COLORS.gold : COLORS.green;
-    let y = 270;
+    const people = (card.people ?? []).filter(Boolean).slice(0, 3);
+    const tight = people.length > 0;
+    const textWidth = WIDTH - 160 - (card.avatar ? 210 : 0);
+    if (card.avatar) await drawAvatar(context, card.avatar, WIDTH - 80 - 90, tight ? 300 : 320, 90);
+    let y = tight ? 250 : 270;
     context.textBaseline = 'alphabetic';
     if (card.eyebrow) {
         context.fillStyle = accent;
         context.font = `700 36px ${FONT}`;
-        context.fillText(fit(context, card.eyebrow.toUpperCase(), WIDTH - 160), 80, y);
+        context.fillText(fit(context, card.eyebrow.toUpperCase(), textWidth), 80, y);
         y += 84;
     }
     context.fillStyle = COLORS.text;
-    context.fillText(fitFont(context, card.title, WIDTH - 160, { weight: 800, size: 76, min: 44 }), 80, y);
+    context.fillText(fitFont(context, card.title, textWidth, { weight: 800, size: 76, min: 44 }), 80, y);
     y += 62;
     if (card.subtitle) {
         context.fillStyle = COLORS.subtle;
         context.font = `400 38px ${FONT}`;
-        context.fillText(fit(context, card.subtitle, WIDTH - 160), 80, y);
+        context.fillText(fit(context, card.subtitle, textWidth), 80, y);
+    }
+    // the tag: a pill with a thin line in the accent
+    if (card.tag) {
+        context.font = `600 30px ${FONT}`;
+        const words = fit(context, card.tag, textWidth - 48);
+        const width = context.measureText(words).width + 48;
+        context.strokeStyle = accent;
+        context.lineWidth = 2;
+        roundedRect(context, 80, y + 30, width, 54, 27);
+        context.stroke();
+        context.fillStyle = accent;
+        context.fillText(words, 104, y + 68);
     }
 
     // the big moment
     if (card.hero) {
+        const base = tight ? 665 : 680;
         context.textAlign = 'center';
         context.fillStyle = accent;
-        context.fillText(fitFont(context, card.hero.value, WIDTH - 160, { weight: 800, size: 230, min: 110 }), WIDTH / 2, 680);
+        context.fillText(fitFont(context, card.hero.value, WIDTH - 160, { weight: 800, size: tight ? 200 : 230, min: 110 }), WIDTH / 2, base);
         context.fillStyle = COLORS.subtle;
         context.font = `600 42px ${FONT}`;
-        context.fillText(fit(context, card.hero.label, WIDTH - 160), WIDTH / 2, 750);
+        context.fillText(fit(context, card.hero.label, WIDTH - 160), WIDTH / 2, base + 64);
+        if (card.hero.detail) {
+            context.fillStyle = card.hero.up === false ? COLORS.red : card.hero.up === true ? COLORS.green : COLORS.faint;
+            context.font = `600 32px ${FONT}`;
+            context.fillText(fit(context, card.hero.detail, WIDTH - 160), WIDTH / 2, base + 112);
+        }
         context.textAlign = 'left';
     }
 
@@ -115,23 +185,47 @@ export const drawShareCard = async (card, { gold = false } = {}) => {
     const columns = figures.length > 4 ? 3 : Math.max(1, Math.min(figures.length, 2));
     const gap = 24;
     const tileWidth = (WIDTH - 160 - gap * (columns - 1)) / columns;
-    const tileHeight = 170;
+    const tileHeight = tight ? 140 : 170;
+    const tilesTop = tight ? 815 : 830;
+    const rowGap = tight ? 18 : gap;
     figures.forEach((figure, index) => {
         const x = 80 + (index % columns) * (tileWidth + gap);
-        const top = 830 + Math.floor(index / columns) * (tileHeight + gap);
+        const top = tilesTop + Math.floor(index / columns) * (tileHeight + rowGap);
         context.fillStyle = COLORS.tile;
         roundedRect(context, x, top, tileWidth, tileHeight, 22);
         context.fill();
         context.fillStyle = COLORS.text;
-        context.fillText(fitFont(context, figure.value, tileWidth - 48, { weight: 800, size: 64, min: 34 }), x + 24, top + 88);
+        context.fillText(fitFont(context, figure.value, tileWidth - 48, { weight: 800, size: tight ? 56 : 64, min: 30 }), x + 24, top + (tight ? 74 : 88));
         context.fillStyle = COLORS.subtle;
-        context.fillText(fitFont(context, figure.label, tileWidth - 48, { weight: 400, size: 30, min: 22 }), x + 24, top + 136);
+        context.fillText(fitFont(context, figure.label, tileWidth - 48, { weight: 400, size: tight ? 28 : 30, min: 20 }), x + 24, top + (tight ? 116 : 136));
     });
+
+    // the people: a tile each, the picture at the left, the name over what they were
+    if (tight) {
+        const top = tilesTop + Math.ceil(figures.length / columns) * (tileHeight + rowGap) + 6;
+        const width = (WIDTH - 160 - gap * (people.length - 1)) / people.length;
+        for (const [index, person] of people.entries()) {
+            const x = 80 + index * (width + gap);
+            context.fillStyle = COLORS.tile;
+            roundedRect(context, x, top, width, 124, 22);
+            context.fill();
+            await drawAvatar(context, person, x + 60, top + 62, 40);
+            // what they were small over the name, their figure under it
+            context.fillStyle = COLORS.faint;
+            context.fillText(fitFont(context, person.label, width - 132, { weight: 600, size: 22, min: 18 }), x + 114, top + 38);
+            context.fillStyle = COLORS.text;
+            context.fillText(fitFont(context, person.name, width - 132, { weight: 700, size: 32, min: 22 }), x + 114, top + 76);
+            if (person.detail) {
+                context.fillStyle = COLORS.subtle;
+                context.fillText(fitFont(context, person.detail, width - 132, { weight: 600, size: 24, min: 18 }), x + 114, top + 108);
+            }
+        }
+    }
 
     // where it comes from
     context.fillStyle = COLORS.faint;
     context.font = `400 30px ${FONT}`;
-    context.fillText(fit(context, card.footer ?? window.location.host, WIDTH - 160), 80, HEIGHT - 70);
+    context.fillText(fit(context, card.footer ?? window.location.host, WIDTH - 160), 80, HEIGHT - (tight ? 48 : 70));
     return canvas;
 };
 

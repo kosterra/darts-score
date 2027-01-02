@@ -83,5 +83,7 @@ describe('the club\'s year', () => {
         // b against c once: no rivalry yet; the busiest day
         expect(year.rivalry).toBeNull();
         expect(year.busiestDay).toEqual({ day: '2026-05-01', games: 4 });
+        // c won all three games against someone in a row; everything on one day, in one week
+        expect(year.streaks).toEqual({ wins: expect.objectContaining({ id: 'c', nickname: 'C', wins: 3 }), daysInARow: null, weeksInARow: null });
     });
 });

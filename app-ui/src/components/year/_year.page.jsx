@@ -27,6 +27,8 @@ import UpLink from '../elements/up.link';
 import { defaultYear } from '../../utils/year.in.darts';
 import PlayLevelTag from '../elements/play.level.tag';
 import YearChange from './year.change';
+import { yearChangeText } from '../../utils/year.change.text';
+import { averageLevelByKey } from '../../utils/average.levels';
 import { trainingIcon, trainingTitle } from '../admin/kind.titles';
 import { Avatar } from 'primereact/avatar';
 import GameTypeIcon from '../elements/game.type.icon';
@@ -113,20 +115,31 @@ const YearPage = () => {
     const share = async () => {
         setSharing(true);
         try {
+            // six figures: the wins, the X01 ones, the longest weekly streak, the trainings (the days and badges where there is none)
+            const weeksRun = review.streaks?.weeksInARow?.weeks;
             const figures = [
                 { value: number(review.games.wins), label: t('wins') },
                 ...(x01?.average ? [{ value: number(x01.average, 1), label: t('3-dart average') }] : []),
                 ...(x01?.oneEighties ? [{ value: number(x01.oneEighties), label: t('180s') }] : []),
                 ...(x01?.highestCheckout ? [{ value: number(x01.highestCheckout), label: t('Highest checkout') }] : []),
-                { value: number(review.days), label: t('days at the board') },
+                weeksRun ? { value: tn(weeksRun, '{{count}} week', '{{count}} weeks'), label: t('Best weekly streak') } : { value: number(review.days), label: t('days at the board') },
+                ...(review.trainings ? [{ value: number(review.trainings), label: tn(review.trainings, 'training', 'trainings') }] : []),
                 ...(review.badges.count ? [{ value: number(review.badges.count), label: t('badges') }] : []),
-            ];
+                { value: number(review.days), label: t('days at the board') },
+            ].filter((figure, index, all) => all.findIndex(other => other.label === figure.label) === index).slice(0, 6);
+            const change = yearChangeText(review.games.total, previous?.games, previous?.year);
+            const start = averageLevelByKey(review.levels?.start);
+            const end = averageLevelByKey(review.levels?.end);
+            const person = (entry, label) => entry && { label, name: entry.nickname, detail: t('{{wins}} won · {{losses}} lost', { wins: entry.wins, losses: entry.losses }), image: resolvePlayerImg(entry.profileImg), initials: resolvePlayerInitials(entry.firstname || entry.nickname, entry.lastname) };
             const result = await shareCard({
                 eyebrow: t('Year in darts {{year}}', { year: review.year }),
                 title: review.player.nickname,
-                subtitle: activeClub?.name ?? '',
-                hero: { value: number(review.games.total), label: tn(review.games.total, 'game played', 'games played') },
+                subtitle: [activeClub?.name, tn(review.days, '{{count}} day at the board', '{{count}} days at the board')].filter(Boolean).join(' · '),
+                avatar: { image: resolvePlayerImg(review.player.profileImg), initials: resolvePlayerInitials(review.player.firstname || review.player.nickname, review.player.lastname) },
+                tag: start && end ? (start.key === end.key ? `≈ ${end.name}` : `≈ ${start.name} → ≈ ${end.name}`) : null,
+                hero: { value: number(review.games.total), label: tn(review.games.total, 'game played', 'games played'), detail: change?.text, up: change?.up },
                 figures,
+                people: [person(review.opponent, t('Rival')), person(review.beaten, t('Beaten most')), person(review.nemesis, t('Nemesis'))],
             }, { filename: `legmate-${review.year}-${review.player.nickname}.png`, text: t('My year in darts {{year}}', { year: review.year }) });
             if (result === 'saved') toast.current?.show({ severity: 'success', summary: t('Year in darts {{year}}', { year: review.year }), detail: t('The picture is saved.'), life: 3000 });
         } finally {
@@ -266,7 +279,7 @@ const YearPage = () => {
                                         <div className="kpi-headline">
                                             <KpiHero label={tn(review.trainings, 'training', 'trainings')} value={number(review.trainings)} detail={<YearChange now={review.trainings} before={previous?.trainings} year={previous?.year} />} color={ACCENT.green} />
                                             <KpiHero label={t('Personal bests')} value={number(training?.personalBests ?? 0)} detail={t('set this year')} color={ACCENT.green} />
-                                            <KpiHero label={t('Club records held')} value={number(training?.clubRecords?.length ?? 0)} color={ACCENT.gold} />
+                                            <KpiHero label={t('Club records held')} value={number(training?.clubRecords?.length ?? 0)} color="rgb(var(--bs-gold-rgb))" />
                                         </div>
                                         {training?.mostTrained &&
                                             <div className="year-trainings-row">

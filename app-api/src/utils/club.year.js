@@ -1,7 +1,7 @@
 import db from '../models/db.model.js';
 import { knownInClub } from '../models/player.model.js';
 import { viewOf } from './game.view.js';
-import { reviewYears, yearSpan } from './year.review.js';
+import { daysInARow, reviewYears, weeksInARow, yearSpan } from './year.review.js';
 import { dayKeyIn, zoneOf } from '../rules/zones.js';
 import { countedPlayers, inClubGames } from './club.games.js';
 import { x01Kpis } from './kpi.data.js';
@@ -86,9 +86,9 @@ const averagesOf = (games, known, members) => {
 const clubTrainings = async (club, from, to) => {
     const inYear = { club: club._id, createdAt: { $gte: from, $lt: to } };
     const [atc, bot, rules] = await Promise.all([
-        db.atc.find(inYear, 'player.id').lean(),
-        db.x01Training.find({ ...inYear, hasWinner: true }, 'players').lean(),
-        db.rulesTraining.find(inYear, 'kind player.id').lean(),
+        db.atc.find(inYear, 'player.id createdAt').lean(),
+        db.x01Training.find({ ...inYear, hasWinner: true }, 'players createdAt').lean(),
+        db.rulesTraining.find(inYear, 'kind player.id createdAt').lean(),
     ]);
     const counts = new Map([['atc', atc.length], ['x01', bot.length]]);
     for (const entry of rules) counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
@@ -110,13 +110,15 @@ const clubTrainings = async (club, from, to) => {
             if (best == null || better(entry.score, best)) bests.set(key, entry.score);
         }
     }));
-    return { total: atc.length + bot.length + rules.length, players: players.size, mostTrained: count ? { kind, count } : null, records };
+    const dates = [...atc, ...bot, ...rules].map(entry => entry.createdAt).filter(Boolean);
+    return { total: atc.length + bot.length + rules.length, players: players.size, mostTrained: count ? { kind, count } : null, records, dates };
 };
 
 /**
  * The year of a club: { year, years, games: { total, byType }, players, days,
  * darts, oneEighties, clubNights, awards: [{ id, player: { id, nickname }, value }],
  * moments: { nineDarters, bigFish, tonPlusFinishes, bullFinishes, highestCheckout },
+ * streaks: { wins: { id, nickname, …, wins } | null, daysInARow, weeksInARow },
  * busiestMonth, busiestDay, rivalry: { players: [{ id, nickname, wins }], games },
  * trainings, previous: { year, games, players, days, oneEighties, trainings } | null }.
  */
@@ -146,6 +148,18 @@ export const clubYear = async (club, year, now = new Date()) => {
     const moments = { nineDarters: 0, bigFish: 0, tonPlusFinishes: 0, bullFinishes: 0, highestCheckout: 0 };
     let darts = 0;
     let oneEighties = 0;
+    // the longest run of wins of a member, in the order the games were played (games against someone)
+    const runs = new Map();
+    for (const game of [...games].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))) {
+        const ids = countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known);
+        if (ids.length < 2) continue;
+        for (const id of ids.filter(entry => members.has(entry))) {
+            const run = runs.get(id) ?? { now: 0, best: 0 };
+            run.now = game.view.playerModels?.[id]?.hasWonGame ? run.now + 1 : 0;
+            run.best = Math.max(run.best, run.now);
+            runs.set(id, run);
+        }
+    }
     for (const game of games) {
         byType[game.kind] = (byType[game.kind] ?? 0) + 1;
         const day = dayKeyIn(game.createdAt, zone);
@@ -219,24 +233,35 @@ export const clubYear = async (club, year, now = new Date()) => {
     const [busiestDay, busiestDayGames] = [...perDay.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? [];
     const rivalry = [...pairs.values()].sort((a, b) => b.games - a.games)[0];
     const nameOf = (id) => members.get(id)?.nickname ?? '?';
+    // a member as the page shows one: the nickname, the names for the initials, the picture
+    const personOf = (id) => ({ id, nickname: nameOf(id), firstname: members.get(id)?.firstname ?? '', lastname: members.get(id)?.lastname ?? '', profileImg: members.get(id)?.profileImg ?? null });
+    // the longest runs: a member's wins in a row, the days and the weeks in a row at the board (games and trainings)
+    const [winsId, winsRun] = [...runs.entries()].sort((a, b) => b[1].best - a[1].best || nameOf(a[0]).localeCompare(nameOf(b[0])))[0] ?? [];
+    const inARow = daysInARow([...days]);
+    const weeks = weeksInARow([...days, ...trainings.dates.map(date => dayKeyIn(date, zone))]);
     const previousPlayers = new Set(previousGames.flatMap(game => countedPlayers({ players: game.view.players, guestClubs: game.guestClubs }, known)));
     const first = firsts.filter(Boolean).map(game => game.createdAt).sort((a, b) => a - b)[0] ?? null;
     return {
         year,
         years: reviewYears(first, now),
-        club: { id: String(club._id), name: club.name },
+        club: { id: String(club._id), name: club.name, logo: club.logo || null },
         games: { total: games.length, byType },
         players: active.size,
         days: days.size,
         darts,
         oneEighties,
         clubNights: nights.size,
-        awards: yearAwards([...rows.values()]).map(award => ({ ...award, player: { id: award.player, nickname: nameOf(award.player) } })),
+        awards: yearAwards([...rows.values()]).map(award => ({ ...award, player: personOf(award.player) })),
         moments: { ...moments, highestCheckout: moments.highestCheckout || null },
+        streaks: {
+            wins: winsRun?.best > 1 ? { ...personOf(winsId), wins: winsRun.best } : null,
+            daysInARow: inARow.days > 1 ? inARow : null,
+            weeksInARow: weeks.weeks > 1 ? weeks : null,
+        },
         busiestMonth: games.length ? { month: busiest + 1, games: months[busiest] } : null,
         busiestDay: busiestDay ? { day: busiestDay, games: busiestDayGames } : null,
-        rivalry: rivalry && rivalry.games > 1 ? { games: rivalry.games, players: rivalry.ids.map(id => ({ id, nickname: nameOf(id), firstname: members.get(id)?.firstname ?? '', lastname: members.get(id)?.lastname ?? '', profileImg: members.get(id)?.profileImg ?? null, wins: rivalry.wins[id] ?? 0 })) } : null,
-        trainings,
+        rivalry: rivalry && rivalry.games > 1 ? { games: rivalry.games, players: rivalry.ids.map(id => ({ ...personOf(id), wins: rivalry.wins[id] ?? 0 })) } : null,
+        trainings: (({ dates: _dates, ...rest }) => rest)(trainings),
         previous: previousGames.length || previousTrainings.total ? {
             year: year - 1,
             games: previousGames.length,

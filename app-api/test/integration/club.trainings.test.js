@@ -146,6 +146,14 @@ describe('the club\'s recent trainings', () => {
             }
             expect(podium.bot.podium[0]).toMatchObject({ average: 48.3 });
             expect(member.rules.bobs27.podium).toBeUndefined();
+            // the club's year: only the attempts of that year; a year long past has none, a year that is none is all of them
+            const thisYear = new Date().getFullYear();
+            const past = await records(state.alice, '?podium=1&atc=All/Time&year=2001');
+            expect(past.rules).toEqual({});
+            expect(past.atc).toBeNull();
+            expect(past.bot).toBeNull();
+            expect((await records(state.alice, `?podium=1&year=${thisYear}`)).rules.checkout121.score).toBe(130);
+            expect((await records(state.alice, '?year=$gt')).rules.bobs27.score).toBe(400);
         } finally {
             await db.rulesTraining.deleteMany({ _id: { $in: extra.map(entry => entry._id) } });
         }

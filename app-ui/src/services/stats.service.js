@@ -59,8 +59,8 @@ const loadClubStats = () => requestJSON(API_URL + 'stats/club');
 const loadFavourites = ({ per } = {}) => requestJSON(API_URL + 'stats/favourites' + (per ? `?per=${per}` : ''));
 // the club's best of every training on the boards the cards show: { rules: { [kind]: { score, player } }, atc, bot }
 // podium: each also with the best three players ({ podium: [...] }, the dashboard's Training records)
-const loadTrainingRecords = ({ boards = '', atc = '', podium = false } = {}) => {
-    const query = new URLSearchParams({ ...(boards && { boards }), ...(atc && { atc }), ...(podium && { podium: '1' }) }).toString();
+const loadTrainingRecords = ({ boards = '', atc = '', podium = false, year = null } = {}) => {
+    const query = new URLSearchParams({ ...(boards && { boards }), ...(atc && { atc }), ...(podium && { podium: '1' }), ...(year && { year: String(year) }) }).toString();
     return requestJSON(`${API_URL}stats/training-records${query ? `?${query}` : ''}`);
 };
 
