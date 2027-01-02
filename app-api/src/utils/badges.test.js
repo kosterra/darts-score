@@ -265,6 +265,11 @@ describe('replayBadges', () => {
         const sets = { numberOfSets: 3, numberOfLegs: 3 };
         expect(wonInDecidingLeg(match([[P, P], [O, O], [P, O, P]], sets), P)).toBe(true);
         expect(wonInDecidingLeg(match([[P, P], [P, O, P]], sets), P)).toBe(false);
+        // two clear legs, first to 3: 3–2 … is no deciding leg, the sudden-death leg at 5–5 is
+        const clear = { legMode: 'First to', numberOfLegs: 3, twoClearLegs: true };
+        expect(wonInDecidingLeg(match([[P, O, P, O, P, O, P, O, P, O, P]], clear), P)).toBe(true);
+        expect(wonInDecidingLeg(match([[P, O, P, O, P, P]], clear), P)).toBe(false);
+        expect(wonInDecidingLeg(match([[P, O, P, O, P, O, P]], { ...clear, numberOfLegs: 1 }), P)).toBe(true);
     });
 
     it('finds the white horse and the marks per round in Cricket', () => {

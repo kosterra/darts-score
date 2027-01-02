@@ -16,6 +16,11 @@
         // an even number (the groups of All trainings): two by two, not three and one
         &.is-pairs > * { flex-basis: calc(50% - #{$space-4}); }
     }
+
+    // a wide page: wider cards, so a description or a line of settings needs fewer lines
+    @media (min-width: 1200px) {
+        > * { flex-basis: 22rem; }
+    }
 }
 
 .rules-card {
@@ -456,6 +461,101 @@
                 > .tabular-nums { white-space: nowrap; }
             }
         }
+    }
+
+    // a layout of its own (Shortest leg): the legs as chips, the shortest in gold
+    .rules-over-legs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: $space-2;
+        margin-top: $space-1;
+    }
+
+    .rules-over-legs-label {
+        color: $textSubtleColor;
+        font-size: $text-sm;
+    }
+
+    .rules-over-leg {
+        min-width: 2.6rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: $radius-md;
+        background: ink(0.06);
+        color: $textDefaultColor;
+        font-weight: $weight-semibold;
+
+        &.is-best {
+            background: soft($accentGold, 0.16);
+            color: $accentGold;
+        }
+    }
+
+    // three figures big, each against the usual, three in a row also on a phone
+    .rules-over-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: $space-2;
+        width: 100%;
+        max-width: 40rem;
+        margin: $space-2 0;
+    }
+
+    .rules-over-kpi {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15rem;
+        min-width: 0;
+        padding: $space-3 $space-2;
+        border-radius: $radius-md;
+        background: ink(0.06);
+    }
+
+    .rules-over-kpi-value {
+        color: $textDefaultColor;
+        font-size: clamp(1.6rem, 6vw, 2.6rem);
+        font-weight: $weight-heavy;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    .rules-over-kpi-label {
+        color: $textSubtleColor;
+        font-size: $text-sm;
+    }
+
+    .rules-over-kpi-move {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: $text-xs;
+        font-weight: $weight-semibold;
+        color: $textSubtleColor;
+
+        .pi { font-size: 0.65rem; }
+        &.is-up { color: $accentGreen; }
+        &.is-down { color: $accentRed; }
+    }
+
+    .rules-over-kpi-detail {
+        color: $textFaintColor;
+        font-size: $text-xs;
+    }
+
+    // the rest on one quiet line
+    .rules-over-facts {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: $space-1 $space-4;
+        color: $textSubtleColor;
+        font-size: $text-sm;
+
+        strong { color: $textDefaultColor; }
     }
 
     // a new personal best: the gold of a won game, a soft gold glow around the card

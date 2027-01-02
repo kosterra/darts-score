@@ -260,9 +260,10 @@ const X01GameStats = ({ training = false, quick = false }) => {
                     celebrate={justFinished && game.hasWinner}
                     game={game}
                     players={players}
-                    title={`${hasHandicap(game) ? t('Handicap') : game.startingScore} · ${game.setMode} ${plural(game.numberOfSets, 'set')} · ${game.legMode} ${plural(game.numberOfLegs, 'leg')}`}
+                    title={`${hasHandicap(game) ? t('Handicap') : game.startingScore} · ${game.setMode} ${plural(game.numberOfSets, 'set')} · ${game.legMode} ${plural(game.numberOfLegs, 'leg')}${game.twoClearLegs ? ` · ${t('Two clear legs')}` : ''}`}
+                    // with a handicap each player's own rules stand under their name
                     subtitle={hasHandicap(game)
-                        ? `${players.map(player => `${player.nickname} ${describeRules(rulesOf(game, player.id))}`).join(' · ')} · ${whenPlayed(game)}`
+                        ? `${teamsOf(game) ? `${t('Doubles')} · ` : ''}${whenPlayed(game)}`
                         : `${teamsOf(game) ? `${t('Doubles')} · ` : ''}${game.legInMode} / ${game.legOutMode} · ${whenPlayed(game)}`}
                     // sets decide when more than one could be played, otherwise legs
                     scoreOf={(player) => bySets ? game.playerModels[player.id]?.setsWon ?? 0 : figures[player.id]?.legsWon ?? 0}
@@ -272,6 +273,7 @@ const X01GameStats = ({ training = false, quick = false }) => {
                     rows={FIGURES}
                     figures={figures}
                     levelOf={(player) => judgeLevel(X01_LEVEL, figures[player.id])}
+                    rulesOf={hasHandicap(game) ? (player) => describeRules(rulesOf(game, player.id)) : null}
                     actions={actions}
                 />
 

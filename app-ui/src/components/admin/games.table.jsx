@@ -47,6 +47,7 @@ import usePlayerLevels from '../../utils/use.player.levels';
 import PlayLevelTag from '../elements/play.level.tag';
 import { LEVEL_OPTIONS } from '../elements/level.options';
 import { levelQuery, playLevelOf } from '../../utils/play.levels';
+import { describeRules, hasHandicap, rulesOf } from '../../utils/x01.rules';
 
 // "3 games" in the language of the app (the word in English, as the key of its texts)
 const plural = (count, word) => t(count === 1 ? `{{count}} ${word}` : `{{count}} ${word}s`, { count });
@@ -57,8 +58,9 @@ const GAME_TYPES = {
         load: (filter) => X01Service.loadAllX01Games(filter),
         remove: (id, clubId) => X01Service.deleteX01Game(id, clubId),
         describe: (game) => ({
-            title: `${game.startingScore} · ${game.setMode} ${plural(game.numberOfSets, 'set')} · ${game.legMode} ${plural(game.numberOfLegs, 'leg')}`,
-            detail: `${game.legInMode} / ${game.legOutMode}`,
+            // with a handicap each player's own start and modes, in the order of the players
+            title: `${hasHandicap(game) ? t('Handicap') : game.startingScore} · ${game.setMode} ${plural(game.numberOfSets, 'set')} · ${game.legMode} ${plural(game.numberOfLegs, 'leg')}`,
+            detail: hasHandicap(game) ? game.players.map(id => describeRules(rulesOf(game, id))).join(' – ') : `${game.legInMode} / ${game.legOutMode}`,
         }),
         score: (model, game) => game.gameIsRunning
             ? `${plural(model.setsWon ?? 0, 'set')} · ${plural(model.currentSetLegsWon ?? 0, 'leg')}`

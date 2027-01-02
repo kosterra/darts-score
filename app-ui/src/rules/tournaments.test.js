@@ -83,7 +83,18 @@ describe('the rules of the rounds', () => {
 
     it('know how many legs a round lasts at most', () => {
         expect(maxLegs(presetRules(presetById('clubNight'), 8))).toBe(3);
-        expect(maxLegs(presetRules(presetById('worldChampionship'), 2))).toBe(65);
+        // 13 sets of 5 legs, and up to 6 more in a deciding set won by two clear legs
+        expect(maxLegs(presetRules(presetById('worldChampionship'), 2))).toBe(71);
+    });
+
+    it('keep two clear legs in X01, only when chosen', () => {
+        const rules = presetRules(presetById('worldMatchplay'), 2);
+        expect(rules.twoClearLegs).toBe(true);
+        expect(cleanRules(rules).twoClearLegs).toBe(true);
+        expect('twoClearLegs' in cleanRules({ ...rules, twoClearLegs: false })).toBe(false);
+        expect('twoClearLegs' in cleanRules(presetRules(presetById('clubNight'), 2))).toBe(false);
+        // the other games have none
+        expect('twoClearLegs' in cleanRules({ variant: 'Standard', twoClearLegs: true }, 'cricket')).toBe(false);
     });
 });
 

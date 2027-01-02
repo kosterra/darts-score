@@ -82,7 +82,7 @@ const CHECKOUT_121_BANDS = {
     6: { 10: [1, 113, 118, 120, 122, 124], 20: [1, 113, 118, 120, 123, 127], 30: [1, 113, 118, 120, 123, 130], 50: [1, 113, 118, 120, 124, 135] },
 };
 // Shortest leg by the legs played: the best of ten comes easier than the best of three
-const SHORTEST_LEG_BANDS = { 3: [46, 31, 25, 21, 17, 14], 5: [43, 29, 23, 19, 16, 13], 10: [40, 27, 22, 18, 15, 12] };
+const SHORTEST_LEG_BANDS = { 1: [50, 34, 27, 23, 19, 15], 3: [46, 31, 25, 21, 17, 14], 5: [43, 29, 23, 19, 16, 13], 10: [40, 27, 22, 18, 15, 12] };
 
 /**
  * The doubles of a training around the board as cells, D1 to the bull: the
@@ -1126,7 +1126,7 @@ export const SHORTEST_LEG = {
     // the average after every visit as a curve under the figures, against the player's usual one
     curve: 'average',
     averages: shortLegAverages,
-    options: [{ key: 'legs', label: t('Legs'), values: [{ value: 3, label: t('3 legs') }, { value: 5, label: t('5 legs') }, { value: 10, label: t('10 legs') }], default: 3 }],
+    options: [{ key: 'legs', label: t('Legs'), values: [{ value: 1, label: t('1 leg') }, { value: 3, label: t('3 legs') }, { value: 5, label: t('5 legs') }, { value: 10, label: t('10 legs') }], default: 3 }],
     // the best of ten legs comes easier than the best of three
     boards: ['legs'],
     // besides the legs, the figures of X01: the first nine darts of every leg, the darts at a double
@@ -1192,8 +1192,8 @@ export const SHORTEST_LEG = {
         return left === 0 ? t('Checked out!') : left > 170 ? t('{{left}} left', { left }) : t('Check out {{left}}', { left });
     },
     hero: (state, ctx) => shortLegShown(state, ctx).left,
-    // the ways out once a finish is in reach
-    checkout: (state) => (state.left <= 170 ? { left: state.left, dartsLeft: 3 - state.inVisit } : null),
+    // the ways out, as in X01: a finish once in reach, before it what to score on the way down
+    checkout: (state) => (state.left >= 2 ? { left: state.left, dartsLeft: 3 - state.inVisit } : null),
     inVisit: (state) => state.inVisit,
     // the last dart bust: the visit is over, its points do not count
     bust: (state) => Boolean(state.bust),
@@ -1244,6 +1244,30 @@ export const SHORTEST_LEG = {
             [t('Busts'), result.busts],
         ]),
     ],
+    // the end of the training, where the darts were entered: what the big number is, the legs, three
+    // figures big against the player's usual, and the rest on one line (those at 0 left out)
+    over: {
+        label: (result) => (result.legs.length === 1 ? t('One leg') : t('Shortest of {{count}} legs', { count: result.legs.length })),
+        legs: (result) => result.legs,
+        kpis: [
+            { label: t('Average'), of: (result) => result.average ?? null, format: (value) => Number(value).toFixed(1) },
+            { label: t('First 9 average'), of: (result) => result.first9 ?? null, format: (value) => Number(value).toFixed(1) },
+            {
+                label: t('Checkout rate'),
+                of: (result) => (result.atDouble ? result.doubles / result.atDouble * 100 : null),
+                format: (value) => `${Math.round(value)} %`,
+                detail: (result) => (result.atDouble ? t('{{hit}} of {{darts}} darts at a double', { hit: result.doubles, darts: result.atDouble }) : null),
+            },
+        ],
+        facts: (result) => [
+            [t('Highest checkout'), result.bestCheckout],
+            [t('Highest visit'), result.bestVisit],
+            [t('100+'), result.tons?.[0]],
+            [t('140+'), result.tons?.[1]],
+            [t('180'), result.tons?.[2]],
+            [t('Busts'), result.busts],
+        ].filter(([, value]) => value),
+    },
     // the visits of every leg on the scoreboard (see legSheet)
     legSheet: (darts) => shortLegSheet(darts),
     // the best leg of the simulated thrower, by the legs played: in three legs about 24 darts for a 50

@@ -18,8 +18,9 @@ import FigureValue from '../../elements/figure.value';
  * rows: [{ key, label, format?, detail?, lowerIsBetter?, neutral?, long? (a long text, smaller beside a player alone), record? (a new best, in gold) }]
  * levelOf(player): the level the player played at, { level, by, value } of
  * judgeLevel (rules/levels.play.js), or null; shown as an estimate under the score.
+ * rulesOf(player): the rules the player played by when not everyone's (a handicap, e.g. "301 · SI/SO"), under the name.
  */
-const GameResultHeader = ({ game, players, title, subtitle, scoreOf, scoreDetailOf, rows, figures, actions, levelOf = null, footer = null, celebrate = false, className = 'mb-4' }) => {
+const GameResultHeader = ({ game, players, title, subtitle, scoreOf, scoreDetailOf, rows, figures, actions, levelOf = null, rulesOf = null, footer = null, celebrate = false, className = 'mb-4' }) => {
     // the winner, or in doubles both partners
     const won = (player) => Boolean(game.playerModels?.[player.id]?.hasWonGame);
     const winner = players.find(won);
@@ -63,6 +64,7 @@ const GameResultHeader = ({ game, players, title, subtitle, scoreOf, scoreDetail
                                 }
                             </span>
                             <span className="result-hero-name fw-semibold text-default text-center text-truncate" title={player.nickname}>{player.nickname}</span>
+                            {rulesOf?.(player) && <span className="result-hero-rules" title={t('Handicap')}><i className="pi pi-sliders-h" aria-hidden="true" />{rulesOf(player)}</span>}
                             {/* the others keep the space, so every score stays at the same height */}
                             {winner &&
                                 <span className={`result-hero-winner ${won(player) ? '' : 'is-placeholder'}`} aria-hidden={!won(player)}>{t('Winner')}</span>

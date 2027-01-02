@@ -396,7 +396,7 @@ http.createServer((req, res) => {
         }
         if (path === '/__test/notifications' && req.method === 'POST') {
             notifications.splice(0, notifications.length,
-                { id: 'nt1', kind: 'badgeEarned', title: 'You earned the badge Champion', body: 'Win a tournament of your club', link: '/badges', at: new Date().toISOString(), read: false },
+                { id: 'nt1', kind: 'ratingPassedBy', title: 'Lex passed you in the club rating', body: 'You are now place 2.', link: '/me', club: 'c2', at: new Date().toISOString(), read: false },
                 { id: 'nt2', kind: 'tournamentWon', title: 'Patch Panther wins Autumn Cup', link: '/tournaments', at: new Date().toISOString(), read: true });
             return send(res, 200, {});
         }

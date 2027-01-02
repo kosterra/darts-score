@@ -713,12 +713,13 @@ const toWin = (mode, count) => {
 /**
  * Whether the player won the match in its deciding leg: before the last leg
  * they and their strongest opponent each needed one more leg (and one more set
- * in a match over sets). A match of a single leg has no deciding leg.
+ * in a match over sets). A match of a single leg has no deciding leg; with
+ * two clear legs it is the sudden-death leg.
  */
 export const wonInDecidingLeg = (game, playerId) => {
     const legsNeeded = toWin(game.legMode, game.numberOfLegs);
     const setsNeeded = toWin(game.setMode, game.numberOfSets);
-    if (legsNeeded === 1 && setsNeeded === 1) return false;
+    if (legsNeeded === 1 && setsNeeded === 1 && !game.twoClearLegs) return false;
 
     const sets = Object.entries(withView('x01', game).allSetsThrows ?? {})
         .sort(([a], [b]) => number(a) - number(b))
@@ -742,7 +743,9 @@ export const wonInDecidingLeg = (game, playerId) => {
     finished.slice(0, -1).forEach(leg => legsWon.set(winnerOf(leg), (legsWon.get(winnerOf(leg)) ?? 0) + 1));
 
     const opponents = [...new Set((game.players ?? []).map(id => keyOf[id] ?? id))].filter(id => id !== side);
-    const onTheBrink = (id) => (legsWon.get(id) ?? 0) === legsNeeded - 1 && (setsWon.get(id) ?? 0) === setsNeeded - 1;
+    // two clear legs (two sides): the deciding set is only decided by its sudden-death leg, level two legs past the target
+    const legsToDecide = game.twoClearLegs && opponents.length === 1 ? legsNeeded + 3 : legsNeeded;
+    const onTheBrink = (id) => (legsWon.get(id) ?? 0) === legsToDecide - 1 && (setsWon.get(id) ?? 0) === setsNeeded - 1;
     return onTheBrink(side) && opponents.some(onTheBrink);
 };
 

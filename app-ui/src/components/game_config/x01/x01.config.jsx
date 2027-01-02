@@ -10,6 +10,7 @@ import PlayerPicker from '../config_components/player.picker';
 import X01HandicapConfig from '../config_components/x01.handicap.config';
 import DoublesConfig from '../config_components/doubles.config';
 import FlyingDartsConfig from '../config_components/flying.darts.config';
+import TwoClearLegsConfig from '../config_components/two.clear.legs.config';
 import GameSetupStart from '../config_components/game.setup.start';
 import GameSetupMemory from '../config_components/game.setup.memory';
 import QuickFormats from '../config_components/quick.formats';
@@ -29,9 +30,9 @@ import useLinkedPlayers from '../../../utils/use.linked.players';
 import useGameRules from '../../games/common/game.rules';
 import UpLink from '../../elements/up.link';
 
-const SETTINGS = ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull', 'flyingDarts'];
-// the settings that are words; the others are numbers
-const WORDS = ['setMode', 'legMode', 'legInMode', 'legOutMode', 'flyingDarts', 'legStarter', 'bull'];
+const SETTINGS = ['startingScore', 'legInMode', 'legOutMode', 'setMode', 'numberOfSets', 'legMode', 'numberOfLegs', 'legStarter', 'roundLimit', 'bull', 'flyingDarts', 'twoClearLegs'];
+// the settings that are words (or yes and no); the others are numbers
+const WORDS = ['setMode', 'legMode', 'legInMode', 'legOutMode', 'flyingDarts', 'legStarter', 'bull', 'twoClearLegs'];
 
 // the most points the players' own starting scores differ by
 const spreadOf = (handicap) => {
@@ -102,6 +103,7 @@ const X01Config = () => {
         setsAndLegs,
         // a handicap and a friendly game are said too, so nothing is hidden behind the closed settings
         handicap && !doubles ? t('Handicap') : null,
+        game.twoClearLegs && sides <= 2 ? t('Two clear legs') : null,
         friendly ? t('Friendly') : null,
     ].filter(Boolean).join(' · ');
     // the club's defaults as a quick format, where the settings come from, and whether they are open
@@ -159,6 +161,7 @@ const X01Config = () => {
         try {
             const newGame = await X01Service.createX01Game({
                 ...club.withLocks(game),
+                twoClearLegs: Boolean(game.twoClearLegs) && sides === 2,
                 ...(friendly ? { friendly: true } : {}),
                 ...(isDoubles ? { doubles: true } : {}),
                 ...(clubFormat ? { format: clubFormat.id } : {}),
@@ -219,6 +222,8 @@ const X01Config = () => {
                         modeOptions={club.options('setMode', SetsLegsConfigOptions.setLegModeOptions.values)}
                         locked={Object.fromEntries(['setMode', 'numberOfSets', 'legMode', 'numberOfLegs'].map(key => [key, club.locked(key)]))}
                     />
+                    {/* two players or teams: more would have no one clear ahead */}
+                    {sides <= 2 && <TwoClearLegsConfig game={game} onChange={(value) => changeSetting('twoClearLegs', value)} />}
                     <HouseRules game="x01" club={club} settings={game} onChange={changeSetting} />
                     <FlyingDartsConfig value={game.flyingDarts} onChange={(value) => changeSetting('flyingDarts', value)} />
                     {!handicapOff &&

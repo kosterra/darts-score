@@ -1,12 +1,8 @@
-import { dartPoints, isBust, newX01State, outModeOf, x01SettingsOf, x01Visit } from '../rules/x01';
+import { dartPoints, isBust, newX01State, nextLegWinsMatch, outModeOf, x01SettingsOf, x01Visit } from '../rules/x01';
 import { checkoutRoutes } from './checkout.routes';
 
-// the legs (or sets) it takes to win
-const needed = (mode, count) => (mode === 'Best of' ? Math.round(count / 2) : count);
-
-// one leg (and in sets one set) from the match: the next leg won wins it
-export const onTheBrinkOfMatch = (game, model) => model.currentSetLegsWon === needed(game.legMode, game.numberOfLegs) - 1
-    && (game.numberOfSets <= 1 || model.setsWon === needed(game.setMode, game.numberOfSets) - 1);
+// one leg (and in sets one set) from the match: the next leg won wins it (also with two clear legs)
+export const onTheBrinkOfMatch = (game, playerId) => nextLegWinsMatch(game, playerId);
 
 // a finish of one dart (D20, the bull …) by the player's out mode
 const oneDartFinish = (left, outMode) => checkoutRoutes(left, { dartsLeft: 1, outMode }).length > 0;
@@ -18,7 +14,7 @@ const oneDartFinish = (left, outMode) => checkoutRoutes(left, { dartsLeft: 1, ou
  */
 export const matchDartsInVisit = (game, playerId, darts) => {
     const model = game.playerModels?.[playerId];
-    if (!model || !onTheBrinkOfMatch(game, model)) return 0;
+    if (!model || !onTheBrinkOfMatch(game, playerId)) return 0;
     const outMode = outModeOf(game, playerId);
     const thrown = [];
     let left = model.score;

@@ -7,7 +7,7 @@ import { PLAYER_COLORS } from '../../stats/charts/chart.theme';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { describeRules, hasHandicap, outModeOf, rulesOf } from '../../../utils/x01.rules';
 import { legSummaryOf, nextOfTeam } from '../../../utils/x01.live';
-import { teamsOf } from '../../../rules/x01';
+import { suddenDeathLeg, teamsOf, twoClearNow } from '../../../rules/x01';
 import { checkoutRoutes, formatRoute, scoringTip, setupSuggestions } from '../../../utils/checkout.routes';
 import RouteLine from '../common/route.line';
 import WonCount from '../common/won.count';
@@ -92,11 +92,15 @@ const X01LiveHeader = () => {
                 <QuickHeroBrand />
                 <div className="x01-live-title">
                     <span className="text-default fw-semibold">
-                        {handicap ? t('Handicap') : game.startingScore}{teams && <> · {t('Doubles')}</>} · {game.setMode} {plural(game.numberOfSets, 'set')} · {game.legMode} {plural(game.numberOfLegs, 'leg')}
+                        {handicap ? t('Handicap') : game.startingScore}{teams && <> · {t('Doubles')}</>} · {game.setMode} {plural(game.numberOfSets, 'set')} · {game.legMode} {plural(game.numberOfLegs, 'leg')}{game.twoClearLegs && <> · {t('Two clear legs')}</>}
                     </span>
                     <span className="text-faint fs-8">
                         {handicap ? t('Own starting score and in/out per player') : `${game.legInMode} / ${game.legOutMode}`}
                         {t(' · {{value}}Leg {{currentSetLeg}}', { value: game.numberOfSets > 1 ? `Set ${game.currentSet} · ` : '', currentSetLeg: game.currentSetLeg })}
+                        {/* two clear legs in play: the set goes on until someone is two ahead */}
+                        {!game.hasWinner && twoClearNow(game) && (suddenDeathLeg(game)
+                            ? <span className="x01-live-decider"> · {t('Sudden-death leg')}</span>
+                            : <> · {t('Two clear legs needed')}</>)}
                     </span>
                 </div>
                 </div>

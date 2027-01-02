@@ -51,6 +51,8 @@ const legs = (mode, count, sets = null) => ({
 const bestOf = (count) => legs('Best of', count);
 const firstTo = (count) => legs('First to', count);
 const setsFirstTo = (count) => legs('Best of', 5, ['First to', count]);
+// as the PDC plays it: won by two clear legs (in sets, the deciding set), sudden death two legs past the target
+const clear = (rules) => ({ ...rules, twoClearLegs: true });
 const setsBestOf = (count) => legs('Best of', 5, ['Best of', count]);
 
 /**
@@ -64,8 +66,8 @@ export const PRESETS = [
     { id: 'miniWorld', rounds: [setsBestOf(5), setsBestOf(3)] },
     { id: 'playersChampionship', pdc: true, rounds: [bestOf(11)] },
     { id: 'europeanTour', pdc: true, rounds: [bestOf(15), bestOf(13), bestOf(11)] },
-    { id: 'worldMatchplay', pdc: true, rounds: [firstTo(18), firstTo(17), firstTo(16), firstTo(11), firstTo(10)] },
-    { id: 'worldChampionship', pdc: true, rounds: [setsFirstTo(7), setsFirstTo(6), setsFirstTo(5), setsFirstTo(4), setsFirstTo(4), setsFirstTo(3)] },
+    { id: 'worldMatchplay', pdc: true, rounds: [firstTo(18), firstTo(17), firstTo(16), firstTo(11), firstTo(10)].map(clear) },
+    { id: 'worldChampionship', pdc: true, rounds: [setsFirstTo(7), setsFirstTo(6), setsFirstTo(5), setsFirstTo(4), setsFirstTo(4), setsFirstTo(3)].map(clear) },
 ];
 
 export const presetById = (id) => PRESETS.find(preset => preset.id === id) ?? null;
@@ -94,11 +96,12 @@ export const presetRules = (preset, size) => {
 // the rounds of a tournament of up to maxPlayers, with the rules of a preset and no dates yet
 export const roundsOfPreset = (presetId, maxPlayers) => roundSizes(maxPlayers).map(size => ({ size, date: null, rules: presetRules(presetById(presetId), size) }));
 
-// how many legs a round lasts at most: "Best of 5 legs" 5, "First to 3 sets of best of 5 legs" 25
+// how many legs a round lasts at most: "Best of 5 legs" 5, "First to 3 sets of best of 5 legs" 25;
+// two clear legs add up to 6 in the deciding set (level two past the target, then the sudden-death leg)
 export const maxLegs = (rules) => {
     const legsPerSet = rules.legMode === 'First to' ? rules.numberOfLegs * 2 - 1 : rules.numberOfLegs;
     const sets = rules.setMode === 'First to' ? rules.numberOfSets * 2 - 1 : rules.numberOfSets;
-    return legsPerSet * sets;
+    return legsPerSet * sets + (rules.twoClearLegs ? 6 : 0);
 };
 
 /**
@@ -145,6 +148,7 @@ const cleanX01Rules = (rules) => ({
     numberOfSets: Number(rules.numberOfSets),
     legMode: rules.legMode,
     numberOfLegs: Number(rules.numberOfLegs),
+    ...(rules.twoClearLegs === true ? { twoClearLegs: true } : {}),
 });
 
 /**

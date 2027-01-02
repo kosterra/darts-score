@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { trainingOf } from '../rules/trainings';
-import { trainingStanding, usualMove } from './training.standing';
+import { trainingStanding, usualFigure, usualMove } from './training.standing';
 
 const entry = (kind, player, score, daysAgo, settings = {}, playLevels = []) => ({
     kind, settings, score, player: { id: player }, createdAt: new Date(Date.UTC(2026, 11, 20 - daysAgo)).toISOString(), playLevels,
@@ -63,5 +63,27 @@ describe('how the usual result moved with an attempt, for the result', () => {
         expect(usualMove(bobs, finished('bobs27', 300, [entry('bobs27', 'p1', 300, 1)])).move).toBeNull();
         expect(usualMove(bobs, finished('bobs27', 300, []))).toBeNull();
         expect(usualMove(bobs, finished('bobs27', 300, [entry('bobs27', 'p2', 300, 1)]))).toBeNull();
+    });
+});
+
+describe('the usual value of a figure of the result', () => {
+    it('the mean over the latest attempts with the same settings that have it', () => {
+        const short = trainingOf('shortleg');
+        const average = short.over.kpis[0].of;
+        const withResult = (player, result, daysAgo, settings = { legs: 3 }) => ({ ...entry('shortleg', player, 20, daysAgo, settings), result });
+        const entries = [
+            withResult('p1', { average: 50 }, 1),
+            withResult('p1', { average: 40 }, 2),
+            // an older result without the figure, another board and another player do not count
+            withResult('p1', {}, 3),
+            withResult('p1', { average: 90 }, 4, { legs: 10 }),
+            withResult('p2', { average: 99 }, 1),
+        ];
+        expect(usualFigure(short, entries, 'p1', { legs: 3 }, average)).toBe(45);
+        expect(usualFigure(short, entries, 'p3', { legs: 3 }, average)).toBeNull();
+        expect(usualFigure(short, null, 'p1', { legs: 3 }, average)).toBeNull();
+        // the checkout rate as a share of the darts at a double
+        expect(short.over.kpis[2].of({ doubles: 3, atDouble: 12 })).toBe(25);
+        expect(short.over.facts({ bestCheckout: 40, bestVisit: 100, tons: [1, 0, 0], busts: 0 }).map(([label]) => label)).toEqual(['Highest checkout', 'Highest visit', '100+']);
     });
 });

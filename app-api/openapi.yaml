@@ -21,7 +21,7 @@ info:
 
 
     **Global admins** look after the installation (`/api/admin`, `/api/users`) and belong to no club.
-  version: 2026.12.8
+  version: 2027.1.0
   license:
     name: AGPL-3.0-only
     url: https://www.gnu.org/licenses/agpl-3.0.html
@@ -10443,6 +10443,10 @@ components:
         numberOfLegs:
           type: integer
           example: 3
+        twoClearLegs:
+          type: boolean
+          default: false
+          description: 'Two players or teams only: the deciding set (without sets, the match) is won two legs ahead; level two legs past the target, one sudden-death leg decides'
         numberOfPlayers:
           type: integer
           enum:

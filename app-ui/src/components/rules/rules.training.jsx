@@ -38,10 +38,10 @@ import { t } from '../../utils/i18n';
 import useGameRules from '../games/common/game.rules';
 import GameResultHeader from '../stats/common/game.result.header';
 import PlayLevelTag from '../elements/play.level.tag';
-import { trainingStanding, usualMove } from '../../utils/training.standing';
+import { trainingStanding, usualFigure, usualMove } from '../../utils/training.standing';
 import { judgeLevel } from '../../rules/levels.play';
 import PlayerService from '../../services/player.service';
-import { checkoutRoutes, formatRoute, setupSuggestions } from '../../utils/checkout.routes';
+import { checkoutRoutes, formatRoute, scoringTip, setupSuggestions } from '../../utils/checkout.routes';
 import useGamePreferences from '../../utils/use.game.preferences';
 import FigureValue from '../elements/figure.value';
 import ResumedNote from './resumed.note';
@@ -175,11 +175,18 @@ const OTHER_WAYS = 4;
 /**
  * The ways out of a checkout training, as in X01: the usual way with the
  * darts left in the visit (the player's own doubles first) and a few others;
- * without a finish what to set up. ways: { routes, setup, profile }
+ * without a finish what to set up, or what to score on the way down (Shortest leg from 501).
+ * ways: { routes, setup, tip, left, dartsLeft, profile }
  */
 const TrainingWaysOut = ({ ways }) => {
-    const { routes, setup, profile } = ways;
+    const { routes, setup, tip, left, dartsLeft, profile } = ways;
     const others = routes.slice(1, 1 + OTHER_WAYS);
+    // too far for a plan: the treble to stay on, and the one to switch to when it is blocked
+    const main = profile?.mainTreble === 'T19' || profile?.mainTreble === 'T18' ? profile.mainTreble : 'T20';
+    const other = main === 'T20' ? 'T19' : 'T20';
+    const status = left > 170
+        ? t('{{score}} left: no finish in one visit (170 is the highest).', { score: left })
+        : dartsLeft === 1 ? t('No finish for {{score}} with 1 dart and a double.', { score: left }) : t('No finish for {{score}} with {{darts}} darts and a double.', { score: left, darts: dartsLeft });
     return (
         <div className="x01-ways">
             {routes.length > 0 &&
@@ -205,6 +212,28 @@ const TrainingWaysOut = ({ ways }) => {
                     </div>
                 </div>
             }
+            {/* as in X01: on the way down what to score, far away the treble to stay on */}
+            {tip?.darts &&
+                <div className="x01-ways-group">
+                    <span className="x01-ways-label">{t('Score')}</span>
+                    <div className="x01-ways-setup">
+                        <span className="x01-ways-route is-preferred">{formatRoute(tip.darts)}</span>
+                        <span className="x01-route-leaves text-subtle fs-8"><i className="pi pi-arrow-right" aria-hidden="true" />{t('leaves')}{' '}<strong className="text-default">{tip.leaves}</strong></span>
+                    </div>
+                </div>
+            }
+            {tip && !tip.darts &&
+                <div className="x01-ways-group">
+                    <span className="x01-ways-label">{t('Aim at')}</span>
+                    <div className="x01-ways-setup">
+                        <span className="x01-ways-route is-preferred">{main}</span>
+                        <span className="x01-ways-route">{other}</span>
+                        <span className="text-subtle fs-8">{t('if the')}{' '}{main.slice(1)}{' '}{t('is blocked')}</span>
+                    </div>
+                </div>
+            }
+            {!routes.length && (setup || tip) &&
+                <span className="x01-ways-note">{status}{tip?.darts ? (tip.advice ? ` ${tip.advice}` : t(' This leaves a finish for the next visit.')) : ''}</span>}
             {routes.length > 0 && profile?.doubleSource === 'set' &&
                 <span className="x01-ways-note">
                     {(profile.favouriteDoubles?.length ?? 0) > 1
@@ -369,9 +398,12 @@ const RulesTraining = () => {
         const out = definition.checkout(replay.state, { settings: replay.settings });
         if (!out) return null;
         const { left, dartsLeft } = out;
-        const throwing = { dartsLeft, outMode: 'Double Out', doubles: checkoutProfile?.doubleOrder ?? [] };
+        const throwing = { dartsLeft, outMode: 'Double Out', doubles: checkoutProfile?.doubleOrder ?? [], mainTreble: checkoutProfile?.mainTreble };
         const routes = checkoutRoutes(left, throwing);
-        return { routes, setup: routes.length ? null : setupSuggestions(left, throwing)[0] ?? null, profile: checkoutProfile };
+        const setup = routes.length ? null : setupSuggestions(left, throwing)[0] ?? null;
+        // neither a finish nor a setup: what to score, as in X01
+        const tip = routes.length || setup ? null : scoringTip(left, throwing);
+        return { routes, setup, tip, left, dartsLeft, profile: checkoutProfile };
     }, [replay, ended, hopeless, definition, preferences.waysOut, checkoutProfile]);
 
     const saveResult = useCallback(async (done, attempt) => {
@@ -468,7 +500,26 @@ const RulesTraining = () => {
         if (!running?.darts.length && !pending.length) return;
         setUndone(last => ({ count: (last?.count ?? 0) + 1, status: definition.status(view.state, { settings: view.settings, visitDarts: staged ? pending.length : (definition.inVisit ? definition.inVisit(view.state, { settings: view.settings }) : running.darts.length % 3) }) }));
         if (pending.length) setRunning({ ...running, pending: pending.slice(0, -1), ...(running.pendingPositions && { pendingPositions: running.pendingPositions.slice(0, pending.length - 1) }) });
-        else setRunning({ ...running, darts: running.darts.slice(0, -1), ...(running.positions && { positions: running.positions.slice(0, running.darts.length - 1) }) });
+        else if (staged) {
+            // as in X01: the visit entered last comes back into the fields, to be changed or cleared dart by dart
+            const from = lastVisitStart();
+            setRunning({
+                ...running,
+                darts: running.darts.slice(0, from),
+                pending: running.darts.slice(from),
+                ...(running.positions && { positions: running.positions.slice(0, from), pendingPositions: running.positions.slice(from) }),
+            });
+        } else setRunning({ ...running, darts: running.darts.slice(0, -1), ...(running.positions && { positions: running.positions.slice(0, running.darts.length - 1) }) });
+    };
+    // where the visit entered last starts: up to three darts back, after the visit before it ended
+    // (three darts, a bust or an attempt that ended with fewer)
+    const lastVisitStart = () => {
+        const count = running.darts.length;
+        for (let from = count - 1; from > Math.max(0, count - 3); from--) {
+            const before = replayTraining(definition, { ...running, darts: running.darts.slice(0, from) });
+            if (before.done || inVisitOf(before.state, from) === 0) return from;
+        }
+        return Math.max(0, count - 3);
     };
     // the × in a dart's field (as in X01): that dart out of the visit, the later ones move up
     const clearDart = (index) => {
@@ -590,6 +641,45 @@ const RulesTraining = () => {
         };
         // the figures of the result, in a grid on the card below the header (on tiles in the header
         // they crowded out the name)
+        // a training with a layout of its own for the end (Shortest leg): the legs, three figures big
+        // against the player's usual, the rest on one quiet line
+        const overLayout = over && definition.over && (() => {
+            const result = replay.result;
+            const legs = definition.over.legs?.(result) ?? [];
+            const shortest = legs.length ? Math.min(...legs) : null;
+            const facts = definition.over.facts?.(result) ?? [];
+            return <>
+                {legs.length > 1 &&
+                    <span className="rules-over-legs">
+                        <span className="rules-over-legs-label">{t('Legs')}</span>
+                        {legs.map((darts, index) => <span key={index} className={`rules-over-leg tabular-nums ${darts === shortest ? 'is-best' : ''}`}>{darts}</span>)}
+                    </span>}
+                <span className="rules-over-kpis">
+                    {definition.over.kpis.map(kpi => {
+                        const value = kpi.of(result);
+                        const usual = usualFigure(definition, hitEntries, playerId, replay.settings, kpi.of);
+                        const moved = value != null && usual != null && kpi.format(Math.abs(value - usual)) !== kpi.format(0);
+                        const detail = kpi.detail?.(result);
+                        return (
+                            <span key={kpi.label} className="rules-over-kpi">
+                                <span className="rules-over-kpi-value tabular-nums">{value == null ? '–' : kpi.format(value)}</span>
+                                <span className="rules-over-kpi-label">{kpi.label}</span>
+                                {value != null && usual != null &&
+                                    <span className={`rules-over-kpi-move ${moved ? (value > usual ? 'is-up' : 'is-down') : ''}`}>
+                                        {moved && <><i className={`pi ${value > usual ? 'pi-arrow-up' : 'pi-arrow-down'}`} aria-hidden="true" />{kpi.format(Math.abs(value - usual))}{' '}</>}
+                                        <span className="text-faint">{t('usual {{value}}', { value: kpi.format(usual) })}</span>
+                                    </span>}
+                                {detail && <span className="rules-over-kpi-detail">{detail}</span>}
+                            </span>
+                        );
+                    })}
+                </span>
+                {facts.length > 0 &&
+                    <span className="rules-over-facts">
+                        {facts.map(([label, value]) => <span key={label}>{label}{' '}<strong className="tabular-nums">{value}</strong></span>)}
+                    </span>}
+            </>;
+        })();
         const resultFigures = over && (
             <span className="rules-over-figures">
                 {overFigures.filter(entry => entry !== ownFigure).map(([label, value]) => (
@@ -609,7 +699,7 @@ const RulesTraining = () => {
                     rulesId={kind}
                     title={[definition.title, ...chosenLabels(definition, replay.settings)].join(' · ')}
                     // the double to throw at is the big figure already: not again under the title
-                    subtitle={over ? t('Result') : definition.heroTarget || definition.noteTarget ? undefined : target}
+                    subtitle={over ? definition.over?.label(replay.result) ?? t('Result') : definition.heroTarget || definition.noteTarget ? undefined : target}
                     rows={overRow ? [overRow] : [{
                         player: running.player,
                         isTurn: true,
@@ -638,6 +728,7 @@ const RulesTraining = () => {
                                 : busted && ways ? <span className="x01-live-route" aria-hidden="true" />
                                 : ways?.routes[0] ? <span className="x01-live-route"><RouteLine routes={ways.routes} /></span>
                                 : ways?.setup ? <span className="x01-live-route is-setup">{formatRoute(ways.setup.darts)}</span>
+                                : ways?.tip?.darts ? <span className="x01-live-route is-setup">{formatRoute(ways.tip.darts)}</span>
                                     : definition.noteTarget
                                         // the double to throw at under the points, in the accent (played again when it
                                         // changes, also by an undo), and the curve of the points so far
@@ -680,15 +771,16 @@ const RulesTraining = () => {
                             ? <div className={`rules-over ${newBest ? 'is-best' : ''}`} role="status">
                                 <i className={`pi ${newBest ? 'pi-trophy' : 'pi-flag'} rules-over-icon`} aria-hidden="true" />
                                 <span className="rules-over-title">{newBest ? t('New personal best!') : t('Training over')}</span>
-                                {/* the result against the best so far, or the first one with these settings */}
-                                <span className="rules-over-result">
+                                {/* the result against the best so far, or the first one with these settings (with a
+                                    layout of its own only a new best: the header says the best and the usual) */}
+                                {(!overLayout || newBest) && <span className="rules-over-result">
                                     {newBest
                                         ? t('{{result}}: your best so far was {{best}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best) })
                                         : standing?.attempts
                                             ? t('{{result}}: your best is {{best}}, usually {{usual}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best), usual: definition.format(standing.usual) })
                                             : t('{{result}}: your first result with these settings.', { result: definition.format(replay.result.score) })}
-                                </span>
-                                {resultFigures}
+                                </span>}
+                                {overLayout || resultFigures}
                                 <span className="rules-over-hint">{t('Save the result, or undo the last dart if it was entered wrong.')}</span>
                                 <div className="rules-over-actions">
                                     <Button label={t('Save the result')} icon="pi pi-check" size="small" onClick={saveFinished} autoFocus />
