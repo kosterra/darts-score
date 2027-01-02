@@ -44,7 +44,7 @@ const TrainingRecordsWidget = ({ widget }) => {
                 <div className="records-grid training-records">
                     {rows.map(row => (
                         <div key={row.kind} className={`record-card training-record ${row.mine ? 'is-mine' : ''}`}>
-                            <Link to={`/training/${row.kind}`} className="record-icon training-record-icon" aria-label={trainingTitle(row.kind)}>
+                            <Link to={`/training/${row.kind}`} className="training-record-icon flex-shrink-0" aria-label={trainingTitle(row.kind)}>
                                 <GameTypeIcon type={trainingIcon(row.kind)} />
                             </Link>
                             <div className="d-flex flex-column min-w-0 flex-grow-1">

@@ -812,11 +812,6 @@
     line-height: 1.25;
 }
 
-// a narrow tile (a small widget, a phone): the icon makes room for the name
-@container record-card (max-width: 13rem) {
-    .record-icon { display: none; }
-}
-
 .record-icon {
     display: inline-flex;
     align-items: center;
@@ -828,6 +823,12 @@
     // the softer gold of the game tiles (Cricket's)
     background: color-mix(in srgb, var(--c-game-cricket) 16%, transparent);
     color: var(--c-game-cricket);
+}
+
+// a narrow tile (a small widget, a phone): the icon makes room for the name; after .record-icon, so
+// it is not overridden by its display
+@container record-card (max-width: 13rem) {
+    .record-icon { display: none; }
 }
 
 .record-value {
