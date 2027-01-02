@@ -116,17 +116,34 @@ const YearPage = () => {
         setSharing(true);
         try {
             // six figures: the wins, the X01 ones, the longest weekly streak, the trainings (the days and badges where there is none)
+            // nine figures: the wins, the X01 ones, the moments and runs, the trainings and badges
             const weeksRun = review.streaks?.weeksInARow?.weeks;
+            const moments = review.moments ?? {};
             const figures = [
                 { value: number(review.games.wins), label: t('wins') },
                 ...(x01?.average ? [{ value: number(x01.average, 1), label: t('3-dart average') }] : []),
                 ...(x01?.oneEighties ? [{ value: number(x01.oneEighties), label: t('180s') }] : []),
                 ...(x01?.highestCheckout ? [{ value: number(x01.highestCheckout), label: t('Highest checkout') }] : []),
-                weeksRun ? { value: tn(weeksRun, '{{count}} week', '{{count}} weeks'), label: t('Best weekly streak') } : { value: number(review.days), label: t('days at the board') },
+                ...(x01?.checkoutRate ? [{ value: `${number(x01.checkoutRate, 1)} %`, label: t('Checkout rate') }] : []),
+                ...(x01?.bestLeg ? [{ value: t('{{bestLeg}} darts', { bestLeg: x01.bestLeg }), label: t('Best 501 leg') }] : []),
+                ...(moments.nineDarters ? [{ value: number(moments.nineDarters), label: t('Nine-darters') }] : []),
+                ...(moments.bigFish ? [{ value: number(moments.bigFish), label: t('Big Fish (170)') }] : []),
+                ...(moments.tonPlusFinishes ? [{ value: number(moments.tonPlusFinishes), label: t('100+ finishes') }] : []),
+                ...(weeksRun ? [{ value: tn(weeksRun, '{{count}} week', '{{count}} weeks'), label: t('Best weekly streak') }] : []),
+                ...(review.streaks?.wins > 1 ? [{ value: number(review.streaks.wins), label: t('Wins in a row') }] : []),
                 ...(review.trainings ? [{ value: number(review.trainings), label: tn(review.trainings, 'training', 'trainings') }] : []),
                 ...(review.badges.count ? [{ value: number(review.badges.count), label: t('badges') }] : []),
                 { value: number(review.days), label: t('days at the board') },
-            ].filter((figure, index, all) => all.findIndex(other => other.label === figure.label) === index).slice(0, 6);
+            ].slice(0, 9);
+            // the highlights of the year in words
+            const facts = [
+                review.busiestMonth && { label: t('The busiest month'), value: monthName(review.busiestMonth.month).replace(/^./, letter => letter.toUpperCase()) },
+                review.doubles && { label: t('Your favourite double'), value: `${review.doubles.double} · ${number(review.doubles.rate, 1)} %` },
+                training?.mostTrained && { label: t('Trained most'), value: trainingTitle(training.mostTrained.kind) },
+                training?.clubRecords?.length ? { label: t('Club records held'), value: number(training.clubRecords.length) }
+                    : training?.personalBests ? { label: t('Personal bests'), value: number(training.personalBests) } : null,
+                review.streaks?.daysInARow && { label: t('Days in a row at the board'), value: number(review.streaks.daysInARow.days) },
+            ].filter(Boolean).slice(0, 4);
             const change = yearChangeText(review.games.total, previous?.games, previous?.year);
             const start = averageLevelByKey(review.levels?.start);
             const end = averageLevelByKey(review.levels?.end);
@@ -139,6 +156,7 @@ const YearPage = () => {
                 tag: start && end ? (start.key === end.key ? `≈ ${end.name}` : `≈ ${start.name} → ≈ ${end.name}`) : null,
                 hero: { value: number(review.games.total), label: tn(review.games.total, 'game played', 'games played'), detail: change?.text, up: change?.up },
                 figures,
+                facts,
                 people: [person(review.opponent, t('Rival')), person(review.beaten, t('Beaten most')), person(review.nemesis, t('Nemesis'))],
             }, { filename: `legmate-${review.year}-${review.player.nickname}.png`, text: t('My year in darts {{year}}', { year: review.year }) });
             if (result === 'saved') toast.current?.show({ severity: 'success', summary: t('Year in darts {{year}}', { year: review.year }), detail: t('The picture is saved.'), life: 3000 });

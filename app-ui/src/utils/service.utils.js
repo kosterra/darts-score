@@ -72,6 +72,8 @@ export const answerError = async (response) => {
  * the parsed response and rejects with the API's own error message.
  */
 export const requestJSON = async (url, { method = 'GET', body, clubId } = {}) => {
+    // when it was sent: an answer to a request sent before logging in does not end the new session
+    const sentAt = Date.now();
     let response;
     try {
         response = await fetch(url, {
@@ -89,7 +91,7 @@ export const requestJSON = async (url, { method = 'GET', body, clubId } = {}) =>
     const data = translateAnswer(await response.json().catch(() => ({})));
     if (!response.ok) {
         // the session ended (timeout, logged out elsewhere): the app goes back to the login
-        if (response.status === 401 && !url.startsWith('/api/auth/')) window.dispatchEvent(new Event(SESSION_ENDED));
+        if (response.status === 401 && !url.startsWith('/api/auth/')) window.dispatchEvent(new CustomEvent(SESSION_ENDED, { detail: { sentAt } }));
         // without a message of the API (e.g. the error page of a proxy in front), at least the status
         const error = new Error(data.errors?.join(' ') || data.message || response.statusText || t('The server answered with an error ({{status}}). Please try again later.', { status: response.status }));
         error.status = response.status;

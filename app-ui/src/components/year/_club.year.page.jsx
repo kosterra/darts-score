@@ -110,11 +110,23 @@ const ClubYearPage = () => {
                 ...(review.clubNights ? [{ value: number(review.clubNights), label: t('club nights') }] : []),
                 ...(review.oneEighties ? [{ value: number(review.oneEighties), label: t('180s') }] : []),
                 ...(moments.highestCheckout ? [{ value: number(moments.highestCheckout), label: t('Highest checkout') }] : []),
+                ...(moments.nineDarters ? [{ value: number(moments.nineDarters), label: t('Nine-darters') }] : []),
+                ...(moments.bigFish ? [{ value: number(moments.bigFish), label: t('Big Fish (170)') }] : []),
                 ...(moments.tonPlusFinishes ? [{ value: number(moments.tonPlusFinishes), label: t('100+ finishes') }] : []),
+                ...(moments.bullFinishes ? [{ value: number(moments.bullFinishes), label: t('Bull finishes') }] : []),
+                ...(streaks.weeksInARow ? [{ value: tn(streaks.weeksInARow.weeks, '{{count}} week', '{{count}} weeks'), label: t('Best weekly streak') }] : []),
                 ...(trainings?.total ? [{ value: number(trainings.total), label: tn(trainings.total, 'training', 'trainings') }] : []),
                 ...(trainings?.records ? [{ value: number(trainings.records), label: t('Club records broken') }] : []),
-                ...(review.rivalry ? [{ value: review.rivalry.players.map(player => player.wins).join('–'), label: review.rivalry.players.map(player => player.nickname).join(' – ') }] : []),
-            ].slice(0, 6);
+                { value: number(review.days), label: t('days at the board') },
+            ].slice(0, 9);
+            // the highlights of the year in words
+            const facts = [
+                review.busiestMonth && { label: t('The busiest month'), value: monthName(review.busiestMonth.month).replace(/^./, letter => letter.toUpperCase()) },
+                review.rivalry && { label: t('The rivalry of the year'), value: review.rivalry.players.map(player => `${player.nickname} ${player.wins}`).join(' – ') },
+                streaks.wins && { label: t('Wins in a row'), value: `${streaks.wins.nickname} · ${number(streaks.wins.wins)}` },
+                trainings?.mostTrained && { label: t('Trained most'), value: trainingTitle(trainings.mostTrained.kind) },
+                review.busiestDay && { label: t('Games in one day'), value: `${number(review.busiestDay.games)} · ${dayName(review.busiestDay.day)}` },
+            ].filter(Boolean).slice(0, 4);
             const winners = ['champion', 'average', 'improved', 'oneEighties', 'checkout', 'mostGames']
                 .map(id => review.awards.find(award => award.id === id)).filter(Boolean).slice(0, 3)
                 .map(award => ({ label: award.id === 'champion' ? t('Champion') : AWARDS[award.id].title, name: award.player.nickname, detail: AWARDS[award.id].value(award.value), image: resolvePlayerImg(award.player.profileImg), initials: resolvePlayerInitials(award.player.firstname || award.player.nickname, award.player.lastname ?? '') }));
@@ -126,6 +138,7 @@ const ClubYearPage = () => {
                 avatar: { square: true, image: resolveClubLogo(review.club.logo), initials: review.club.name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('') },
                 hero: { value: number(review.games.total), label: tn(review.games.total, 'game played', 'games played'), detail: change?.text, up: change?.up },
                 figures,
+                facts,
                 people: winners,
             }, { filename: `legmate-${review.year}-${review.club.name}.png`, text: t('The club\'s year {{year}}', { year: review.year }), gold: true });
             if (result === 'saved') toast.current?.show({ severity: 'success', summary: t('The club\'s year {{year}}', { year: review.year }), detail: t('The picture is saved.'), life: 3000 });

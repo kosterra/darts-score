@@ -245,7 +245,8 @@ function AppContent() {
     }
 
     // logged in again after the session ran out: back to the page it ended on
-    if (pathname === '/login' && returnTo) {
+    // (never to the login itself: that would draw nothing)
+    if (pathname === '/login' && returnTo && !returnTo.startsWith('/login')) {
         return <Navigate replace to={returnTo} />;
     }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import AuthContext from './auth.context';
 import AuthService from '../services/auth.service';
@@ -10,7 +10,7 @@ import { currentLanguage, setLanguage, takeLanguageChosenBeforeLogin } from './i
 import { connectGamePreferences } from './game.preferences';
 import { accountSaver } from './use.game.preferences';
 import { setAppearance, setClubAccent } from './appearance';
-
+import { returnPathOf } from './return.path';
 // whether this tab already has its club: then a reload keeps it
 const CLUB_CHOSEN_KEY = 'darts-score.clubChosen';
 const clubChosenInTab = () => {
@@ -89,6 +89,10 @@ const AuthState = ({ children }) => {
     const [returnTo, setReturnTo] = useState(null);
     // logged out on purpose: the public start page follows, not the login
     const [loggedOut, setLoggedOut] = useState(false);
+    // when the session started: a 401 to a request sent before it (on the login page) ends nothing
+    const startedAt = useRef(0);
+    // the end of the session is being handled (once, until the next one starts)
+    const ending = useRef(false);
 
     const selectClub = useCallback((clubId) => {
         setActiveClubId(clubId);
@@ -116,6 +120,8 @@ const AuthState = ({ children }) => {
     // fresh: a new login. The user's default club is selected then, and when the
     // app opens in a new tab or browser; a reload keeps the club worked in.
     const startSession = useCallback(async (sessionUser, fresh = false) => {
+        startedAt.current = Date.now();
+        ending.current = false;
         const loggedInUser = await settleLanguage(sessionUser);
         // the app starts again in the account's language
         if (!loggedInUser) return false;
@@ -168,7 +174,7 @@ const AuthState = ({ children }) => {
                 if (current) await startSession(current);
                 else {
                     forgetOfflineSession();
-                    setReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+                    setReturnTo(returnPathOf(window.location));
                     setSessionEnded(true);
                     setUser(null);
                     setClubs([]);
@@ -248,10 +254,19 @@ const AuthState = ({ children }) => {
     }, []);
 
     // the session timed out (or was ended elsewhere): back to the login, with a note
-    const endSession = useCallback(async () => {
+    const endSession = useCallback(async (event) => {
+        // the answer to a request sent before this session started (a page still loading as
+        // the login went through): not the end of the new session, which logging out would be
+        if (event?.detail?.sentAt && event.detail.sentAt < startedAt.current) return;
+        // once: several requests answer 401 together when a session ran out, and a later one
+        // would otherwise note the login (shown by then) as the page to come back to
+        if (ending.current) return;
+        ending.current = true;
+        // the page open now, before waiting for the logout
+        const back = returnPathOf(window.location);
         forgetOfflineSession();
         await AuthService.logout().catch(() => {});
-        setReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+        setReturnTo(back);
         setSessionEnded(true);
         setUser(null);
         setClubs([]);
