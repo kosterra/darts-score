@@ -13,6 +13,8 @@ const CHANGELOG = [
         changes: [
             t('The result of every training looks like Shortest leg\'s: your result big under your name and its figures big beside it, when the training is over and once it is saved; on a computer the end of a training uses the whole width.'),
             t('A new dashboard widget, Training records, shows a card for every training with the club\'s best three players, each with their best, in gold, silver and bronze, and the date of the record; each card opens its training.'),
+            t('Every ranking shows its places the same way: the first three with medals in gold, silver and bronze, the others with their number, on the leaderboards, the training scoreboards, Most badges, the club night standings and Recent trainings.'),
+            t('Fix: in a narrow Club records card the icon makes room again, so the record and the name are no longer squeezed.'),
         ],
     },
     {
