@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Avatar } from 'primereact/avatar';
 import { Button } from 'primereact/button';
 import { Panel } from 'primereact/panel';
+import StreakFlames from "../../elements/streak.flames";
 import { FaFire, FaBullseye, FaTrophy, FaStopwatch, FaFlagCheckered, FaHashtag, FaCrosshairs, FaBolt } from "react-icons/fa6";
 import { GiDart } from "react-icons/gi";
 import dayjs from 'dayjs';
@@ -41,7 +42,6 @@ const formatNumber = (value) => new Intl.NumberFormat(locale()).format(value ?? 
 const percent = (part, whole) => whole ? `${Math.round(part * 100 / whole)} %` : '–';
 const weeks = (count) => tn(count, '{{count}} week', '{{count}} weeks');
 
-const STREAK_FLAMES = 5;
 // below this many rated games the club rating is still settling (as in app-api utils/compare.js)
 const RATING_MIN_GAMES = 5;
 
@@ -76,18 +76,6 @@ const requestOf = (filters, formats) => {
 };
 
 const isFiltered = (filters) => Object.entries(DEFAULT_FILTERS).some(([key, value]) => key !== 'range' && filters[key] !== value);
-
-/**
- * The weekly streak as five flames: one lit per week in a row, the rest grey
- * until they are reached. From five weeks on all five burn.
- */
-const StreakFlames = ({ weeks: count }) => (
-    <span className="streak-flames" aria-hidden="true">
-        {Array.from({ length: STREAK_FLAMES }, (_, index) => (
-            <FaFire key={index} className={index < count ? 'is-lit' : ''} />
-        ))}
-    </span>
-);
 
 // the colours of the game type tags
 const COLORS = GAME_COLORS;

@@ -34,9 +34,9 @@ vi.mock('../models/db.model.js', () => ({
             findById: (id) => lean(id === 'p2' ? { nickname: 'Ben' } : { nickname: 'Anna', badges: [{ badge: 'max180-1', earnedAt: new Date('2026-03-10T19:30:00Z') }, { badge: 'old', earnedAt: new Date('2025-05-01T00:00:00Z') }] }),
             find: () => lean([{ _id: 'p2', nickname: 'Ben' }, { _id: 'p4', nickname: 'Dario' }]),
         },
-        atc: { countDocuments: async (where) => (where.createdAt.$lt.getUTCFullYear() === 2026 ? 2 : 0) },
+        atc: { find: (where) => lean(where.createdAt.$lt.getUTCFullYear() === 2026 ? [{ createdAt: new Date('2026-01-12T19:00:00Z') }, { createdAt: new Date('2026-01-20T19:00:00Z') }] : []) },
         // one finished game against the bot, one left unfinished
-        x01Training: { countDocuments: async (where) => (where.createdAt.$lt.getUTCFullYear() === 2026 && where.hasWinner === true ? 1 : 0) },
+        x01Training: { find: (where) => lean(where.createdAt.$lt.getUTCFullYear() === 2026 && where.hasWinner === true ? [{ createdAt: new Date('2026-01-28T19:00:00Z') }] : []) },
         rulesTraining: { find: (where) => lean(rules.filter(entry => matches(entry, where))) },
     },
 }));
@@ -51,10 +51,10 @@ describe('your year in darts', () => {
         expect(review.x01.bestGame.game).toBe('g1');
         expect(review.days).toBe(3);
         expect(review.busiestMonth).toEqual({ month: 3, games: 2 });
-        expect(review.opponent).toEqual({ id: 'p2', nickname: 'Ben', games: 3, wins: 1, losses: 2 });
+        expect(review.opponent).toMatchObject({ id: 'p2', nickname: 'Ben', games: 3, wins: 1, losses: 2 });
         expect(review.beaten).toMatchObject({ id: 'p2', wins: 1 });
         expect(review.nemesis).toMatchObject({ id: 'p2', losses: 2 });
-        expect(review.streaks).toEqual({ wins: 1, bestDay: { day: '2026-03-10', games: 1 }, daysInARow: null });
+        expect(review.streaks).toEqual({ wins: 1, bestDay: { day: '2026-03-10', games: 1 }, daysInARow: null, weeksInARow: { weeks: 3, from: '2026-01-12' } });
         expect(review.moments).toMatchObject({ bigFish: 0, tonPlusFinishes: 1 });
         // the trainings: 2 Around the Clock (as many as Bob's 27, the first counted), 1 against the bot, 3 of the rules; two personal bests, the record of Bob's 27
         expect(review.trainings).toBe(6);
@@ -87,6 +87,14 @@ describe('your year in darts', () => {
         const { daysInARow } = await import('./year.review.js');
         expect(daysInARow(['2026-03-01', '2026-03-02', '2026-03-02', '2026-03-05', '2026-03-06', '2026-03-07'])).toEqual({ days: 3, from: '2026-03-05' });
         expect(daysInARow([])).toEqual({ days: 0, from: null });
+    });
+
+    it('counts the weeks in a row, Monday to Sunday', async () => {
+        const { weeksInARow } = await import('./year.review.js');
+        // 2026-03-01 is a Sunday: the 1st and the 2nd are two weeks; a gap of a week breaks the run
+        expect(weeksInARow(['2026-03-01', '2026-03-02', '2026-03-08', '2026-03-16', '2026-03-31', '2026-04-06', '2026-04-13'])).toEqual({ weeks: 3, from: '2026-03-31' });
+        expect(weeksInARow(['2026-03-02', '2026-03-08'])).toEqual({ weeks: 1, from: '2026-03-02' });
+        expect(weeksInARow([])).toEqual({ weeks: 0, from: null });
     });
 
     it('has a year to look back at from the first game on', () => {

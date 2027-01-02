@@ -20,6 +20,8 @@ const GAME_TYPES = [
     { kind: 'clock', model: () => db.clock },
     { kind: 'rules', model: () => db.rulesGame },
 ];
+// a player as the pages show one: the nickname, the names for the initials, the picture
+const pictureOf = (player) => ({ nickname: player?.nickname ?? '?', firstname: player?.firstname ?? '', lastname: player?.lastname ?? '', profileImg: player?.profileImg ?? null });
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 // the year as instants: from New Year's midnight to the next, on the clock of a zone (a club's, else the default)
@@ -82,6 +84,25 @@ export const daysInARow = (keys) => {
     return best;
 };
 
+// the most weeks in a row (Monday to Sunday) with a day among day keys: { weeks, from } (the first day of the run)
+export const weeksInARow = (keys) => {
+    const weekOf = (key) => Math.floor((Date.parse(`${key}T00:00:00Z`) / 864e5 + 3) / 7);
+    const sorted = [...new Set(keys)].sort();
+    let best = { weeks: 0, from: null };
+    let run = 0;
+    let start = null;
+    let before = null;
+    for (const key of sorted) {
+        const week = weekOf(key);
+        if (week === before) continue;
+        run = before != null && week - before === 1 ? run + 1 : 1;
+        if (run === 1) start = key;
+        if (run > best.weeks) best = { weeks: run, from: start };
+        before = week;
+    }
+    return best;
+};
+
 /**
  * The trainings of a player in the year: { total, mostTrained: { kind, count },
  * personalBests, clubRecords: [kind] } — the personal bests set in the year
@@ -91,12 +112,12 @@ export const daysInARow = (keys) => {
 const trainingsOf = async (id, from, to) => {
     const trainingWhere = { createdAt: { $gte: from, $lt: to } };
     const [atc, bot, rules] = await Promise.all([
-        db.atc.countDocuments({ ...trainingWhere, 'player.id': id }),
+        db.atc.find({ ...trainingWhere, 'player.id': id }, 'createdAt').lean(),
         // only the finished ones against the bot are trainings
-        db.x01Training.countDocuments({ ...trainingWhere, players: id, hasWinner: true }),
-        db.rulesTraining.find({ ...trainingWhere, 'player.id': id }, 'kind club').lean(),
+        db.x01Training.find({ ...trainingWhere, players: id, hasWinner: true }, 'createdAt').lean(),
+        db.rulesTraining.find({ ...trainingWhere, 'player.id': id }, 'kind club createdAt').lean(),
     ]);
-    const counts = new Map([['atc', atc], ['x01', bot]]);
+    const counts = new Map([['atc', atc.length], ['x01', bot.length]]);
     for (const entry of rules) counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1);
     const [kind, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
 
@@ -125,7 +146,8 @@ const trainingsOf = async (id, from, to) => {
         }
         if ([...boards.values()].some(board => board.best?.mine)) clubRecords.add(trained);
     }));
-    return { total: atc + bot + rules.length, mostTrained: count ? { kind, count } : null, personalBests, clubRecords: [...clubRecords] };
+    const dates = [...atc, ...bot, ...rules].map(entry => entry.createdAt).filter(Boolean);
+    return { total: atc.length + bot.length + rules.length, mostTrained: count ? { kind, count } : null, personalBests, clubRecords: [...clubRecords], dates };
 };
 
 // the start level and the end level of the year: the X01 average of its first and its last games (up to ten each)
@@ -215,6 +237,8 @@ export const yearReview = async (playerId, year) => {
     for (const key of dayKeys) perDay.set(key, (perDay.get(key) ?? 0) + 1);
     const [bestDayKey, bestDayGames] = [...perDay.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? [];
     const inARow = daysInARow(dayKeys);
+    // the weeks in a row at the board, games and trainings alike (as the weekly streak of the badges)
+    const weeks = weeksInARow([...dayKeys, ...trainings.dates.map(date => dayKeyIn(date))]);
 
     // the rival: the one played most against, and how it went (in doubles the partner played with, not against);
     // the one beaten most and the one lost to most
@@ -233,12 +257,12 @@ export const yearReview = async (playerId, year) => {
     const rival = [...list].sort((a, b) => b.games - a.games || b.wins - a.wins)[0] ?? null;
     const beaten = [...list].filter(entry => entry.wins > 0).sort((a, b) => b.wins - a.wins || a.games - b.games)[0] ?? null;
     const nemesis = [...list].filter(entry => entry.losses > 0).sort((a, b) => b.losses - a.losses || a.games - b.games)[0] ?? null;
-    const named = new Map((await db.player.find({ _id: { $in: [...new Set([rival, beaten, nemesis].filter(Boolean).map(entry => entry.player))].filter(entry => db.mongoose.isValidObjectId(entry)) } }, 'nickname').lean())
-        .map(player => [String(player._id), player.nickname]));
-    const opponentOf = (entry) => entry && { id: entry.player, nickname: named.get(entry.player) ?? '?', games: entry.games, wins: entry.wins, losses: entry.losses };
+    const named = new Map((await db.player.find({ _id: { $in: [...new Set([rival, beaten, nemesis].filter(Boolean).map(entry => entry.player))].filter(entry => db.mongoose.isValidObjectId(entry)) } }, 'nickname firstname lastname profileImg').lean())
+        .map(player => [String(player._id), player]));
+    const opponentOf = (entry) => entry && { ...pictureOf(named.get(entry.player)), id: entry.player, games: entry.games, wins: entry.wins, losses: entry.losses };
 
     // the badges earned in the year
-    const player = await db.player.findById(id, 'nickname badges').lean();
+    const player = await db.player.findById(id, 'nickname firstname lastname profileImg badges').lean();
     const badges = (player?.badges ?? []).filter(badge => getBadge(badge.badge) && badge.earnedAt >= from && badge.earnedAt < to)
         .sort((a, b) => new Date(a.earnedAt) - new Date(b.earnedAt));
 
@@ -259,7 +283,7 @@ export const yearReview = async (playerId, year) => {
 
     return {
         year,
-        player: { id, nickname: player?.nickname ?? '?' },
+        player: { ...pictureOf(player), id },
         games: { total: games.length, together: together.length, wins, winRate: together.length ? Math.round(wins / together.length * 100) : 0, byType },
         x01: x01.length ? {
             games: x01.length,
@@ -282,12 +306,13 @@ export const yearReview = async (playerId, year) => {
             wins: longestRun(together.map(won)),
             bestDay: bestDayKey ? { day: bestDayKey, games: bestDayGames } : null,
             daysInARow: inARow.days > 1 ? inARow : null,
+            weeksInARow: weeks.weeks > 1 ? weeks : null,
         },
         moments: { nineDarters: kpis?.nineDarters ?? 0, bigFish, tonPlusFinishes, bullFinishes },
         doubles: favourite ? { double: favouriteSection === '25' ? 'Bull' : `D${favouriteSection}`, hit: favourite.hit, total: favourite.total, rate: round(favourite.hit / favourite.total * 100) } : null,
         levels: levelsOf(x01, id),
         trainings: trainings.total,
-        training: trainings,
+        training: (({ dates: _dates, ...rest }) => rest)(trainings),
         badges: { count: badges.length, latest: badges.slice(-3).reverse().map(badge => {
             const { id: badgeId, group, title, description, tier, tiers } = getBadge(badge.badge);
             return { id: badgeId, group, title, description, tier, tiers, earnedAt: badge.earnedAt };

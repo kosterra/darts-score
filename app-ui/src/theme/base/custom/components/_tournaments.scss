@@ -770,6 +770,109 @@
     border-top: 1px solid $surfaceHighColor;
 }
 
+// the player's picture in the header of the year, smaller on a phone
+@media (max-width: 575.98px) {
+    .p-avatar.year-hero-avatar { width: 3.5rem; height: 3.5rem; font-size: 1.4rem; }
+}
+
+.year-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    gap: $space-3;
+}
+
+// a player of the year, a training: a raised row to open, lighter on hover
+.year-person,
+.year-training {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-width: 0;
+    height: 100%;
+    padding: $space-3;
+    border-radius: $radius-md;
+    background: var(--surface-raised);
+    color: inherit;
+    text-decoration: none;
+    line-height: 1.3;
+    transition: background-color 0.15s ease;
+
+    &:hover, &:focus-visible { background: ink(0.08); color: inherit; }
+}
+
+.year-training { padding: $space-2 $space-3; }
+
+// the games won and lost against one: won green, lost red, the games under it
+.year-person-record {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    font-size: $text-lg;
+    font-weight: $weight-bold;
+
+    .is-won { color: $accentGreen; }
+    .is-lost { color: $accentRed; }
+}
+
+// the club's rivalry: the two players face to face, each one's wins towards the middle
+.year-rivalry {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    padding: $space-3;
+    border-radius: $radius-md;
+    background: var(--surface-raised);
+}
+
+.year-rivalry-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: $space-2;
+}
+
+.year-rivalry-side {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-width: 0;
+    padding: $space-1;
+    border-radius: $radius-md;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover, &:focus-visible { background: ink(0.08); color: inherit; }
+    &.is-right { flex-direction: row-reverse; }
+}
+
+.year-rivalry-dash {
+    font-size: $text-2xl;
+    font-weight: $weight-heavy;
+    color: $textFaintColor;
+}
+
+.year-rivalry-wins {
+    margin-left: auto;
+    font-size: $text-2xl;
+    font-weight: $weight-heavy;
+    color: $accentGreen;
+
+    .is-right > & { margin-left: 0; margin-right: auto; }
+}
+
+.year-trainings-row {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+}
+
+.year-records {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+    gap: $space-2;
+}
+
 .year-badges {
     display: flex;
     flex-wrap: wrap;

@@ -125,7 +125,7 @@ export const clubYear = async (club, year, now = new Date()) => {
     const { from, to } = yearSpan(year, zone);
     const before = yearSpan(year - 1, zone);
     const [players, games, previousGames, firsts, trainings, previousTrainings] = await Promise.all([
-        db.player.find(knownInClub(club._id), 'nickname guest').lean(),
+        db.player.find(knownInClub(club._id), 'nickname firstname lastname profileImg guest').lean(),
         gamesIn(club, from, to),
         gamesIn(club, before.from, before.to),
         Promise.all(GAME_TYPES.map(type => type.model().findOne({ club: club._id, hasWinner: true }, 'createdAt').sort({ createdAt: 1 }).lean())),
@@ -235,7 +235,7 @@ export const clubYear = async (club, year, now = new Date()) => {
         moments: { ...moments, highestCheckout: moments.highestCheckout || null },
         busiestMonth: games.length ? { month: busiest + 1, games: months[busiest] } : null,
         busiestDay: busiestDay ? { day: busiestDay, games: busiestDayGames } : null,
-        rivalry: rivalry && rivalry.games > 1 ? { games: rivalry.games, players: rivalry.ids.map(id => ({ id, nickname: nameOf(id), wins: rivalry.wins[id] ?? 0 })) } : null,
+        rivalry: rivalry && rivalry.games > 1 ? { games: rivalry.games, players: rivalry.ids.map(id => ({ id, nickname: nameOf(id), firstname: members.get(id)?.firstname ?? '', lastname: members.get(id)?.lastname ?? '', profileImg: members.get(id)?.profileImg ?? null, wins: rivalry.wins[id] ?? 0 })) } : null,
         trainings,
         previous: previousGames.length || previousTrainings.total ? {
             year: year - 1,

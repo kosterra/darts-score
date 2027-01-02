@@ -904,6 +904,10 @@
     border-top: 2px solid with-alpha($primaryColor, 0.7);
     box-shadow: 0 0.75rem 1.75rem -0.75rem shadow(0.75);
 
+    // a round picture on the green glow: only the dark shadow under it, no ring (a ring in the
+    // panel's colour would read as a dark border on the glow)
+    .p-avatar.p-avatar-circle { box-shadow: 0 0.4rem 1rem -0.35rem shadow(0.85); }
+
     // centred headers glow from the top middle
     &.hero-header-centered {
         background:
@@ -1165,8 +1169,9 @@
   border-radius: 50%;
   line-height: 0;
 
-  .p-avatar { box-shadow: 0 0 0 2px with-alpha($primaryColor, 0.55); }
-  &:hover .p-avatar, &:focus-visible .p-avatar { box-shadow: 0 0 0 2px $primaryColor; }
+  // the ring and the dark shadow of every round picture (as on the profile), a small lift on hover
+  .p-avatar { transition: transform 0.15s ease; }
+  &:hover .p-avatar, &:focus-visible .p-avatar { transform: translateY(-2px); }
 }
 
 // Your training: better than in games in green, the averages of the last trainings as bars
