@@ -558,6 +558,52 @@
         strong { color: $textDefaultColor; }
     }
 
+    // on a desktop the card takes the page's width: more air between the parts, the figures bigger
+    @media (min-width: 992px) {
+        gap: $space-4;
+        padding: $space-6 $space-5;
+
+        .rules-over-icon { font-size: $text-3xl; }
+        .rules-over-title { font-size: $text-2xl; }
+        .rules-over-legs { margin-top: 0; gap: $space-3; }
+
+        .rules-over-leg {
+            min-width: 3.4rem;
+            padding: $space-1 $space-3;
+            font-size: $text-lg;
+        }
+
+        .rules-over-kpis {
+            gap: $space-4;
+            max-width: 72rem;
+            margin: $space-3 0;
+        }
+
+        .rules-over-kpi {
+            gap: $space-1;
+            padding: $space-5 $space-4;
+        }
+
+        .rules-over-kpi-value { font-size: 3.4rem; }
+        .rules-over-kpi-label { font-size: $text-md; }
+        .rules-over-kpi-move { font-size: $text-sm; }
+        .rules-over-kpi-detail { font-size: $text-sm; }
+        .rules-over-facts { gap: $space-2 $space-5; font-size: $text-md; }
+        // the figures of the other trainings: tiles as big as Shortest leg's
+        .rules-over-figures {
+            gap: $space-4;
+            max-width: 72rem;
+            margin: $space-3 0;
+
+            .rules-hero-figure {
+                padding: $space-5 $space-4;
+
+                > .tabular-nums { font-size: 3.4rem; font-weight: $weight-heavy; line-height: 1.1; }
+                .rules-hero-figure-label { color: $textSubtleColor; font-size: $text-md; }
+            }
+        }
+    }
+
     // a new personal best: the gold of a won game, a soft gold glow around the card
     &.is-best {
         background: linear-gradient(180deg, soft($accentGold, 0.14), var(--surface-raised) 70%);

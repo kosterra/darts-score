@@ -761,7 +761,7 @@ const RulesTraining = () => {
                     }]}
                 />
                 <div className="row g-4 justify-content-center x01-play">
-                    <div className={over ? 'col-12 col-xl-9' : 'col-12 col-lg-7'}>
+                    <div className={over ? 'col-12' : 'col-12 col-lg-7'}>
                         {/* every double in turn: done in the colour of what it took, the one now in the accent */}
                         {doubles && <RulesDoubles cells={doubles} label={definition.doublesLabel} live className="mb-3" />}
                         {/* the danger zone above the input; on a phone it floats at the bottom instead (below) */}
