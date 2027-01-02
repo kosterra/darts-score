@@ -437,33 +437,47 @@
         font-size: $text-sm;
     }
 
-    // the figures of the result: tiles in a grid, as many in a row as fit (three on a phone)
-    .rules-over-figures {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-        gap: $space-2;
-        width: 100%;
-        margin: $space-2 0;
+    // on a desktop the card takes the page's width: more air between the parts, the figures bigger
+    @media (min-width: 992px) {
+        gap: $space-4;
+        padding: $space-6 $space-5;
 
-        @media (max-width: 575.98px) {
-            grid-template-columns: repeat(3, 1fr);
-        }
-
-        // on the raised card a tint of the text, so the tiles still stand out
-        .rules-hero-figure {
-            min-width: 0;
-            padding: $space-2;
-            background: ink(0.06);
-            white-space: normal;
-
-            // "100 % (3 / 3)" on one line where there is room
-            @media (min-width: 576px) {
-                > .tabular-nums { white-space: nowrap; }
-            }
-        }
+        .rules-over-icon { font-size: $text-3xl; }
+        .rules-over-title { font-size: $text-2xl; }
     }
 
-    // a layout of its own (Shortest leg): the legs as chips, the shortest in gold
+    // a new personal best: the gold of a won game, a soft gold glow around the card
+    &.is-best {
+        background: linear-gradient(180deg, soft($accentGold, 0.14), var(--surface-raised) 70%);
+        box-shadow: inset 0 0 0 1px soft($accentGold, 0.35);
+
+        .rules-over-icon { font-size: $text-3xl; animation: rules-target-in 0.5s ease-out; }
+        .rules-over-title { color: $accentGold; font-size: $text-2xl; font-weight: $weight-bold; }
+    }
+
+    // two buttons of the usual size side by side, centred under the hint
+    .rules-over-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: $space-2;
+        margin-top: $space-2;
+    }
+}
+
+// a layout of its own for the result (Shortest leg), at the end of the training and in the header
+// once saved: the legs as chips, the shortest in gold, three figures big, the rest on one line
+.rules-over-layout {
+    display: flex;
+    flex: 1 1 30rem;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-2;
+    width: 100%;
+    min-width: 0;
+    max-width: 72rem;
+    text-align: center;
+
     .rules-over-legs {
         display: flex;
         flex-wrap: wrap;
@@ -495,11 +509,21 @@
     // three figures big, each against the usual, three in a row also on a phone
     .rules-over-kpis {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(var(--kpi-columns-phone, 3), 1fr);
         gap: $space-2;
         width: 100%;
-        max-width: 40rem;
         margin: $space-2 0;
+
+        // the other trainings: as many in a row as make even rows (see kpiColumns)
+        @media (min-width: 576px) {
+            grid-template-columns: repeat(var(--kpi-columns, 3), 1fr);
+        }
+    }
+
+    // a long figure ("60 % (18 / 30)") smaller, so it stays in its tile
+    .rules-over-kpi.is-long .rules-over-kpi-value {
+        font-size: $text-xl;
+        white-space: normal;
     }
 
     .rules-over-kpi {
@@ -558,13 +582,10 @@
         strong { color: $textDefaultColor; }
     }
 
-    // on a desktop the card takes the page's width: more air between the parts, the figures bigger
+    // on a desktop more air between the parts, the figures bigger
     @media (min-width: 992px) {
         gap: $space-4;
-        padding: $space-6 $space-5;
 
-        .rules-over-icon { font-size: $text-3xl; }
-        .rules-over-title { font-size: $text-2xl; }
         .rules-over-legs { margin-top: 0; gap: $space-3; }
 
         .rules-over-leg {
@@ -573,53 +594,14 @@
             font-size: $text-lg;
         }
 
-        .rules-over-kpis {
-            gap: $space-4;
-            max-width: 72rem;
-            margin: $space-3 0;
-        }
-
-        .rules-over-kpi {
-            gap: $space-1;
-            padding: $space-5 $space-4;
-        }
-
+        .rules-over-kpis { gap: $space-4; margin: $space-2 0; }
+        .rules-over-kpi { gap: $space-1; padding: $space-5 $space-4; }
         .rules-over-kpi-value { font-size: 3.4rem; }
+        .rules-over-kpi.is-long .rules-over-kpi-value { font-size: $text-2xl; }
         .rules-over-kpi-label { font-size: $text-md; }
         .rules-over-kpi-move { font-size: $text-sm; }
         .rules-over-kpi-detail { font-size: $text-sm; }
         .rules-over-facts { gap: $space-2 $space-5; font-size: $text-md; }
-        // the figures of the other trainings: tiles as big as Shortest leg's
-        .rules-over-figures {
-            gap: $space-4;
-            max-width: 72rem;
-            margin: $space-3 0;
-
-            .rules-hero-figure {
-                padding: $space-5 $space-4;
-
-                > .tabular-nums { font-size: 3.4rem; font-weight: $weight-heavy; line-height: 1.1; }
-                .rules-hero-figure-label { color: $textSubtleColor; font-size: $text-md; }
-            }
-        }
-    }
-
-    // a new personal best: the gold of a won game, a soft gold glow around the card
-    &.is-best {
-        background: linear-gradient(180deg, soft($accentGold, 0.14), var(--surface-raised) 70%);
-        box-shadow: inset 0 0 0 1px soft($accentGold, 0.35);
-
-        .rules-over-icon { font-size: $text-3xl; animation: rules-target-in 0.5s ease-out; }
-        .rules-over-title { color: $accentGold; font-size: $text-2xl; font-weight: $weight-bold; }
-    }
-
-    // two buttons of the usual size side by side, centred under the hint
-    .rules-over-actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: $space-2;
-        margin-top: $space-2;
     }
 }
 

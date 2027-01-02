@@ -100,11 +100,77 @@ const sameAsScore = (definition, score, value) => String(value) === String(score
 // short figures as big numbers; a long one is smaller beside them
 const SHORT = 9;
 
+// a training with a layout of its own for its result (Shortest leg): the legs, three figures big
+// against the player's usual (their latest ten with these settings before this one), the rest on
+// one quiet line; at the end of the training and in the header once saved
+const hasOverLayout = (definition, result) => Boolean(definition.over && result && (definition.over.available?.(result) ?? true));
+
+// even rows of big figures, none alone on a row: 6 as 3 + 3, 5 as 3 + 2, 7 as 4 + 3
+const kpiColumns = (count) => (count <= 4 ? Math.max(count, 1) : Math.ceil(count / Math.ceil(count / 4)));
+
+const OverFigures = ({ definition, result, entries, playerId, settings }) => {
+    // the other trainings: their figures big, the one that is the result itself left out (it is big under the player)
+    if (!hasOverLayout(definition, result)) {
+        const figures = definition.figures(result);
+        const own = figures.find(([, value]) => sameAsScore(definition, result.score, value));
+        const others = figures.filter(entry => entry !== own);
+        if (!others.length) return null;
+        return (
+            <div className="rules-over-layout">
+                <span className="rules-over-kpis" style={{ '--kpi-columns': kpiColumns(others.length), '--kpi-columns-phone': Math.min(others.length, 3) }}>
+                    {others.map(([label, value]) => (
+                        <span key={label} className={`rules-over-kpi ${String(value).length > SHORT ? 'is-long' : ''}`}>
+                            <span className="rules-over-kpi-value tabular-nums"><FigureValue value={value} /></span>
+                            <span className="rules-over-kpi-label">{label}</span>
+                        </span>
+                    ))}
+                </span>
+            </div>
+        );
+    }
+    const legs = definition.over.legs?.(result) ?? [];
+    const shortest = legs.length ? Math.min(...legs) : null;
+    const facts = definition.over.facts?.(result) ?? [];
+    return (
+        <div className="rules-over-layout">
+            {legs.length > 1 &&
+                <span className="rules-over-legs">
+                    <span className="rules-over-legs-label">{t('Legs')}</span>
+                    {legs.map((darts, index) => <span key={index} className={`rules-over-leg tabular-nums ${darts === shortest ? 'is-best' : ''}`}>{darts}</span>)}
+                </span>}
+            <span className="rules-over-kpis">
+                {definition.over.kpis.map(kpi => {
+                    const value = kpi.of(result);
+                    const usual = usualFigure(definition, entries, playerId, settings, kpi.of);
+                    const moved = value != null && usual != null && kpi.format(Math.abs(value - usual)) !== kpi.format(0);
+                    const detail = kpi.detail?.(result);
+                    return (
+                        <span key={kpi.label} className="rules-over-kpi">
+                            <span className="rules-over-kpi-value tabular-nums">{value == null ? '–' : kpi.format(value)}</span>
+                            <span className="rules-over-kpi-label">{kpi.label}</span>
+                            {value != null && usual != null &&
+                                <span className={`rules-over-kpi-move ${moved ? (value > usual ? 'is-up' : 'is-down') : ''}`}>
+                                    {moved && <><i className={`pi ${value > usual ? 'pi-arrow-up' : 'pi-arrow-down'}`} aria-hidden="true" />{kpi.format(Math.abs(value - usual))}{' '}</>}
+                                    <span className="text-faint">{t('usual {{value}}', { value: kpi.format(usual) })}</span>
+                                </span>}
+                            {detail && <span className="rules-over-kpi-detail">{detail}</span>}
+                        </span>
+                    );
+                })}
+            </span>
+            {facts.length > 0 &&
+                <span className="rules-over-facts">
+                    {facts.map(([label, value]) => <span key={label}>{label}{' '}<strong className="tabular-nums">{value}</strong></span>)}
+                </span>}
+        </div>
+    );
+};
+
 /**
  * The result of a training in the header of a finished game: what was
- * trained, the player with the result as the score (a new personal best
- * glows gold, as a winner; with scoreTile on the first tile instead), the
- * other figures on tiles beside it (long ones smaller), and the next attempt
+ * trained, the player with the result big under them (a new personal best
+ * glows gold, as a winner), the figures big beside them as at the end of the
+ * training (OverFigures), and the next attempt
  * or the setup as the game's actions; how it stands against the best is the
  * line under the title.
  */
@@ -113,9 +179,6 @@ const TrainingResult = ({ definition, finished, actions }) => {
     const player = finished.saved?.player?.firstname ? finished.saved.player : finished.player ?? finished.saved?.player ?? {};
     const figures = definition.figures(finished.result);
     const own = figures.find(([, value]) => sameAsScore(definition, score, value));
-    const others = figures.filter(entry => entry !== own);
-    const short = others.filter(([, value]) => String(value).length <= SHORT);
-    const long = others.filter(([, value]) => String(value).length > SHORT);
     const saved = finished.saved;
     const best = finished.saving ? t('Saving…')
         : finished.error ? t('The training could not be saved.')
@@ -128,6 +191,10 @@ const TrainingResult = ({ definition, finished, actions }) => {
     const options = chosenLabels(definition, finished.settings);
     const id = player.id ?? 'player';
     const doubles = definition.doubles && finished.darts ? definition.doubles(replayTraining(definition, finished).state) : null;
+    // the result big under the player (what it is under it), the figures big beside them
+    // ("0 points" needs no "Points" under it)
+    const ownLabel = own && !definition.format(score).toLowerCase().includes(own[0].toLowerCase()) ? own[0] : null;
+    const scoreLabel = hasOverLayout(definition, finished.result) ? definition.over.label(finished.result) : ownLabel;
 
     return (
         <>
@@ -142,20 +209,12 @@ const TrainingResult = ({ definition, finished, actions }) => {
                 subtitle={usual
                     ? <>{best}{' · '}<span title={t('Your usual result: the average of your latest 10 attempts with these settings, this one included. The arrow says how it moved with this attempt.')}>{t('Your usual: {{usual}}', { usual: definition.format(usual.value) })}{usual.move && <span className={`rules-usual-move ${usual.better ? 'is-better' : 'is-worse'}`}>{usual.better ? ' ▲ ' : ' ▼ '}{usual.move}</span>}</span></>
                     : best}
-                // no number under the name: the result itself is the first tile, gold for a new best;
-                // the long figures beside the others, smaller
-                scoreOf={() => null}
+                scoreOf={() => definition.format(score)}
+                scoreDetailOf={() => scoreLabel}
                 levelOf={() => judgeLevel(definition.level, finished.result, finished.settings)}
-                rows={[
-                    { key: 'score', label: own?.[0] ?? t('Result'), neutral: true, record: Boolean(saved?.isRecord) },
-                    ...short.map(([label], index) => ({ key: `figure-${index}`, label, neutral: true })),
-                    ...long.map(([label], index) => ({ key: `long-${index}`, label, neutral: true, long: true })),
-                ]}
-                figures={{ [id]: Object.fromEntries([
-                    ['score', own?.[1] ?? definition.format(score)],
-                    ...short.map(([, value], index) => [`figure-${index}`, value]),
-                    ...long.map(([, value], index) => [`long-${index}`, value]),
-                ]) }}
+                solo={<OverFigures definition={definition} result={finished.result} entries={finished.entries} playerId={player.id} settings={finished.settings} />}
+                rows={[]}
+                figures={{}}
                 actions={actions}
                 // what every double took
                 footer={doubles && <RulesDoubles cells={doubles} label={definition.doublesLabel} className="mt-3" />}
@@ -618,10 +677,6 @@ const RulesTraining = () => {
                     </span>
                 ))}
             </span>;
-        // once over: the result big, its figures on the tiles (not where the next dart would go)
-        // the figure that is the result itself is the big one, not a tile again (only that one: Best visit 180 beside an average of 180.0 stays)
-        const overFigures = over ? definition.figures(replay.result) : [];
-        const ownFigure = overFigures.find(([, value]) => sameAsScore(definition, replay.result.score, value));
         // where the player stands with these settings: the best, the usual result, the level of the latest attempts
         const standingNote = standing && (standing.attempts
             ? <>
@@ -639,57 +694,12 @@ const RulesTraining = () => {
             tags: newBest ? <span className="rules-best-tag"><i className="pi pi-trophy" aria-hidden="true" />{t('New personal best')}</span> : null,
             score: definition.format(replay.result.score),
         };
-        // the figures of the result, in a grid on the card below the header (on tiles in the header
-        // they crowded out the name)
         // a training with a layout of its own for the end (Shortest leg): the legs, three figures big
         // against the player's usual, the rest on one quiet line
-        const overLayout = over && definition.over && (() => {
-            const result = replay.result;
-            const legs = definition.over.legs?.(result) ?? [];
-            const shortest = legs.length ? Math.min(...legs) : null;
-            const facts = definition.over.facts?.(result) ?? [];
-            return <>
-                {legs.length > 1 &&
-                    <span className="rules-over-legs">
-                        <span className="rules-over-legs-label">{t('Legs')}</span>
-                        {legs.map((darts, index) => <span key={index} className={`rules-over-leg tabular-nums ${darts === shortest ? 'is-best' : ''}`}>{darts}</span>)}
-                    </span>}
-                <span className="rules-over-kpis">
-                    {definition.over.kpis.map(kpi => {
-                        const value = kpi.of(result);
-                        const usual = usualFigure(definition, hitEntries, playerId, replay.settings, kpi.of);
-                        const moved = value != null && usual != null && kpi.format(Math.abs(value - usual)) !== kpi.format(0);
-                        const detail = kpi.detail?.(result);
-                        return (
-                            <span key={kpi.label} className="rules-over-kpi">
-                                <span className="rules-over-kpi-value tabular-nums">{value == null ? '–' : kpi.format(value)}</span>
-                                <span className="rules-over-kpi-label">{kpi.label}</span>
-                                {value != null && usual != null &&
-                                    <span className={`rules-over-kpi-move ${moved ? (value > usual ? 'is-up' : 'is-down') : ''}`}>
-                                        {moved && <><i className={`pi ${value > usual ? 'pi-arrow-up' : 'pi-arrow-down'}`} aria-hidden="true" />{kpi.format(Math.abs(value - usual))}{' '}</>}
-                                        <span className="text-faint">{t('usual {{value}}', { value: kpi.format(usual) })}</span>
-                                    </span>}
-                                {detail && <span className="rules-over-kpi-detail">{detail}</span>}
-                            </span>
-                        );
-                    })}
-                </span>
-                {facts.length > 0 &&
-                    <span className="rules-over-facts">
-                        {facts.map(([label, value]) => <span key={label}>{label}{' '}<strong className="tabular-nums">{value}</strong></span>)}
-                    </span>}
-            </>;
-        })();
-        const resultFigures = over && (
-            <span className="rules-over-figures">
-                {overFigures.filter(entry => entry !== ownFigure).map(([label, value]) => (
-                    <span key={label} className="rules-hero-figure">
-                        <span className="tabular-nums"><FigureValue value={value} /></span>
-                        <span className="rules-hero-figure-label">{label}</span>
-                    </span>
-                ))}
-            </span>
-        );
+        // a training with a layout of its own for the end (Shortest leg): the legs, three figures big
+        // against the player's usual, the rest on one quiet line; the others their figures big
+        const overLayout = over && hasOverLayout(definition, replay.result);
+        const overFigures = over && <OverFigures definition={definition} result={replay.result} entries={hitEntries} playerId={playerId} settings={replay.settings} />;
         return (
             // x01-live: the gutters of a game, so nothing is wider than a phone
             <div ref={live} className="container-fluid bg-transparent border-0 x01-game-page x01-live rules-training-live">
@@ -780,7 +790,7 @@ const RulesTraining = () => {
                                             ? t('{{result}}: your best is {{best}}, usually {{usual}}.', { result: definition.format(replay.result.score), best: definition.format(standing.best), usual: definition.format(standing.usual) })
                                             : t('{{result}}: your first result with these settings.', { result: definition.format(replay.result.score) })}
                                 </span>}
-                                {overLayout || resultFigures}
+                                {overFigures}
                                 <span className="rules-over-hint">{t('Save the result, or undo the last dart if it was entered wrong.')}</span>
                                 <div className="rules-over-actions">
                                     <Button label={t('Save the result')} icon="pi pi-check" size="small" onClick={saveFinished} autoFocus />

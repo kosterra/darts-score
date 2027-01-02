@@ -1247,6 +1247,8 @@ export const SHORTEST_LEG = {
     // the end of the training, where the darts were entered: what the big number is, the legs, three
     // figures big against the player's usual, and the rest on one line (those at 0 left out)
     over: {
+        // a result saved before the figures of X01 keeps the tiles
+        available: (result) => result.atDouble !== undefined,
         label: (result) => (result.legs.length === 1 ? t('One leg') : t('Shortest of {{count}} legs', { count: result.legs.length })),
         legs: (result) => result.legs,
         kpis: [

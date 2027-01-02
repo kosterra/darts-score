@@ -866,6 +866,18 @@
     }
 }
 
+// from a tablet on even rows of tiles of one width, none alone on a row (the count of columns from
+// game.result.header.jsx)
+@media (min-width: 768px) {
+    .result-hero-solo-figures {
+        display: grid;
+        grid-template-columns: repeat(var(--figure-columns, 4), minmax(8.5rem, 1fr));
+        max-width: 52rem;
+
+        > div { min-width: 0; }
+    }
+}
+
 // on a phone the figures go under the score, side by side behind a thin line
 @media (max-width: 575.98px) {
     .result-hero-body.is-solo {

@@ -9,6 +9,12 @@ import { t } from '../../utils/i18n';
  */
 const CHANGELOG = [
     {
+        version: 'Next release',
+        changes: [
+            t('The result of every training looks like Shortest leg\'s: your result big under your name and its figures big beside it, when the training is over and once it is saved; on a computer the end of a training uses the whole width.'),
+        ],
+    },
+    {
         version: '2027.1.0',
         changes: [
             t('X01 can be played with two clear legs: the deciding set, or the match without sets, is only won two legs ahead, and level two legs past the target (5–5 when first to 3) one sudden-death leg decides. For two players or teams; the game shows when two clear legs are needed and the sudden-death leg, and Nerves of Steel counts the sudden-death leg. Tournaments and leagues can set it for every round, and the World Matchplay and World Championship formats have it, as the PDC plays them.'),

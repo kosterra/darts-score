@@ -14,13 +14,16 @@ import FigureValue from '../../elements/figure.value';
  * side ("rows" of figures, { [playerId]: { [key]: value } }) with the best
  * ones marked, and what to do next ("actions"). "celebrate": right after the
  * game was won, the winner glows gold. A player alone has the figures beside
- * them instead of a table. "footer": what else belongs to the result, at the end.
+ * them instead of a table ("solo": a layout of its own there instead of the figures). "footer": what else belongs to the result, at the end.
  * rows: [{ key, label, format?, detail?, lowerIsBetter?, neutral?, long? (a long text, smaller beside a player alone), record? (a new best, in gold) }]
  * levelOf(player): the level the player played at, { level, by, value } of
  * judgeLevel (rules/levels.play.js), or null; shown as an estimate under the score.
  * rulesOf(player): the rules the player played by when not everyone's (a handicap, e.g. "301 · SI/SO"), under the name.
  */
-const GameResultHeader = ({ game, players, title, subtitle, scoreOf, scoreDetailOf, rows, figures, actions, levelOf = null, rulesOf = null, footer = null, celebrate = false, className = 'mb-4' }) => {
+// even rows of tiles, none alone on a row: 9 figures as 3 × 3, 7 as 4 + 3
+const figureColumns = (count) => (count <= 4 ? Math.max(count, 1) : Math.ceil(count / Math.ceil(count / 4)));
+
+const GameResultHeader = ({ game, players, title, subtitle, scoreOf, scoreDetailOf, rows, figures, actions, levelOf = null, rulesOf = null, solo = null, footer = null, celebrate = false, className = 'mb-4' }) => {
     // the winner, or in doubles both partners
     const won = (player) => Boolean(game.playerModels?.[player.id]?.hasWonGame);
     const winner = players.find(won);
@@ -81,8 +84,9 @@ const GameResultHeader = ({ game, players, title, subtitle, scoreOf, scoreDetail
             </div>
 
             {/* one player alone: the figures right beside them, no table to compare */}
-            {!compare &&
-                <dl className="result-hero-solo-figures">
+            {!compare && solo}
+            {!compare && !solo &&
+                <dl className="result-hero-solo-figures" style={{ '--figure-columns': figureColumns(rows.length) }}>
                     {rows.map(figure => {
                         const playerFigures = figures[players[0]?.id] ?? {};
                         const value = playerFigures[figure.key];
