@@ -192,11 +192,23 @@ http.createServer((req, res) => {
         if (path === '/__test/passkeys' && req.method === 'POST') { globalThis.mockPasskeys = (json.passkeys ?? []).map((name, i) => ({ id: `pk${i + 1}`, name, createdAt: ago(30 - i), lastUsedAt: i === 0 ? ago(2) : null })); return send(res, 200, {}); }
         if (path === '/__test/role' && req.method === 'POST') { user.role = json.admin ? 'globalAdmin' : 'user'; club.role = json.admin ? 'admin' : 'player'; user.id = json.user ?? 'u1'; return send(res, 200, {}); }
         // the club's best of every training: one held by the user (p1), the others by Ben and Clara
-        if (path === '/api/stats/training-records') return send(res, 200, {
-            rules: { bobs27: { score: 1437, player: { id: 'p1', nickname: players[0].nickname } }, checkout121: { score: 9, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname }, createdAt: new Date(Date.now() - 12 * 864e5).toISOString() }, catch40: { score: 31, player: { id: 'p3', nickname: players[2].nickname } } },
-            atc: { mode: 'Double', scoring: 'Time', value: 9120, player: { id: 'p2', nickname: players[1].nickname } },
-            bot: { average: 61.4, player: { id: 'p3', nickname: players[2].nickname } },
-        });
+        // with ?podium=1 (the dashboard) also the best three players of each
+        if (path === '/api/stats/training-records') {
+            const who = (index) => ({ id: players[index].id, nickname: players[index].nickname, firstname: players[index].firstname, lastname: players[index].lastname });
+            const records = {
+                rules: { bobs27: { score: 1437, player: { id: 'p1', nickname: players[0].nickname } }, checkout121: { score: 9, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname }, createdAt: new Date(Date.now() - 12 * 864e5).toISOString() }, catch40: { score: 31, player: { id: 'p3', nickname: players[2].nickname } } },
+                atc: { mode: 'Double', scoring: 'Time', value: 9120, player: { id: 'p2', nickname: players[1].nickname } },
+                bot: { average: 61.4, player: { id: 'p3', nickname: players[2].nickname } },
+            };
+            if (url.searchParams.get('podium') === '1') {
+                records.rules.bobs27.podium = [{ ...records.rules.bobs27 }, { score: 1210, player: who(1) }, { score: 980, player: who(2) }];
+                records.rules.checkout121.podium = [{ ...records.rules.checkout121 }, { score: 7, player: who(0) }];
+                records.rules.catch40.podium = [{ ...records.rules.catch40 }];
+                records.atc.podium = [{ value: 9120, player: records.atc.player }, { value: 10450, player: who(0) }, { value: 12010, player: who(3) }];
+                records.bot.podium = [{ ...records.bot }, { average: 55.2, player: who(0) }];
+            }
+            return send(res, 200, records);
+        }
         // who leads each game of the club: X01 Ben, Cricket the user (p1), Killer Cleo; nobody has won the others
         if (path === '/api/stats/game-leaders') return send(res, 200, { leaders: {
             x01: { wins: 18, games: 30, player: { id: 'p2', nickname: players[1].nickname, firstname: players[1].firstname, lastname: players[1].lastname, profileImg: '' } },

@@ -134,6 +134,18 @@ describe('the club\'s recent trainings', () => {
             expect((await records(state.alice)).rules.bobs27).toMatchObject({ score: 400, player: { nickname: 'Pia' } });
             // a board key that is none is the default board
             expect((await records(state.carl, '?boards=checkout121/$where')).rules.checkout121.score).toBe(130);
+            // the podium (the dashboard): the best three players with their best, the record first, each player once
+            const podium = await records(state.alice, '?podium=1&atc=All/Time');
+            expect(podium.rules.bobs27.podium[0]).toMatchObject({ score: 400, player: { nickname: 'Pia' } });
+            expect(podium.rules.bobs27.score).toBe(400);
+            expect(podium.rules.checkout121.podium).toEqual([expect.objectContaining({ score: 130, player: expect.objectContaining({ nickname: 'Pat', firstname: 'Pat' }) })]);
+            for (const record of [...Object.values(podium.rules), podium.atc, podium.bot]) {
+                const ids = record.podium.map(place => place.player.id);
+                expect(new Set(ids).size).toBe(ids.length);
+                expect(record.podium.length).toBeLessThanOrEqual(3);
+            }
+            expect(podium.bot.podium[0]).toMatchObject({ average: 48.3 });
+            expect(member.rules.bobs27.podium).toBeUndefined();
         } finally {
             await db.rulesTraining.deleteMany({ _id: { $in: extra.map(entry => entry._id) } });
         }

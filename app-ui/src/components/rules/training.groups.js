@@ -181,7 +181,7 @@ const defaultSettings = (definition) => Object.fromEntries((definition?.options 
 
 /**
  * The club's record of every training for the dashboard, in the order of All
- * trainings: [{ kind, value, player, at, mine, board }] from the records of
+ * trainings: [{ kind, value, player, at, mine, board, podium: [{ value, player, at, mine }] }] from the records of
  * StatsService.loadTrainingRecords (the default settings, Around the Clock
  * against the clock over all numbers); board: what it was played on ("3 legs").
  * Trainings nobody has a record in are left out.
@@ -194,7 +194,11 @@ export const trainingRecordRows = (records, playerId) => TRAINING_GROUPS()
         const definition = trainingOf(kind);
         const board = kind === 'atc' ? t('fastest · {{mode}}', { mode: t(records.atc.mode ?? 'All') })
             : definition ? chosenLabels(definition, defaultSettings(definition)).join(' · ') || null : null;
-        return { kind, ...best, board };
+        // the best three players (?podium=1), each as the record itself; without a podium the record alone
+        const record = kind === 'atc' ? records.atc : kind === 'x01' ? records.bot : records.rules?.[kind];
+        const places = record.podium?.length ? record.podium : [record];
+        const podium = places.map(place => clubBest(kind, kind === 'atc' ? { atc: { ...place, scoring: record.scoring } } : kind === 'x01' ? { bot: place } : { rules: { [kind]: place } }, playerId)).filter(Boolean);
+        return { kind, ...best, board, podium };
     })
     .filter(Boolean);
 

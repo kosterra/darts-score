@@ -82,6 +82,10 @@ describe('the training records on the dashboard', () => {
         expect(rows[0]).toMatchObject({ value: '310 points', mine: true });
         expect(rows[1]).toMatchObject({ value: '1:30.00', board: 'fastest · All', mine: false });
         expect(rows[2]).toMatchObject({ value: '12 darts', board: '3 legs', nickname: 'Ben', at: '2027-01-01T18:00:00Z' });
+        // without a podium the record alone; with one the best three, each formatted as the record
+        expect(rows[2].podium.map(place => place.value)).toEqual(['12 darts']);
+        const podium = trainingRecordRows({ rules: {}, atc: { ...records.atc, podium: [records.atc, { value: 10000, player: { id: 'p1', nickname: 'Anna' } }] }, bot: null }, 'p1');
+        expect(podium[0].podium.map(place => [place.value, place.mine])).toEqual([['1:30.00', false], ['1:40.00', true]]);
         expect(trainingRecordRows({ rules: {}, atc: null, bot: null }, 'p1')).toEqual([]);
     });
 });

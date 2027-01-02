@@ -36,6 +36,9 @@ export const boardsOf = (query) => {
 
 const holderOf = (entry) => ({ id: String(entry.player?.id ?? ''), nickname: entry.player?.nickname ?? '' });
 
+// the places of a podium (?podium=1): the best three players, each with their best attempt
+const PODIUM = 3;
+
 /**
  * The club's best of every training, for the cards of All trainings, on the
  * board the card shows (?boards, see boardsOf): { rules: { [kind]: { score,
@@ -43,7 +46,10 @@ const holderOf = (entry) => ({ id: String(entry.player?.id ?? ''), nickname: ent
  * asked for (?atc=Double/Time or …/Darts): { scoring, value, player }; the bot:
  * the best average against it. Trainings of players who keep them to
  * themselves stay out, as on the scoreboards. Each holder as { id, nickname,
- * firstname, lastname, profileImg }.
+ * firstname, lastname, profileImg }. ?podium=1 (the dashboard's Training
+ * records): each also with its podium, the best three players with their
+ * best attempt, the record first ({ podium: [{ score | value | average,
+ * player, createdAt }] }).
  */
 export const getTrainingRecords = async (req, res) => {
     try {
@@ -51,10 +57,28 @@ export const getTrainingRecords = async (req, res) => {
         const hidden = await hiddenTrainingPlayers(req);
         const visible = hidden.length ? { 'player.id': { $nin: hidden } } : {};
 
+        const podium = req.query.podium === '1';
+        // the best attempt of each player, the best first (the earlier of two the same), for the podium
+        const bestPerPlayer = (model, match, field, direction) => model.aggregate([
+            { $match: match },
+            { $sort: { [field]: direction, createdAt: 1 } },
+            { $group: { _id: '$player.id', value: { $first: `$${field}` }, player: { $first: '$player' }, createdAt: { $first: '$createdAt' } } },
+            { $sort: { value: direction, createdAt: 1 } },
+            { $limit: PODIUM },
+        ]);
+
         const rules = {};
         await Promise.all(Object.entries(boardsOf(req.query.boards)).map(async ([kind, settings]) => {
             const higher = RULES_TRAININGS[kind].higherIsBetter !== false;
-            const best = await db.rulesTraining.findOne({ club, kind, ...visible, ...boardCondition(kind, settings) }, 'score player createdAt')
+            const match = { club, kind, ...visible, ...boardCondition(kind, settings) };
+            if (podium) {
+                const places = (await bestPerPlayer(db.rulesTraining, { ...match, score: { $gt: 0 } }, 'score', higher ? -1 : 1))
+                    .filter(entry => Number.isFinite(entry.value))
+                    .map(entry => ({ score: entry.value, player: holderOf(entry), createdAt: entry.createdAt }));
+                if (places.length) rules[kind] = { ...places[0], podium: places };
+                return;
+            }
+            const best = await db.rulesTraining.findOne(match, 'score player createdAt')
                 .sort({ score: higher ? -1 : 1, createdAt: 1 }).lean();
             if (best && Number.isFinite(best.score) && best.score > 0) rules[kind] = { score: best.score, player: holderOf(best), createdAt: best.createdAt };
         }));
@@ -65,27 +89,35 @@ export const getTrainingRecords = async (req, res) => {
         if (ATC_MODES.includes(mode)) {
             const darts = scoring === 'Darts';
             const field = darts ? 'darts' : 'timeMs';
-            const best = await db.atc.findOne({ club, mode, ...visible, ...(darts ? { scoring: 'Darts' } : { scoring: { $ne: 'Darts' } }), [field]: { $gt: 0 } }, `${field} player createdAt`)
-                .sort({ [field]: 1, createdAt: 1 }).lean();
-            if (best) atc = { mode, scoring: darts ? 'Darts' : 'Time', value: best[field], player: holderOf(best), createdAt: best.createdAt };
+            const match = { club, mode, ...visible, ...(darts ? { scoring: 'Darts' } : { scoring: { $ne: 'Darts' } }), [field]: { $gt: 0 } };
+            if (podium) {
+                const places = (await bestPerPlayer(db.atc, match, field, 1)).map(entry => ({ value: entry.value, player: holderOf(entry), createdAt: entry.createdAt }));
+                if (places.length) atc = { mode, scoring: darts ? 'Darts' : 'Time', ...places[0], podium: places };
+            } else {
+                const best = await db.atc.findOne(match, `${field} player createdAt`).sort({ [field]: 1, createdAt: 1 }).lean();
+                if (best) atc = { mode, scoring: darts ? 'Darts' : 'Time', value: best[field], player: holderOf(best), createdAt: best.createdAt };
+            }
         }
 
-        // the bot: the best average of a finished game against it
-        let bot = null;
+        // the bot: the best average of a finished game against it (the best of each player for the podium)
+        const bestBots = new Map();
         const games = await db.x01Training.find({ club, hasWinner: true }, 'players playerModels createdAt').lean();
         for (const game of games) {
             const playerId = (game.players ?? []).find(id => id !== BOT_ID);
             if (!playerId || hidden.includes(String(playerId))) continue;
             const average = Number(game.playerModels?.[playerId]?.averages?.game?.overall ?? 0);
-            if (average > 0 && (!bot || average > bot.average)) bot = { average: Math.round(average * 10) / 10, playerId: String(playerId), createdAt: game.createdAt };
+            const before = bestBots.get(String(playerId));
+            if (average > 0 && (!before || average > before.exact)) bestBots.set(String(playerId), { exact: average, average: Math.round(average * 10) / 10, playerId: String(playerId), createdAt: game.createdAt });
         }
-        if (bot) {
-            const holder = db.mongoose.isValidObjectId(bot.playerId) ? await db.player.findById(bot.playerId, 'nickname').lean() : null;
-            bot = { average: bot.average, player: { id: bot.playerId, nickname: holder?.nickname ?? '' }, createdAt: bot.createdAt };
-        }
+        const botPlaces = [...bestBots.values()].sort((a, b) => b.exact - a.exact).slice(0, podium ? PODIUM : 1);
+        const botNames = new Map((await db.player.find({ _id: { $in: botPlaces.map(entry => entry.playerId).filter(id => db.mongoose.isValidObjectId(id)) } }, 'nickname').lean())
+            .map(player => [String(player._id), player.nickname]));
+        const botPlace = (entry) => ({ average: entry.average, player: { id: entry.playerId, nickname: botNames.get(entry.playerId) ?? '' }, createdAt: entry.createdAt });
+        const bot = botPlaces.length ? { ...botPlace(botPlaces[0]), ...(podium && { podium: botPlaces.map(botPlace) }) } : null;
 
         // who holds each record as they are now: nickname and picture, for the small avatar on the card
-        const holders = [...Object.values(rules), atc, bot].filter(Boolean).map(record => record.player);
+        const records = [...Object.values(rules), atc, bot].filter(Boolean);
+        const holders = [...records.map(record => record.player), ...records.flatMap(record => (record.podium ?? []).map(place => place.player))];
         const ids = [...new Set(holders.map(holder => holder.id))].filter(id => db.mongoose.isValidObjectId(id));
         const known = new Map((await db.player.find({ _id: { $in: ids } }, 'nickname firstname lastname profileImg').lean()).map(player => [String(player._id), player]));
         for (const holder of holders) {

@@ -747,42 +747,75 @@
 
 // Training records: cards as the Club records, the training's icon in its own colour (GameTypeIcon)
 // instead of the gold circle, the user's own record in gold
-// two in a row also on a phone (the icon makes way in a narrow card, see record-card)
-.records-grid.training-records {
-    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
-
-    @media (min-width: 576px) { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+// Training records: a card per training, at least 15rem (two beside each other in a half-wide
+// widget, one on a phone): the training over the card, then its podium using the card's width
+.training-records {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: $space-3;
 }
 
-.record-card.training-record {
-    transition: background 0.15s ease;
+.training-record {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    min-width: 0;
+    padding: $space-3;
+    border-radius: $radius-md;
+    background: $surfaceRaisedColor;
+}
 
-    &:hover { background: ink(0.08); }
+.training-record-head {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    line-height: 1.25;
 
-    .training-record-title {
-        color: $textSubtleColor;
-        font-size: $text-sm;
-        font-weight: $weight-semibold;
-    }
+    &:hover .training-record-title { text-decoration: underline; }
+}
 
-    // the training's own icon and colour, as in Recent trainings
-    .training-record-icon {
-        width: auto;
-        height: auto;
-        background: none;
-    }
+.training-record-title {
+    color: $textDefaultColor;
+    font-size: $text-md;
+    font-weight: $weight-semibold;
+}
 
-    // a narrow card (two in a row on a phone): the icon makes room for the record
-    @container record-card (max-width: 11rem) {
-        .training-record-icon { display: none; }
-    }
+.training-record-podium {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+}
 
-    // the user's own record: a gold trophy beside "You", as beside a winner
-    .training-record-mine {
-        margin-left: 0.3rem;
-        font-size: 0.75em;
-        vertical-align: -0.05em;
-    }
+.training-record-place {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.training-record-name {
+    color: $textDefaultColor;
+    font-size: $text-sm;
+    font-weight: $weight-semibold;
+}
+
+.training-record-value {
+    flex-shrink: 0;
+    color: $textSubtleColor;
+    font-size: $text-md;
+    font-weight: $weight-semibold;
+    white-space: nowrap;
+}
+
+// the record: its value big
+.training-record-place.is-record .training-record-value {
+    color: $textDefaultColor;
+    font-size: $text-lg;
+    font-weight: $weight-bold;
 }
 
 // Club records
