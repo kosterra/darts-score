@@ -307,7 +307,7 @@ const YearPage = () => {
                                         <li key={badge.id}>
                                             <BadgeMedal badge={badge} size="sm" />
                                             <span className="d-flex flex-column min-w-0">
-                                                <span className="text-default fs-7 fw-semibold">{badge.title}</span>
+                                                <span className="text-default fs-7 fw-semibold text-truncate">{badge.title}</span>
                                                 <span className="text-faint fs-8">{formatDate(badge.earnedAt)}</span>
                                             </span>
                                         </li>

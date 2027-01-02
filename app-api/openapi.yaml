@@ -5588,7 +5588,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: '{ year, years (those with a look back), player, games: { total, together, wins, winRate, byType }, x01: { games, average, bestGame, darts, oneEighties, tonPlus, highestCheckout, bestLeg, checkoutRate } | null, days, busiestMonth, firstGameAt, opponent, beaten, nemesis (each { id, nickname, games, wins, losses }), streaks: { wins, bestDay, daysInARow }, moments: { nineDarters, bigFish, tonPlusFinishes, bullFinishes }, doubles (the favourite), levels: { start, end } | null, trainings, training: { total, mostTrained, personalBests, clubRecords }, badges: { count, latest }, previous (the year before) | null }'
+          description: '{ year, years (those with a look back), player, games: { total, together, wins, winRate, byType }, x01: { games, average, bestGame, darts, oneEighties, tonPlus, highestCheckout, bestLeg, checkoutRate } | null, days, busiestMonth, firstGameAt, opponent, beaten, nemesis (each { id, nickname, firstname, lastname, profileImg, games, wins, losses }), streaks: { wins, bestDay, daysInARow, weeksInARow }, moments: { nineDarters, bigFish, tonPlusFinishes, bullFinishes }, doubles (the favourite), levels: { start, end } | null, trainings, training: { total, mostTrained, personalBests, clubRecords }, badges: { count, latest (up to 12, the newest first) }, previous (the year before) | null }'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

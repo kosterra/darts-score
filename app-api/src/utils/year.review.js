@@ -22,6 +22,8 @@ const GAME_TYPES = [
 ];
 // a player as the pages show one: the nickname, the names for the initials, the picture
 const pictureOf = (player) => ({ nickname: player?.nickname ?? '?', firstname: player?.firstname ?? '', lastname: player?.lastname ?? '', profileImg: player?.profileImg ?? null });
+// the badges of the year shown by name, the newest first
+const LATEST_BADGES = 12;
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 // the year as instants: from New Year's midnight to the next, on the clock of a zone (a club's, else the default)
@@ -313,7 +315,7 @@ export const yearReview = async (playerId, year) => {
         levels: levelsOf(x01, id),
         trainings: trainings.total,
         training: (({ dates: _dates, ...rest }) => rest)(trainings),
-        badges: { count: badges.length, latest: badges.slice(-3).reverse().map(badge => {
+        badges: { count: badges.length, latest: badges.slice(-LATEST_BADGES).reverse().map(badge => {
             const { id: badgeId, group, title, description, tier, tiers } = getBadge(badge.badge);
             return { id: badgeId, group, title, description, tier, tiers, earnedAt: badge.earnedAt };
         }) },
