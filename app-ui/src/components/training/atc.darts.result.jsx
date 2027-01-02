@@ -1,15 +1,13 @@
 import { Avatar } from 'primereact/avatar';
 import { Button } from 'primereact/button';
-import { FaMedal } from 'react-icons/fa6';
 
 import { TARGET_NAMES, hardestTargets, targetLabel } from '../../utils/atc.darts';
-import { ordinal } from '../../utils/atc.scoreboard';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
 import { t, tn } from '../../utils/i18n';
 import { CLOCK_LEVEL, judgeLevel } from '../../rules/levels.play';
 import PlayLevelTag from '../elements/play.level.tag';
+import PodiumPlace from '../elements/podium.place';
 
-const MEDALS = ['gold', 'silver', 'bronze'];
 
 // the darts at each target as small bars, the hardest ones highlighted
 export const TargetBars = ({ perTarget, hardest }) => {
@@ -51,9 +49,7 @@ const ATCDartsResult = ({ finished, placeOf, onRetry, onPlayAgain, onDone }) => 
                     return (
                         <li key={result.playerId} className="atc-result-player">
                             <div className="d-flex align-items-center gap-3">
-                                {!solo && (result.rank <= 3
-                                    ? <span className={`badge-medal badge-medal-sm badge-${MEDALS[result.rank - 1]} atc-medal`} role="img" aria-label={t('{{ordinal}} in this round', { ordinal: ordinal(result.rank) })}><FaMedal aria-hidden="true" /></span>
-                                    : <span className="atc-rank">{result.rank}</span>)}
+                                {!solo && <PodiumPlace place={result.rank} />}
                                 <Avatar
                                     image={resolvePlayerImg(player.profileImg)}
                                     label={player.profileImg ? undefined : resolvePlayerInitials(player.firstname ?? player.nickname ?? '?', player.lastname ?? '')}

@@ -12,6 +12,7 @@ import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils
 import { locale, t, tn } from '../../utils/i18n';
 import { OverviewSkeleton } from '../elements/skeletons';
 import { ACCENT, GAME_COLORS } from '../../utils/palette';
+import PodiumPlace from '../elements/podium.place';
 
 const GREEN = ACCENT.green;
 const formatNumber = (value) => new Intl.NumberFormat(locale()).format(value ?? 0);
@@ -106,7 +107,7 @@ const GamesOverview = () => {
                                     return (
                                         <li key={entry.playerId}>
                                             <Link to={`/players/${entry.playerId}`} className="link-row badge-feed-row text-decoration-none">
-                                                <span className="badge-ranking-place text-faint fw-bold">{index + 1}</span>
+                                                <PodiumPlace place={index + 1} />
                                                 <Avatar
                                                     label={player?.profileImg ? undefined : resolvePlayerInitials(player?.firstname ?? '?', player?.lastname ?? '')}
                                                     image={resolvePlayerImg(player?.profileImg)}

@@ -4,7 +4,7 @@ import { Avatar } from 'primereact/avatar';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Panel } from 'primereact/panel';
-import { FaFire, FaTrophy } from "react-icons/fa6";
+import { FaFire } from "react-icons/fa6";
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 
@@ -18,6 +18,7 @@ import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils
 import { locale, t, tn } from '../../utils/i18n';
 import { OverviewSkeleton } from '../elements/skeletons';
 import { ACCENT, PODIUM } from '../../utils/palette';
+import PodiumPlace from '../elements/podium.place';
 
 dayjs.extend(relativeTime);
 
@@ -71,9 +72,7 @@ const Ranking = ({ players, all, total }) => (
             return (
                 <li key={player.id}>
                     <Link to={toPlayer(player)} className="badge-ranking-row" style={{ '--podium': podium ?? 'transparent' }}>
-                        <span className="badge-ranking-place" aria-label={t('Place {{place}}', { place })}>
-                            {podium ? <FaTrophy style={{ color: podium }} aria-hidden="true" /> : place}
-                        </span>
+                        <PodiumPlace place={place} medal={Boolean(podium)} />
                         <PlayerAvatar player={player} className="avatar-md" />
                         <span className="d-flex flex-column gap-1 flex-grow-1 min-w-0">
                             <span className="d-flex align-items-baseline justify-content-between gap-2">

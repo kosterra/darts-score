@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Avatar } from 'primereact/avatar';
 import { Panel } from 'primereact/panel';
-import { FaTrophy } from "react-icons/fa";
 
 import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { t } from '../../../utils/i18n';
+import PodiumPlace from '../../elements/podium.place';
 
 /**
  * Top players of the club for one figure, e.g. most wins or highest average.
@@ -20,9 +20,7 @@ const LeaderboardWidget = ({ widget, entries = [], players }) => {
                             const player = players.get(entry.player);
                             return (
                                 <li key={entry.player} className={`leaderboard-row ${idx === 0 ? 'leaderboard-first' : ''}`}>
-                                    <span className="leaderboard-rank">
-                                        {idx === 0 ? <FaTrophy className="text-gold" aria-label="1" /> : idx + 1}
-                                    </span>
+                                    <PodiumPlace place={idx + 1} />
                                     <Avatar
                                         label={resolvePlayerInitials(player?.firstname ?? '?', player?.lastname ?? '')}
                                         image={resolvePlayerImg(player?.profileImg)}

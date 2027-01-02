@@ -3,7 +3,6 @@ import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
 import { SelectButton } from 'primereact/selectbutton';
 import { Avatar } from 'primereact/avatar';
-import { FaMedal } from 'react-icons/fa6';
 
 import RulesService from '../../services/rules.service';
 import { t } from '../../utils/i18n';
@@ -17,8 +16,8 @@ import { rulesIcon } from './rules.icons';
 import PlayLevelTag from '../elements/play.level.tag';
 import { playLevelOf } from '../../utils/play.levels';
 import { judgeLevel } from '../../rules/levels.play';
+import PodiumPlace from '../elements/podium.place';
 
-const MEDALS = ['gold', 'silver', 'bronze'];
 
 // the attempt just saved shows this many rows below its place first, then moves up to it
 const SLIDE_ROWS = 3;
@@ -232,12 +231,10 @@ const RulesTrainingBoard = ({ definition, version = 0, highlight = null, highlig
                                     // the doubles of the attempt open under it
                                     {...(opens ? { role: 'button', tabIndex: 0, 'aria-expanded': open === entry.id, onClick: () => toggle(entry), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(entry); } } } : {})}
                                 >
-                                    {podium
-                                        ? <span className={`badge-medal badge-medal-sm badge-${MEDALS[rank - 1]} atc-medal`} role="img" aria-label={t('Place {{place}}', { place: rank })}><FaMedal aria-hidden="true" /></span>
-                                        // the place in Top 10 and Best; the latest attempts carry the training's sign
-                                        : ranked
-                                            ? <span className="atc-rank">{rank}</span>
-                                            : <span className="atc-rank rules-board-icon" aria-hidden="true"><Icon /></span>}
+                                    {/* the place in Top 10 and Best (the podium as medals); the latest attempts carry the training's sign */}
+                                    {podium || ranked
+                                        ? <PodiumPlace place={rank} medal={Boolean(podium)} />
+                                        : <span className="atc-rank rules-board-icon" aria-hidden="true"><Icon /></span>}
                                     <Avatar
                                         image={resolvePlayerImg(player.profileImg)}
                                         label={player.profileImg ? undefined : resolvePlayerInitials(player.firstname ?? player.nickname ?? '?', player.lastname ?? '')}

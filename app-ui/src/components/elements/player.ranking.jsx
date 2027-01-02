@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 import { Avatar } from 'primereact/avatar';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
-import { FaTrophy } from 'react-icons/fa6';
 
 import GameTypeIcon from './game.type.icon';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
 import { t } from '../../utils/i18n';
 import { PODIUM } from '../../utils/palette';
+import PodiumPlace from './podium.place';
 
 const SHOWN = 10;
 
@@ -47,9 +47,7 @@ const PlayerRanking = ({ entries, barClass = 'is-green' }) => {
                         return (
                             <li key={entry.id}>
                                 <Link to={`/players/${entry.id}`} className="badge-ranking-row" style={{ '--podium': podium ?? 'transparent' }}>
-                                    <span className="badge-ranking-place" aria-label={t('Place {{place}}', { place })}>
-                                        {podium ? <FaTrophy style={{ color: podium }} aria-hidden="true" /> : place}
-                                    </span>
+                                    <PodiumPlace place={place} medal={Boolean(podium)} />
                                     <Avatar
                                         label={entry.player?.profileImg ? undefined : resolvePlayerInitials(entry.player?.firstname ?? entry.player?.nickname ?? '?', entry.player?.lastname ?? '')}
                                         image={resolvePlayerImg(entry.player?.profileImg)}

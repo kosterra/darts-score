@@ -13,6 +13,7 @@ import { orderTable } from '../../utils/evening.table';
 import { resolvePlayerInitials } from '../../utils/image.utils';
 import { t, tn } from '../../utils/i18n';
 import { timeIn } from '../../rules/zones';
+import PodiumPlace from '../elements/podium.place';
 
 
 // a player of the evening: the initials on their colour
@@ -66,9 +67,7 @@ export const EveningTable = ({ report, players, order = 'wins', zone = null }) =
             const player = players.find(entry => entry.id === row.id) ?? { id: row.id, name: row.name };
             return (
                 <li key={row.id} className="badge-ranking-row" style={{ '--podium': podium ?? 'transparent' }}>
-                    <span className="badge-ranking-place" aria-label={t('Place {{place}}', { place: index + 1 })}>
-                        {podium ? <FaTrophy style={{ color: podium }} aria-hidden="true" /> : row.games ? index + 1 : '–'}
-                    </span>
+                    <PodiumPlace place={index + 1} medal={Boolean(podium)} label={row.games ? index + 1 : '–'} />
                     <PlayerAvatar players={players} player={player} size="avatar-md" />
                     <span className="evening-standing-name d-flex flex-column gap-1 min-w-0">
                         <span className="d-flex align-items-baseline justify-content-between gap-2">

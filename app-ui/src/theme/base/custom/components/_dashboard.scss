@@ -56,15 +56,6 @@
         background: $surfaceRaisedColor;
     }
 
-    .leaderboard-rank {
-        width: 1.5rem;
-        flex-shrink: 0;
-        text-align: center;
-        color: $textFaintColor;
-        font-weight: $weight-semibold;
-        font-variant-numeric: tabular-nums;
-    }
-
     .leaderboard-name {
         flex-grow: 1;
         min-width: 0;

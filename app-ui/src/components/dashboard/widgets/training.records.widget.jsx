@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Panel } from 'primereact/panel';
 import { Avatar } from 'primereact/avatar';
-import { FaMedal } from 'react-icons/fa6';
 
 import GameTypeIcon from '../../elements/game.type.icon';
 import { trainingIcon, trainingTitle } from '../../admin/kind.titles';
@@ -12,9 +11,8 @@ import { useMe } from './use.me';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { formatDate } from '../../../utils/dates';
 import { t } from '../../../utils/i18n';
+import PodiumPlace from '../../elements/podium.place';
 
-const MEDALS = ['gold', 'silver', 'bronze'];
-const PLACES = [t('Best in the club'), t('2nd best in the club'), t('3rd best in the club')];
 
 /**
  * The club's podium of every training, a card each: the training over the
@@ -58,7 +56,7 @@ const TrainingRecordsWidget = ({ widget }) => {
                             <ol className="training-record-podium list-unstyled m-0">
                                 {row.podium.map((place, index) => (
                                     <li key={place.player?.id ?? index} className={`training-record-place ${index === 0 ? 'is-record' : ''}`}>
-                                        <span className={`badge-medal badge-medal-xs badge-${MEDALS[index]}`} aria-label={PLACES[index]}><FaMedal /></span>
+                                        <PodiumPlace place={index + 1} size="xs" />
                                         <Avatar
                                             label={place.player?.profileImg ? undefined : resolvePlayerInitials(place.player?.firstname || place.player?.nickname || '?', place.player?.lastname ?? '')}
                                             image={resolvePlayerImg(place.player?.profileImg)}

@@ -218,13 +218,40 @@
   font-weight: $weight-bold;
 }
 
-// the podium as badge medals, a little smaller than the small badges
-.atc-medal.badge-medal-sm {
+// the place in every ranking (PodiumPlace): the first three as badge medals, a little smaller than the
+// small badges, with a soft glow; the others their number in a grey circle of the same size
+.podium-place.badge-medal-sm {
   width: 2rem;
   height: 2rem;
   font-size: $text-sm;
   // the ring around the medal in the colour of the row
   box-shadow: 0 0 0 2px var(--surface-raised), 0 0 8px -2px currentColor;
+}
+
+// in a line of text (Recent trainings, the podiums of Training records): the same ring and glow, smaller
+.podium-place.badge-medal-xs {
+  box-shadow: 0 0 0 1.5px var(--surface-raised), 0 0 6px -2px currentColor;
+}
+
+.podium-place-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: $radius-round;
+  background: $surfaceHighColor;
+  color: var(--text-default);
+  font-size: $text-sm;
+  font-weight: $weight-bold;
+  font-variant-numeric: tabular-nums;
+
+  // in a line of text, as the small medals
+  &.is-xs {
+    width: 1.3rem;
+    height: 1.3rem;
+    font-size: $text-xs;
+  }
 }
 
 .atc-row-player {
@@ -285,7 +312,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .atc-row.is-entering,
-  .atc-medal.badge-pop { animation: none; }
+  .podium-place.badge-pop { animation: none; }
 }
 
 // fewest darts: the players of the round, whose turn it is, Hit and Miss

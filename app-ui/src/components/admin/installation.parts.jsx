@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
-import { FaTrophy } from 'react-icons/fa6';
 
 import ClubLogo from '../elements/club.logo';
 import GameTypeIcon from '../elements/game.type.icon';
@@ -9,6 +8,7 @@ import { formatNumber } from './installation.utils';
 import { t } from '../../utils/i18n';
 import { formatDate } from '../../utils/dates';
 import { ACCENT, PODIUM } from '../../utils/palette';
+import PodiumPlace from '../elements/podium.place';
 
 const SHOWN = 10;
 
@@ -50,9 +50,7 @@ export const ClubRanking = ({ entries, onPick, barClass = 'is-green', pickLabel 
                                     onClick={() => onPick?.(entry)}
                                     title={pickLabel}
                                 >
-                                    <span className="badge-ranking-place" aria-label={t('Place {{place}}', { place })}>
-                                        {podium ? <FaTrophy style={{ color: podium }} aria-hidden="true" /> : place}
-                                    </span>
+                                    <PodiumPlace place={place} medal={Boolean(podium)} />
                                     <ClubLogo club={entry.club} size="sm" className="flex-shrink-0" />
                                     <span className="d-flex flex-column gap-1 flex-grow-1 min-w-0">
                                         <span className="d-flex align-items-baseline justify-content-between gap-2">

@@ -608,17 +608,6 @@ $badgeMetals: (
         }
     }
 
-    .badge-ranking-place {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 1.75rem;
-        flex-shrink: 0;
-        color: $textFaintColor;
-        font-weight: $weight-bold;
-        font-size: $text-base;
-    }
-
 
     // the latest badges: room for three small medals in every row
     .badge-ranking-latest { width: calc(3 * 2.25rem + 2 * #{$space-1}); }

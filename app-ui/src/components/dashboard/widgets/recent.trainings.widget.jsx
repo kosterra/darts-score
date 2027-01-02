@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Panel } from 'primereact/panel';
 import { Avatar } from 'primereact/avatar';
-import { FaMedal } from 'react-icons/fa6';
 import dayjs from 'dayjs';
 
 import GameTypeIcon from '../../elements/game.type.icon';
@@ -16,8 +15,8 @@ import { formatTrainingTime } from '../../../utils/training.time';
 import { dayLabel } from './day.label';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../../utils/image.utils';
 import { t, tn } from '../../../utils/i18n';
+import PodiumPlace from '../../elements/podium.place';
 
-const MEDALS = ['gold', 'silver', 'bronze'];
 const INITIAL_TRAININGS = 8;
 const PLACES = [t('Best in the club'), t('2nd best in the club'), t('3rd best in the club')];
 
@@ -119,7 +118,7 @@ const RecentTrainingsWidget = ({ widget, trainings = [], players, withPlayer = t
                                                         </span>
                                                         {entry.place &&
                                                             <span className="d-inline-flex align-items-center gap-1 text-faint fs-8 text-nowrap">
-                                                                <span className={`badge-medal badge-medal-xs badge-${MEDALS[entry.place - 1]}`} aria-hidden="true"><FaMedal /></span>
+                                                                <PodiumPlace place={entry.place} size="xs" />
                                                                 {PLACES[entry.place - 1]}
                                                             </span>}
                                                     </div>

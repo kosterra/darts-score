@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from 'primereact/avatar';
-import { FaMedal } from 'react-icons/fa6';
 import { Button } from 'primereact/button';
 import { Panel } from 'primereact/panel';
 import { SelectButton } from 'primereact/selectbutton';
@@ -9,11 +8,12 @@ import dayjs from 'dayjs';
 import Confetti from '../badges/confetti';
 import ATCConfigOptions from './atc.config.options';
 import { resolvePlayerImg, resolvePlayerInitials } from '../../utils/image.utils';
-import { LISTS, PERIODS, formatScore, ordinal, scoreboardRows } from '../../utils/atc.scoreboard';
+import { LISTS, PERIODS, formatScore, scoreboardRows } from '../../utils/atc.scoreboard';
 import { t } from '../../utils/i18n';
 import { formatDate } from '../../utils/dates';
 import PlayLevelTag from '../elements/play.level.tag';
 import { playLevelOf } from '../../utils/play.levels';
+import PodiumPlace from '../elements/podium.place';
 
 // rows shown before "Show all"
 const SHOWN_ROWS = 10;
@@ -25,7 +25,6 @@ const ENTER_MS = 700;
 // the time a smooth scroll to the board takes, before the new time starts to move
 const SCROLL_MS = 500;
 
-const MEDALS = ['gold', 'silver', 'bronze'];
 
 const SCORINGS = [
     { label: t('Time'), value: 'Time' },
@@ -60,13 +59,8 @@ const ScoreboardRow = ({ row, rowRef, latest, record = false, phase, podium, sho
             ref={rowRef}
             className={`atc-row ${latest ? 'is-latest' : ''} ${record && (latest || phase) ? 'is-record' : ''} ${phase === 'enter' || phase === 'slide' ? 'is-arriving' : ''} ${phase === 'enter' ? 'is-entering' : ''}`}
         >
-            {rank <= 3
-                // the podium as medals, like the badges
-                ? <span className={`badge-medal badge-medal-sm badge-${MEDALS[rank - 1]} atc-medal ${podium ? 'badge-pop' : ''}`} role="img" aria-label={t('{{ordinal}} place', { ordinal: ordinal(rank) })} title={t('{{ordinal}} place', { ordinal: ordinal(rank) })}>
-                    <FaMedal aria-hidden="true" />
-                </span>
-                : <span className="atc-rank" aria-label={t('{{ordinal}} place', { ordinal: ordinal(rank) })}>{rank}</span>
-            }
+            {/* the podium as medals, like the badges */}
+            <PodiumPlace place={rank} className={podium ? 'badge-pop' : ''} />
             <Avatar
                 image={resolvePlayerImg(player.profileImg)}
                 label={player.profileImg ? undefined : resolvePlayerInitials(player.firstname ?? player.nickname ?? '?', player.lastname ?? '')}
