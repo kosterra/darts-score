@@ -19,6 +19,7 @@ import PracticeGoalsWidget from './widgets/practice.goals.widget';
 import ErrorBoundary from '../elements/error.boundary';
 import { finishedGames } from './finished.games';
 import RecentTrainingsWidget from './widgets/recent.trainings.widget';
+import TrainingRecordsWidget from './widgets/training.records.widget';
 import { MyGamesWidget, MyTrainingsWidget } from './widgets/my.recent.widgets';
 import { MyFormWidget, MyHeadToHeadWidget, MyRatingWidget } from './widgets/my.stats.widgets';
 import { MyAverageWidget, MyBadgesWidget, MyDoublesWidget, MyX01Widget } from './widgets/my.figures.widgets';
@@ -50,6 +51,7 @@ const WidgetContent = ({ widget, stats, players, shownIds }) => {
         case 'coach': return <CoachWidget widget={widget} />;
         case 'practiceGoals': return <PracticeGoalsWidget widget={widget} />;
         case 'timeline': return <TimelineWidget widget={widget} games={finishedGames(stats)} players={players} />;
+        case 'trainingRecords': return <TrainingRecordsWidget widget={widget} />;
         case 'recentTrainings': return <RecentTrainingsWidget widget={widget} trainings={stats.recentTrainings ?? []} players={players} />;
         case 'myGames': return <MyGamesWidget widget={widget} />;
         case 'myTrainings': return <MyTrainingsWidget widget={widget} />;

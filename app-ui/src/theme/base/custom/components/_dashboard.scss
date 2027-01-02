@@ -745,6 +745,75 @@
 }
 
 
+// Training records: a row per training, the record and who holds it; the user's own in gold
+.training-records {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    container: training-records / inline-size;
+}
+
+.training-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 9.5rem);
+    align-items: center;
+    gap: $space-3;
+    padding: $space-2 $space-3;
+    border-radius: $radius-md;
+    background: $surfaceRaisedColor;
+    transition: background 0.15s ease;
+
+    &:hover { background: ink(0.08); }
+
+    &.is-mine .training-record-value { color: $accentGold; }
+}
+
+.training-record-training {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    line-height: 1.25;
+}
+
+.training-record-title {
+    color: $textDefaultColor;
+    font-size: $text-md;
+    font-weight: $weight-semibold;
+}
+
+.training-record-value {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    color: $textDefaultColor;
+    font-size: $text-lg;
+    font-weight: $weight-bold;
+    white-space: nowrap;
+
+    svg { font-size: $text-sm; }
+}
+
+.training-record-holder {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+// narrow (a phone, a small widget): who holds it under the training, the record on the right
+@container training-records (max-width: 24rem) {
+    .training-record {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: $space-1;
+    }
+
+    .training-record-holder { grid-column: 1; padding-left: 2.1rem; }
+}
+
 // Club records
 .records-grid {
     display: grid;

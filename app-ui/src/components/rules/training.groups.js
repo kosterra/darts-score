@@ -1,4 +1,4 @@
-import { trainingOf } from '../../rules/trainings';
+import { chosenLabels, trainingOf } from '../../rules/trainings';
 import { formatTrainingTime } from '../../utils/training.time';
 import { relativeDay } from '../../utils/relative.time';
 import { t, tn } from '../../utils/i18n';
@@ -175,3 +175,26 @@ export const trainingFigures = (result, club = null, now = Date.now()) => {
     const when = result.lastAt ? relativeDay(result.lastAt, now) : null;
     return { tiles, meta: [tn(result.count, 'trained once', 'trained {{count}} times'), when && when.charAt(0).toLocaleLowerCase() + when.slice(1)].filter(Boolean).join(' · ') };
 };
+
+// the settings a training starts with, as its options' defaults (the board the club's record is on)
+const defaultSettings = (definition) => Object.fromEntries((definition?.options ?? []).map(option => [option.key, option.default]));
+
+/**
+ * The club's record of every training for the dashboard, in the order of All
+ * trainings: [{ kind, value, player, at, mine, board }] from the records of
+ * StatsService.loadTrainingRecords (the default settings, Around the Clock
+ * against the clock over all numbers); board: what it was played on ("3 legs").
+ * Trainings nobody has a record in are left out.
+ */
+export const trainingRecordRows = (records, playerId) => TRAINING_GROUPS()
+    .flatMap(group => group.kinds)
+    .map(kind => {
+        const best = clubBest(kind, records, playerId);
+        if (!best) return null;
+        const definition = trainingOf(kind);
+        const board = kind === 'atc' ? t('fastest · {{mode}}', { mode: t(records.atc.mode ?? 'All') })
+            : definition ? chosenLabels(definition, defaultSettings(definition)).join(' · ') || null : null;
+        return { kind, ...best, board };
+    })
+    .filter(Boolean);
+

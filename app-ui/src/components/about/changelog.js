@@ -12,6 +12,7 @@ const CHANGELOG = [
         version: 'Next release',
         changes: [
             t('The result of every training looks like Shortest leg\'s: your result big under your name and its figures big beside it, when the training is over and once it is saved; on a computer the end of a training uses the whole width.'),
+            t('A new dashboard widget, Training records, shows the club\'s record of every training with who holds it and since when; yours in gold, each opening its training.'),
         ],
     },
     {

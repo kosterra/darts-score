@@ -96,6 +96,7 @@ export const DASHBOARD_WIDGETS = [
     { id: 'clubForm', title: t('Club form'), description: t('The club\'s X01 average per month'), kind: 'clubForm', size: 'M' },
     { id: 'runningGames', title: t('Running games'), description: t('Games in progress, ready to continue'), kind: 'runningGames', size: 'S' },
     { id: 'recentTrainings', title: t('Recent trainings'), description: t('The latest trainings in the club: who trained what, with the result'), kind: 'recentTrainings', size: 'M' },
+    { id: 'trainingRecords', title: t('Training records'), description: t('The club\'s record of every training, with who holds it'), kind: 'trainingRecords', size: 'M' },
     { id: 'timeline', title: t('Recent games'), description: t('Timeline of the latest finished games'), kind: 'timeline', size: 'L' },
     { id: 'leaderMostWins', title: t('Most wins'), description: t('Wins over all game types'), kind: 'leaderboard', board: 'mostWins', unit: 'wins', format: integer, size: 'S' },
     { id: 'leaderWinRate', title: t('Best win rate'), description: t('Share of games won, from 5 games on'), kind: 'leaderboard', board: 'winRate', unit: '%', format: (value) => value.toFixed(1), size: 'S' },

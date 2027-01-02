@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubBest, clubLeader, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingResult } from './training.groups';
+import { clubBest, clubLeader, favouriteOf, gameFigures, gameResult, groupTrainings, recordsQuery, trainingFigures, trainingRecordRows, trainingResult } from './training.groups';
 
 const now = new Date('2026-12-29T12:00:00Z').getTime();
 const daysAgo = (days) => new Date(now - days * 864e5).toISOString();
@@ -67,5 +67,21 @@ describe('All trainings', () => {
         expect(figures('checkout121', summary, { value: '7', nickname: 'Anna', mine: true })[0]).toEqual(['Last 4', 'Best 7', 'Club record 7']);
         // nothing while the statistics load, or for someone without a player
         expect(trainingFigures(trainingResult('bobs27', null))).toBeNull();
+    });
+});
+
+describe('the training records on the dashboard', () => {
+    it('has a row per training with a record, in the order of All trainings, on the starting settings', () => {
+        const records = {
+            rules: { shortleg: { score: 12, player: { id: 'p2', nickname: 'Ben' }, createdAt: '2027-01-01T18:00:00Z' }, bobs27: { score: 310, player: { id: 'p1', nickname: 'Anna' } } },
+            atc: { mode: 'All', scoring: 'Time', value: 9000, player: { id: 'p2', nickname: 'Ben' } },
+            bot: null,
+        };
+        const rows = trainingRecordRows(records, 'p1');
+        expect(rows.map(row => row.kind)).toEqual(['bobs27', 'atc', 'shortleg']);
+        expect(rows[0]).toMatchObject({ value: '310 points', mine: true });
+        expect(rows[1]).toMatchObject({ value: '1:30.00', board: 'fastest · All', mine: false });
+        expect(rows[2]).toMatchObject({ value: '12 darts', board: '3 legs', nickname: 'Ben', at: '2027-01-01T18:00:00Z' });
+        expect(trainingRecordRows({ rules: {}, atc: null, bot: null }, 'p1')).toEqual([]);
     });
 });
